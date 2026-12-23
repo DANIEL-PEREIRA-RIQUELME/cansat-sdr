@@ -1,0 +1,93 @@
+\chapter{Entorno de programación}\label{ch:entorno}
+
+Los dos Pro Mini (ATmega328P a 3,3 V / 8 MHz) se compilan con \href{https://www.arduino.cc/en/software}{Arduino IDE 2} \autocite{arduinoide} o \href{https://arduino.github.io/arduino-cli/latest/}{\texttt{arduino-cli}} \autocite{arduinocli} usando el núcleo \texttt{arduino:avr} (v1.8.8) y el cargador \texttt{avrdude} \autocite{avrdude}.
+
+\section{Instalación y configuración}\label{sec:ide}\label{sec:fqbn}
+
+\begin{enumerate}
+    \item Instalar Arduino IDE 2 (o \texttt{arduino-cli}) y el paquete \emph{Arduino AVR Boards} (\texttt{arduino:avr}).
+    \item Controlador del FT232RL: automático en Windows 10/11 (si falla, VCP de FTDI \autocite{ftdivcp}) y nativo en Linux (\texttt{/dev/ttyUSB0}, usuario en grupo \texttt{dialout}).
+    \item Copiar las librerías de la \cref{tab:librerias} a la carpeta de librerías del IDE. En \repo{kit/bmp280/codigo} hay \textbf{tres subcarpetas} (\texttt{Adafruit\_BMP280\_Library}, \texttt{Adafruit\_BusIO}, \texttt{Adafruit\_Sensor}) que se copian por separado.
+\end{enumerate}
+
+\begin{table}[H]
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{4.6cm} L@{}}
+\toprule
+Librería & Ruta en el repositorio & Uso \\
+\midrule
+\texttt{Rfm69Lite} & \repo{firmware/libraries/Rfm69Lite} & controlador de radio y mapa de pines \texttt{CansatBoard.h} (\cref{sec:rfm69lite}) \\
+\texttt{SoftBoot} & \repo{firmware/libraries/SoftBoot} & salto por software al \emph{bootloader} con \texttt{!BOOT} (\cref{sec:carga-manual}) \\
+Adafruit BMP280 (+ BusIO, Sensor) & \repo{kit/bmp280/codigo} & barómetro GY-BMP280 \autocite{adafruitbmp} \\
+SD 1.3.0 \autocite{arduinosd} & \repo{kit/microsd_hw125/codigo/SD-1.3.0} & sistema de archivos FAT16/FAT32 en microSD \\
+Wire, SPI & núcleo Arduino & buses I2C \autocite{arduinowire} y SPI \autocite{arduinospi} \\
+\bottomrule
+\end{tabularx}
+\caption{Librerías del proyecto.}\label{tab:librerias}
+\end{table}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l L l L@{}}
+\toprule
+Placa / Procesador & \emph{Arduino Pro or Pro Mini} · \emph{ATmega328P (3.3V, 8 MHz)} & \emph{Bootloader} & 57\,600 baudios (ATmegaBOOT) \\
+FQBN (\texttt{arduino-cli}) & \texttt{arduino:avr:pro:cpu=8MHzatmega328} & Monitor serie & 38\,400 baudios, LF (error 0,2 \% a 8 MHz \autocite[p.~164]{atmega328p}) \\
+\bottomrule
+\end{tabularx}
+\caption{Ajustes del entorno para ambas placas.}\label{tab:fqbn}
+\end{table}
+
+Compilación desde consola (o en Linux con \texttt{./firmware/build.sh cansat\_mision /dev/ttyUSB0}):
+\begin{consola}
+arduino-cli compile --fqbn arduino:avr:pro:cpu=8MHzatmega328 \
+    --libraries firmware/libraries --libraries kit/bmp280/codigo \
+    --library kit/microsd_hw125/codigo/SD-1.3.0 firmware/cansat_mision
+\end{consola}
+
+\section{Carga de programas sin DTR (\texttt{SoftBoot} y reset manual)}\label{sec:carga}\label{sec:carga-manual}
+
+En ambas PCB del kit, la línea \pAviso{DTR=GND!} (\secbox{P1.1} y \secbox{F6}) está conectada a \pMasa{GND} por diseño (\cref{sec:app-dtr}). Por ello el reinicio automático por USB no funciona (abrir el monitor serie tampoco reinicia la placa) y debe \textbf{dejarse fuera} la patilla 6 (\pAviso{DTR}) del FT232RL para no cortocircuitar 3,3 V contra masa.
+
+Existen tres procedimientos de carga:
+\begin{enumerate}
+    \item \textbf{\texttt{SoftBoot} + \repo{firmware/herramientas/cargar.py} (recomendado):} los sketches con \texttt{\#include <SoftBoot.h>} (\texttt{cansat\_mision}, \texttt{diagnostico\_redonda}, \texttt{sondeo\_pines\_redonda}, \texttt{sondeo\_profundo}, \texttt{tx\_resiliencia}, \texttt{prueba\_rapida\_tx2}) saltan al \emph{bootloader} (\texttt{0x7800}) al recibir \texttt{!BOOT} a 38\,400 baudios. \texttt{cargar.py} envía \texttt{!BOOT}, sondea \texttt{GET\_SYNC} a 57\,600 baudios en ciclos de ≈ 370 ms, graba y verifica página a página:
+\begin{consola}
+python firmware/herramientas/cargar.py build/diagnostico_redonda --port COM5 --log diag.txt
+\end{consola}
+    Solo exige un reset manual la primera vez (o tras cargar un sketch sin \texttt{SoftBoot}).
+    \item \textbf{Reinicio manual con \texttt{cargar.py} o \texttt{avrdude}:} mantener pulsado el botón de reset del Pro Mini, lanzar el cargador y soltarlo una sola vez al iniciar la sincronización.
+    \item \textbf{Fuera de la placa:} extraer el Pro Mini de \secbox{SH1} y enchufarlo directo al FT232RL (con \pUart{DTR} libre funciona el autoreset del IDE).
+\end{enumerate}
+
+\section{Mapa de pines (\texttt{CansatBoard.h}) y programas}\label{sec:cansatboard}\label{sec:programas}
+
+Todos los sketches comparten \repo{firmware/libraries/Rfm69Lite/src/CansatBoard.h}, alineado al 100 \% con el cobre verificado de ambas PCB (\cref{app:placas}):
+
+\begin{codigo}
+#define RADIO_A_NSS 10     // NSS radio (b7 en redonda, r2 en cuadrada)
+#define RADIO_A_RST  3     // RESET radio activo en alto (a8 / l1). NUNCA usar D5 (= RST)
+#define SD_CS        4     // CS microSD (SD_ADAPTER1 pin 6)
+#define BUZZER_PIN   6     // + zumbador pasivo (BZ1 derecho en redonda)
+#define SERIAL_BAUD  38400
+#define DEFAULT_FREQ_HZ 433920000UL
+#include <CansatBoard.h>
+\end{codigo}
+
+\begin{table}[H]
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.6cm} l L@{}}
+\toprule
+Programa / Herramienta & Destino & Función \\
+\midrule
+\repo{firmware/cansat_mision} & redonda & programa de vuelo: BMP280 + MPU-6050 + microSD + radio + baliza (89 \% flash, 63 \% RAM) \\
+\repo{firmware/rx_node} & cuadrada & estación de tierra: recepción CSV, PER, RSSI y FEI (\cref{sec:rxnode}) \\
+\repo{firmware/tx_node} & ambas & transmisor de laboratorio con consola serie (\cref{sec:txnode}) \\
+\repo{pruebas_resiliencia/firmware/tx_resiliencia} & redonda & secuencias automatizadas \texttt{R00}–\texttt{R12} (FSK/GFSK/OOK, FHSS) con \texttt{SoftBoot} \\
+\repo{firmware/pruebas/diagnostico_redonda} & redonda & comprobación integral sin TX RF (I2C, SPI, microSD, \pAlim{VCC}) con \texttt{SoftBoot} \\
+\repo{firmware/rfm69_register_dump} & ambas & lectura directa de \texttt{RegVersion} (\texttt{0x24}) por SPI sin transmitir \\
+\repo{firmware/pruebas/} (\texttt{bmp280\_test}, \texttt{mpu6050\_test}, \texttt{sd\_test}, \texttt{zumbador\_test}, \texttt{i2c\_scanner}, \texttt{radio\_hola\_tx/rx}) & redonda / ambas & pruebas unitarias por subsistema \\
+\repo{firmware/herramientas/cargar.py} & PC & cargador STK500v1 con soporte \texttt{SoftBoot} y captura de log serie \\
+\bottomrule
+\end{tabularx}
+\caption{Programas principales del proyecto (ATmega328P: 30\,720 B de flash y 2\,048 B de RAM útiles).}\label{tab:programas}
+\end{table}

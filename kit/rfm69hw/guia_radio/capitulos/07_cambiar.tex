@@ -1,0 +1,44 @@
+\chapter{Qué se puede cambiar y qué construir}\label{ch:cambiar}
+
+\section{Parámetros en caliente y registros avanzados}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}p{2.9cm} L@{}}
+\toprule
+Parámetro & Orden / API & Rango & Efecto práctico \\
+\midrule
+Frecuencia & \texttt{f}, \texttt{setFrequency()} & 424–510 MHz (SRD: 433,05–434,79; \texttt{tx\_resiliencia} lo impone) & canales con paso de 61 Hz \\
+Potencia & \texttt{p}, \texttt{setPowerDbm()} & −2…+20 dBm & +6 dB duplica el alcance; > +10 dBm solo por cable/fuente externa \\
+Velocidad & \texttt{br}, \texttt{setBitrate()} & 1,2–300 kbit/s & ÷2 $BR$ ≈ +3 dB de sensibilidad (ajustando \texttt{RxBw}) \\
+Desviación & \texttt{fd}, \texttt{setFdev()} & 0,6–300 kHz & mayor tolerancia al cristal a costa de ancho ocupado \\
+Filtro gaussiano & \texttt{sh}, \texttt{setShaping()} & 0 (no), 1–3 (BT 1,0/0,5/0,3) & recorta lóbulos laterales > 30 dB \\
+Filtro RX & \texttt{bw}, \texttt{setRxBw()} & 2,6–500 kHz & mayor sensibilidad y selectividad si el cristal está calibrado \\
+Red / longitud & \texttt{net} · \texttt{len} (\texttt{tx\_node}) & 0–255 · 0–61 B & filtro de red y tiempo en el aire \\
+Alta sensibilidad & \texttt{boost on} (\texttt{rx\_node}) & -- & +2 dB en RX (\texttt{RegTestLna = 0x2D}) \\
+\bottomrule
+\end{tabularx}
+\caption{Ajustes accesibles desde consola o API. Transmisor y receptor deben coincidir en frecuencia, $BR$, $F_{dev}$, red y formato.}
+\end{table}
+
+Con \texttt{writeReg()} se modifican además: \textbf{preámbulo} (\texttt{setPreambleBytes()}), \textbf{rampa PA} (\texttt{RegPaRamp}, \texttt{0x12}), \textbf{AFC automático} (\texttt{RegAfcFei}, \texttt{0x1E}, \texttt{AfcAutoOn}), \textbf{umbral RSSI} (\texttt{RegRssiThresh}, \texttt{0x29}: $\text{umbral [dBm]} = -\text{valor}/2$, por lo que \emph{subir} el umbral en dBm exige \emph{reducir} el byte del registro), \textbf{whitening / Manchester / AES} (\texttt{RegPacketConfig1/2}, \texttt{RegAesKey1–16}), \textbf{OOK} (\texttt{RegDataModul}) y \textbf{Listen mode} (\texttt{RegListen1–3}).
+
+\section{Extensiones posibles con el kit}\label{sec:ideas}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm} L l@{}}
+\toprule
+Extensión & Implementación & Dificultad \\
+\midrule
+Perfil largo alcance & 1,2 kbit/s, $F_{dev}$ 5 kHz, RxBw 10,4 kHz (\texttt{0x55}), \emph{boost}: −120 dBm (requiere calibrar cristales o AFC) & baja \\
+Multicanal estrecho & perfil \texttt{4k8} GFSK BT 0,5 con separación 25–50 kHz (propuesto; pendiente de validar; \texttt{R09C} validó 100 kHz) & baja \\
+Calibración en EEPROM & medir error de cada cristal (SDR o FEI) y compensar en arranque & baja \\
+Control adaptativo / ACK & devolver RSSI en paquetes de vuelta para ajustar potencia o retransmitir & media \\
+Saltos de frecuencia (FHSS) & cambiar canal por paquete (PLL engancha en 20 µs; implementado en \texttt{R09C}) & media \\
+Cifrado y telemetría binaria & AES-128 en hardware y trama binaria (≈ 16 B frente a ≈ 35 B ASCII) & baja \\
+Receptor SDR / medida BER & demodular con \archivo{pruebas_resiliencia/analisis/fsk_demod.py} o GNU Radio (una prueba PN9 en modo continuo exige cablear \pLibre{DIO2} manualmente) & media \\
+\bottomrule
+\end{tabularx}
+\caption{Ampliaciones realizables sobre el hardware del kit.}
+\end{table}

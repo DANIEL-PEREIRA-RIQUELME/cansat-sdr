@@ -1,0 +1,56 @@
+\newcommand*{\TeXturedVERSION}{1.5.0}
+
+\DocumentMetadata{lang=es, pdfversion=1.7, pdfstandard=A-2u}
+\input{preamble/pdfA-compliance/glyphtounicode}
+
+\documentclass[9pt,a4paper]{extreport}
+
+\input{preamble/toggles}
+\WIPfalse
+
+\input{preamble/main}
+% Edición 3D exclusiva (tipografía >= 7 pt, láminas apaisadas y 0 cruces)
+
+%% Prioridad absoluta a las figuras y mapas 3D generados en ./img_3d/
+%% (mantiene los esquemas vectoriales de datasheet y plot_mision en ./figuras/ y ./img/)
+\graphicspath{
+    {./img_3d/}
+    {./figuras/}
+    {./img/}
+    {./figures/}
+    {./figures/Inkscape/}
+    {./frontmatter/img/}
+}
+%% Priorizar .png sobre .jpg cuando existe el equivalente 3D en ./img_3d/
+\DeclareGraphicsExtensions{.pdf,.png,.jpg,.jpeg}
+
+\begin{document}
+
+\frontmatter
+\include{frontmatter/titulo_3D}
+\contentsandlists
+
+\mainmatter
+\part{El kit}\label{part:kit}
+\include{capitulos/01_kit}
+\include{capitulos/02_entorno}
+
+\part{Componentes}\label{part:componentes}
+\include{capitulos/03_microcontrolador}
+\include{capitulos/04_radio}
+\include{capitulos/05_sensores}
+\include{capitulos/06_microsd}
+\include{capitulos/07_otros}
+
+\part{Programas y medidas}\label{part:programas}
+\include{capitulos/12_firmware}
+\include{capitulos/13_enlace}
+
+\appendix
+\include{capitulos/A1_apendice_placas}
+
+\backmatter
+\nocite{*}
+\references
+
+\end{document}

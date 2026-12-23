@@ -1,0 +1,173 @@
+\chapter{Cómo funciona por dentro}\label{ch:dentro}
+
+El SX1231H integra cuatro bloques: reloj y sintetizador (comunes a TX y RX), transmisor (\cref{ch:tx}), receptor (\cref{ch:rx}) y motor digital (FIFO, paquetes y SPI, \cref{ch:paquete}).
+
+\section{Diagrama de bloques}
+
+\newgeometry{left=12mm,right=12mm,top=9mm,bottom=9mm,includehead=false,headheight=0pt,headsep=0pt}%
+\begin{landscape}%
+\thispagestyle{empty}%
+\vspace*{\fill}%
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\fontsize{7.5pt}{8.5pt}\selectfont, >=Stealth, node distance=0.6cm,
+    b/.style={draw, rounded corners=2pt, align=center, minimum height=1.15cm, minimum width=1.6cm, fill=white},
+    rx/.style={b, fill=blue!6}, tx/.style={b, fill=red!6}, dg/.style={b, fill=green!6}, ck/.style={b, fill=orange!10},
+    a/.style={->, thick}]
+    \node[rx] (lna) {LNA\\(+AGC)};
+    \node[rx, right=of lna] (mix) {mezclador\\I/Q};
+    \node[rx, right=of mix] (adc) {ADC\\$\Sigma\Delta$};
+    \node[rx, right=of adc] (dec) {diezmado};
+    \node[rx, right=of dec] (filt) {filtro de\\canal (RxBw)};
+    \node[rx, right=of filt] (dcc) {DCC\\(anti-DC)};
+    \node[rx, right=of dcc] (cor) {CORDIC};
+    \node[dg, right=of cor] (dem) {demod. FSK\\+ bit sync};
+    \node[dg, right=of dem] (pkt) {motor de\\paquetes};
+    \node[dg, below=1.2cm of pkt] (fifo) {FIFO\\66 B};
+    \node[dg, below=0.8cm of fifo] (spi) {SPI y\\registros};
+    \node[rx, above=0.8cm of cor] (rssi) {RSSI};
+    \node[rx, above=0.8cm of dem] (fei) {FEI / AFC};
+    \node[ck, below=2.1cm of mix] (xo) {cristal\\32 MHz};
+    \node[ck, right=1.1cm of xo] (pll) {PLL frac.-N\\($2^{19}$ pasos)};
+    \node[tx, right=1.1cm of pll] (mod) {modulador\\(en el PLL)};
+    \node[tx, right=1.1cm of mod] (pa) {PA1 + PA2\\PA\_BOOST};
+    \node[left=1.1cm of lna] (ant) {};
+    \draw[thick, PinAnt] (ant.center) -- ++(0,0.85) -- ++(-0.18,0.22) (ant.center)++(0,0.85) -- ++(0.18,0.22);
+    \node[below=0cm of ant, align=center, text=PinAnt, font=\sffamily\fontsize{7.5pt}{8.5pt}\selectfont\bfseries] {ANT\\50 Ω};
+    \draw[a] (ant.center) -- (lna); \draw[a] (lna) -- (mix); \draw[a] (mix) -- (adc); \draw[a] (adc) -- (dec);
+    \draw[a] (dec) -- (filt); \draw[a] (filt) -- (dcc); \draw[a] (dcc) -- (cor); \draw[a] (cor) -- (dem); \draw[a] (dem) -- (pkt); \draw[a] (pkt) -- (fifo);
+    \draw[a] (cor) -- (rssi); \draw[a] (dem) -- (fei);
+    \coordinate (agcy) at ($(rssi.north)+(0,0.5)$);
+    \coordinate (afcy) at ($(rssi.north)+(0,1.15)$);
+    \coordinate (afcx) at ($(adc.east)!0.5!(dec.west)$);
+    \draw[a, dashed] (rssi.north) -- (rssi.north |- agcy) -| node[pos=0.42, below]{control de ganancia (AGC)} (lna.north);
+    \draw[a, dashed, blue!60!black] (fei.north) -- (fei.north |- afcy) -| node[pos=0.25, above]{corrección de frecuencia (AFC)} (afcx |- pll.north);
+    \draw[<->, thick] (fifo) -- (spi);
+    \draw[<->, thick, PinSpi] (spi.east) -- ++(0.7,0) node[right, align=left, text=PinSpi, font=\sffamily\fontsize{7.5pt}{8.5pt}\selectfont\bfseries]{SPI\\Pro Mini};
+    \draw[a] (xo) -- (pll); \draw[a] (pll) -- (mod); \draw[a] (mod) -- (pa);
+    \draw[a] (pll.north) |- ++(0,0.7) -| node[pos=0.75, left]{LO} (mix.south);
+    \draw[a] (pa.south) -- ++(0,-0.45) -| ($(ant.center)+(-0.4,0)$) -- (ant.center);
+    \draw[a, dashed] (fifo.west) -| node[pos=0.25, above]{bits a transmitir} (mod.north);
+    \node[rx, minimum height=0.45cm, minimum width=0.6cm, below=1.2cm of xo, xshift=-1.6cm] (l1) {}; \node[right=0.1cm of l1]{recepción};
+    \node[tx, minimum height=0.45cm, minimum width=0.6cm, right=1.8cm of l1] (l2) {}; \node[right=0.1cm of l2]{transmisión};
+    \node[ck, minimum height=0.45cm, minimum width=0.6cm, right=1.8cm of l2] (l3) {}; \node[right=0.1cm of l3]{reloj};
+    \node[dg, minimum height=0.45cm, minimum width=0.6cm, right=1.4cm of l3] (l4) {}; \node[right=0.1cm of l4]{digital};
+\end{tikzpicture}
+\caption{Bloques del SX1231H \parencite{sx1231h}. Desde el ADC todo es digital. En el RFM69HW, \pAnt{ANT} conecta al LNA (\pAnt{RFIO}) en RX y a \pAnt{PA\_BOOST} en TX (\cref{sec:pa-estructura}).}\label{fig:bloques}
+\end{figure}
+\vspace*{\fill}%
+\end{landscape}%
+\restoregeometry
+
+\section{Reloj y sintetizador PLL fraccional-N}\label{sec:pll}
+
+El cristal de \textbf{32 MHz} (arranque \texttt{TS\_OSC} ≈ 250 µs) es la única referencia del chip: fija la portadora, la velocidad de bits, los filtros digitales y los temporizadores. Su error relativo en ppm se copia directamente en la frecuencia de emisión:
+\[
+    \Delta f = f_{RF}\cdot \varepsilon_{\text{ppm}}\cdot 10^{-6}
+    \quad\Rightarrow\quad
+    10\ \text{ppm} = 4{,}34\ \text{kHz},\quad 20\ \text{ppm} = 8{,}68\ \text{kHz}\ \text{a }433{,}92\ \text{MHz}.
+\]
+En un enlace se suman los errores de ambos cristales (TX y RX). La salida \texttt{CLKOUT} en \pLibre{DIO5} permite medir el cristal sin transmitir (desactivada en firmware con \texttt{RegDioMapping2 = 0x07} para ahorrar consumo y ruido; además \pLibre{DIO5} no tiene pista en las PCB).
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\sffamily\scriptsize, >=Stealth,
+    b/.style={draw, rounded corners=2pt, align=center, minimum height=0.85cm, minimum width=1.45cm, fill=orange!8},
+    m/.style={draw, rounded corners=2pt, align=center, minimum height=0.85cm, minimum width=1.45cm, fill=red!6},
+    a/.style={->, thick}]
+    \node[b] (xo)  at (0,0)    {cristal\\32 MHz};
+    \node[b] (pfd) at (2.6,0)  {comparador\\de fase (PFD)};
+    \node[b] (cp)  at (4.9,0)  {bomba de\\carga};
+    \node[b] (lf)  at (7.0,0)  {filtro\\del lazo};
+    \node[b] (vco) at (9.4,0)  {VCO\\≈ 1736 MHz\\(4 × RF)};
+    \node[b, minimum width=0.9cm] (d4) at (11.5,0) {÷ 4};
+    \node[anchor=west, align=left] (lo) at (12.4,0) {LO = 433,92 MHz\\a RX o PA};
+    \node[b, minimum width=2.5cm] (div) at (6.0,-1.7) {divisor: ÷ 54 o ÷ 55};
+    \node[m, minimum width=2.5cm] (sd) at (6.0,-3.2) {modulador $\Sigma\Delta$\\19 bits};
+    \node[m] (frf) at (2.6,-3.2) {\texttt{Frf}\\(0x07–0x09)};
+    \node[m, minimum width=2.3cm] (fsk) at (9.5,-3.2) {$\pm$\texttt{Fdev} (+ GFSK)};
+    \node[m] (afc) at (6.0,-4.6) {corrección AFC (RX)};
+    \draw[a] (xo) -- node[above]{32 MHz} (pfd);
+    \draw[a] (pfd) -- (cp); \draw[a] (cp) -- (lf);
+    \draw[a] (lf) -- node[above]{V$_{tune}$} (vco);
+    \draw[a] (vco) -- (d4); \draw[a] (d4) -- (lo);
+    \draw[a] (vco.south) |- (div.east);
+    \draw[a] (div.west) -| node[pos=0.75, left]{≈ 32 MHz} (pfd.south);
+    \draw[a] (sd.north) -- node[pos=0.72, right]{N / N+1} (div.south);
+    \draw[a] (frf) -- (sd); \draw[a] (fsk) -- (sd); \draw[a] (afc) -- (sd);
+\end{tikzpicture}}
+\caption{Sintetizador fraccional-N del SX1231H. El VCO oscila a $4\times f_{RF}$ (≈ 1735,7 MHz) para evitar fugas del LO en la banda de recepción y facilitar las fases I/Q en cuadratura; su ancho de lazo (≈ 300 kHz) permite modular FSK directamente cambiando el divisor y saltar de canal en 20 µs (≤ 1 MHz).}\label{fig:pll}
+\end{figure}
+
+El modulador $\Sigma\Delta$ de 19 bits alterna el divisor entre dos enteros adyacentes (p. ej. 54 y 55, media 54,24 para 433,92 MHz), generando una resolución de frecuencia:
+\begin{equation}\label{eq:fstep}
+    f_{RF} = F_{STEP}\cdot \mathit{Frf}, \qquad F_{STEP} = \frac{F_{XOSC}}{2^{19}} = \frac{32\ \text{MHz}}{524\,288} = 61{,}035\ \text{Hz}.
+\end{equation}
+\texttt{Frf} es un entero de 24 bits repartido en \texttt{RegFrfMsb/Mid/Lsb} (\texttt{0x07}–\texttt{0x09}); el cambio se aplica de forma atómica al escribir \texttt{RegFrfLsb}. \texttt{Rfm69Lite::setFrequency()} trunca hacia abajo ($\mathit{Frf} = \lfloor f \cdot 2^{19}/F_{XOSC} \rfloor$):
+
+\begin{tcolorbox}[enhanced, colback=black!3, colframe=PinRadio, boxrule=0pt, leftrule=2pt, arc=0pt, left=0.8em, right=0.6em, top=0.5ex, bottom=0.5ex]
+\small\textbf{Ejemplo numérico (433,920 MHz, requisito R10):}\par
+\begin{enumerate}
+    \item Cálculo entero de 64 bits (sin coma flotante): $\mathit{Frf} = \lfloor 433\,920\,000 \times 524\,288 / 32\,000\,000 \rfloor = \mathbf{7\,109\,345} = \texttt{0x6C7AE1}$.
+    \item Escritura por SPI: \texttt{RegFrfMsb (0x07) = 0x6C}, \texttt{RegFrfMid (0x08) = 0x7A}, \texttt{RegFrfLsb (0x09) = 0xE1} (dispara el cambio).
+    \item Frecuencia real sintetizada: $7\,109\,345 \times 61{,}035156\text{ Hz} = 433\,919\,982{,}9\text{ Hz}$ (error de cuantización de solo \textbf{−17 Hz}, frente a los ±8,7 kHz de un cristal de ±20 ppm).
+    \item Seguridad en cambio de canal: si estaba en TX, \texttt{setFrequency()} pasa antes a \emph{standby} (en \texttt{tx\_resiliencia} se aborta también el paquete en vuelo y \texttt{inBandBw()} comprueba que el ancho ocupado quede dentro de 433,05–434,79 MHz). El PLL engancha en \textbf{≈ 20 µs} para saltos ≤ 1 MHz (FHSS en \texttt{R09C}).
+\end{enumerate}
+\end{tcolorbox}
+
+\section{Estados, consumo y tiempos de arranque}\label{sec:estados}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize, >=Stealth,
+    st/.style={draw, rounded corners=3pt, align=center, minimum width=1.9cm, minimum height=1.0cm, fill=black!3}]
+    \node[st] (sl) {\textbf{Sleep}\\0,1 µA\\todo apagado};
+    \node[st, right=1.4cm of sl] (sb) {\textbf{Standby}\\1,25 mA\\cristal en marcha};
+    \node[st, right=1.4cm of sb] (fs) {\textbf{FS}\\9 mA\\PLL enclavado};
+    \node[st, right=1.4cm of fs, yshift=0.75cm, fill=red!6] (tx) {\textbf{TX}\\hasta 130 mA};
+    \node[st, right=1.4cm of fs, yshift=-0.75cm, fill=blue!6] (rx) {\textbf{RX}\\16 mA};
+    \draw[->, thick] (sl) -- node[above]{250 µs} (sb);
+    \draw[->, thick] (sb) -- node[above]{80 µs} (fs);
+    \draw[->, thick] (fs.east) -- node[above, sloped]{T$_{S\_TR}$} (tx.west);
+    \draw[->, thick] (fs.east) -- node[below, sloped]{T$_{S\_RE}$} (rx.west);
+    \node[below=0.15cm of sb, align=center, text=black!60] {\texttt{RegOpMode} (0x01): Sleep \texttt{0x00} · Standby \texttt{0x04} · FS \texttt{0x08} · TX \texttt{0x0C} · RX \texttt{0x10}};
+\end{tikzpicture}
+\caption{Estados del secuenciador interno. El firmware espera la transición comprobando \texttt{ModeReady} (\texttt{RegIrqFlags1} bit 7).}\label{fig:estados}
+\end{figure}
+
+Desde FS, el transmisor arranca en $T_{S\_TR} = 5\ \text{µs} + 1{,}25\cdot\mathit{PaRamp} + \tfrac{1}{2}T_{bit}$ (64 µs en \texttt{55k} y 0,47 ms en \texttt{1k2} con rampa de 40 µs). En recepción con AGC, el asentamiento del front-end, filtro de canal, DCC y RSSI suma $T_{S\_RE} = T_{ana} + 2T_{cf} + 2T_{dcc} + 3T_{rssi}$:
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l L r r r@{}}
+\toprule
+Parámetro & Fórmula (datasheet, figs. 18–20) & \texttt{55k} (125 kHz) & \texttt{4k8} (41,7 kHz) & \texttt{1k2} (125 kHz) \\
+\midrule
+Arranque RX con AGC & $T_{ana}+2T_{cf}+2T_{dcc}+3T_{rssi}$ & \textbf{0,34 ms} & \textbf{3,0 ms} & \textbf{13,3 ms} \\
+Preámbulo (3 bytes) & $24\,T_{bit}$ & 0,43 ms & 5,0 ms & 20,0 ms \\
+\bottomrule
+\end{tabularx}
+\caption{Tiempo de asentamiento del receptor frente al preámbulo de 3 bytes. Si se activa AFC automático, conviene alargar el preámbulo (\texttt{setPreambleBytes()}).}\label{tab:arranque-rx}
+\end{table}
+
+\section{Interfaz SPI y registros de estado}\label{sec:spi}
+
+El Pro Mini comunica por \textbf{SPI modo 0} (MSB primero) a 4 MHz (máximo del chip: 10 MHz) usando \pSpi{D13 SCK}, \pSpi{D11 MOSI}, \pSpi{D12 MISO} y \pRadio{D10 NSS}. El bit 7 del primer byte indica escritura (\texttt{1}) o lectura (\texttt{0}); con \pRadio{NSS} bajo la dirección avanza automáticamente en accesos en ráfaga (\emph{burst}), salvo en la FIFO (\texttt{0x00}), donde permanece fija para cargar/leer el paquete entero. Con \pRadio{NSS} alto, \pSpi{MISO} pasa a alta impedancia para compartir el bus con la microSD (\pSat{CS · D4}).
+
+Las patillas \pLibre{DIO0–DIO5} \textbf{no están conectadas en ninguna de las dos PCB del kit}; por ello \texttt{Rfm69Lite} trabaja exclusivamente por \emph{polling} sobre \texttt{RegIrqFlags1/2} (\texttt{0x27}–\texttt{0x28}):
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l l L@{}}
+\toprule
+Bandera & Registro & Significado \\
+\midrule
+\texttt{ModeReady} / \texttt{RxReady} / \texttt{PllLock} & \texttt{RegIrqFlags1} bits 7, 6, 4 & modo listo, RX asentado tras AGC/AFC, PLL enganchado \\
+\texttt{SyncAddressMatch} & \texttt{RegIrqFlags1} bit 0 & palabra de sincronismo detectada \\
+\texttt{FifoNotEmpty} / \texttt{FifoOverrun} & \texttt{RegIrqFlags2} bits 6, 4 & datos en FIFO / desbordamiento (escribir 1 para vaciar) \\
+\texttt{PacketSent} / \texttt{PayloadReady} & \texttt{RegIrqFlags2} bits 3, 2 & TX finalizada (\texttt{txBusy()}) / paquete RX con CRC válido (\texttt{readPacket()}) \\
+\bottomrule
+\end{tabularx}
+\caption{Banderas de estado consultadas por \texttt{Rfm69Lite}.}\label{tab:irq}
+\end{table}

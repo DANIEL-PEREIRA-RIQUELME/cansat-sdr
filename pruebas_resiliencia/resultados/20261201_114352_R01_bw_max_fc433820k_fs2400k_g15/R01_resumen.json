@@ -1,0 +1,659 @@
+{
+  "file": "pruebas_resiliencia/capturas_iq/20261201_114352_R01_bw_max_fc433820k_fs2400k_g15.cf32",
+  "test_id": "R01",
+  "overall": "FAIL",
+  "center_freq_hz": 433820000.0,
+  "sample_rate": 2400000.0,
+  "gain_db": 15.0,
+  "rx_ppm_correction": 0.0,
+  "n_samples": 182400000,
+  "duration_s": 76.0,
+  "file_size_bytes": 1459200000,
+  "nfft": 2048,
+  "row_dt_s": 0.19968,
+  "frames_per_row": 234,
+  "rbw_hz": 1757.8125050828169,
+  "clipping_ratio": 0.2817422239618477,
+  "time_alignment": {
+    "method": "events.t_iq_s",
+    "offset_s": 0.0,
+    "description": "events.t_iq_s"
+  },
+  "freq_offsets_hz": {
+    "A": -23434.019245684147
+  },
+  "notes": [],
+  "checks": [
+    {
+      "id": "integrity.samples",
+      "check": "Sample count vs expected duration",
+      "status": "PASS",
+      "value": 182400000,
+      "detail": "182,400,000 samples vs 182,400,000 expected (0.000 % deviation)"
+    },
+    {
+      "id": "integrity.dropouts",
+      "check": "No zero-filled dropouts / non-finite samples",
+      "status": "PASS",
+      "value": 0,
+      "detail": "0 exact-zero samples, longest zero run 0 samples (0.00 ms), 0 rows with runs >= 32, 0 non-finite floats"
+    },
+    {
+      "id": "timing.alignment",
+      "check": "Event-to-IQ time alignment",
+      "status": "PASS",
+      "value": 0.0,
+      "detail": "events.t_iq_s"
+    },
+    {
+      "id": "adc.clipping",
+      "check": "ADC linearity (overall clipping ratio)",
+      "status": "FAIL_SATURATION",
+      "value": 0.2817422239618477,
+      "detail": "2.817e-01 of samples with |I| or |Q| > 0.98"
+    },
+    {
+      "id": "adc.clipping.S0",
+      "check": "ADC clipping step S0",
+      "status": "FAIL_SATURATION",
+      "value": 0.6847708184947768,
+      "detail": "6.848e-01"
+    },
+    {
+      "id": "adc.clipping.S1",
+      "check": "ADC clipping step S1",
+      "status": "FAIL_SATURATION",
+      "value": 0.8203633512895996,
+      "detail": "8.204e-01"
+    },
+    {
+      "id": "adc.clipping.S2",
+      "check": "ADC clipping step S2",
+      "status": "FAIL_SATURATION",
+      "value": 0.17896632800887216,
+      "detail": "1.790e-01"
+    },
+    {
+      "id": "adc.clipping.S3",
+      "check": "ADC clipping step S3",
+      "status": "FAIL_SATURATION",
+      "value": 0.16689225405576458,
+      "detail": "1.669e-01"
+    },
+    {
+      "id": "adc.clipping.S4",
+      "check": "ADC clipping step S4",
+      "status": "FAIL_SATURATION",
+      "value": 0.13528163580246913,
+      "detail": "1.353e-01"
+    },
+    {
+      "id": "adc.clipping.S5",
+      "check": "ADC clipping step S5",
+      "status": "FAIL_SATURATION",
+      "value": 0.08344610434666482,
+      "detail": "8.345e-02"
+    },
+    {
+      "id": "adc.clipping.S6",
+      "check": "ADC clipping step S6",
+      "status": "FAIL_SATURATION",
+      "value": 0.07119248587595225,
+      "detail": "7.119e-02"
+    },
+    {
+      "id": "freq.relative",
+      "check": "Step-to-step relative frequency accuracy (+-15 kHz)",
+      "status": "PASS",
+      "value": 4631.825999498367,
+      "detail": "7 measurements, worst +4.63 kHz (S6 TX-A)"
+    },
+    {
+      "id": "freq.offset.A",
+      "check": "Combined crystal + RTL-SDR offset TX-A",
+      "status": "INFO",
+      "value": -23434.019245684147,
+      "detail": "-23.43 kHz = -54.0 ppm at 433.92 MHz (constant across steps expected)"
+    },
+    {
+      "id": "R01.obw_increasing",
+      "check": "R01 OBW 99 % increases along the Carson staircase",
+      "status": "PASS",
+      "value": [
+        14062.5,
+        198046.875,
+        256640.625,
+        441796.875,
+        665625.0,
+        1128515.625,
+        1292578.125
+      ],
+      "detail": "S0:14k -> S1:198k -> S2:257k -> S3:442k -> S4:666k -> S5:1129k -> S6:1293k"
+    },
+    {
+      "id": "R01.obw_max",
+      "check": "R01 widest step (300k/300k) OBW 99 % > 500 kHz",
+      "status": "PASS",
+      "value": 1292578.125,
+      "detail": "S6: OBW 1293 kHz vs Carson 900 kHz"
+    }
+  ],
+  "steps": [
+    {
+      "step": "0",
+      "t_start_s": 2.431,
+      "t_end_s": 12.474,
+      "window_s": [
+        2.831,
+        12.174
+      ],
+      "config": "GFSK BT0.5 433.920 BR4.8k/fd5k +0dBm",
+      "tx_params": {
+        "A": {
+          "action": "pkt",
+          "f_khz": 433920,
+          "p": 0,
+          "br": 4800,
+          "fd": 5000,
+          "sh": 2,
+          "mod": "fsk",
+          "dc": 2,
+          "ramp": 9,
+          "per": 150,
+          "off": 0,
+          "len": 50,
+          "pat": 0,
+          "hop": 0
+        }
+      },
+      "noise_floor_dbfs": -69.02860931566047,
+      "noise_floor_maxhold_dbfs": -57.15578244998052,
+      "peak_maxhold_dbfs": 1.371827556281636,
+      "peak_maxhold_mhz": 433.8983747634501,
+      "snr_db": 58.52761000626216,
+      "snr_gated_db": 41.079057252996364,
+      "detected": true,
+      "duty": 0.6896486229819563,
+      "gated_used": true,
+      "clip_ratio": 0.6847708184947768,
+      "clip_status": "FAIL_SATURATION",
+      "mean_power_dbfs": -0.13898535877624224,
+      "obw99_hz": 14062.5,
+      "obw_lo_hz": 66796.875,
+      "obw_hi_hz": 80859.375,
+      "bw20_hz": 16406.25,
+      "bw20_noise_limited": false,
+      "peak_mhz": 433.8967578125,
+      "centroid_mhz": 433.8937307336379,
+      "burst_power_dbfs": 1.3326396592589127,
+      "peak_offset_hz": 76757.8125,
+      "carson_hz": 14800.0,
+      "n_rows": 45,
+      "tx": {
+        "A": {
+          "expected_mhz": 433.92,
+          "overlap": "clear",
+          "estimator": "centroid",
+          "detected": true,
+          "snr_local_db": 39.30815310900896,
+          "measured_mhz": 433.8937213831831,
+          "err_hz": -26278.61681687832,
+          "rel_err_hz": -2844.597571194172
+        }
+      },
+      "blind_peaks_mhz": [
+        433.5875057441781,
+        433.893745423068
+      ],
+      "blind_peaks_excess_db": [
+        38.245041837085495,
+        37.963824214662374
+      ],
+      "collision_expected": false,
+      "obw_over_carson": 0.950168918918919
+    },
+    {
+      "step": "1",
+      "t_start_s": 12.474,
+      "t_end_s": 22.5012,
+      "window_s": [
+        12.874,
+        22.2012
+      ],
+      "config": "FSK 433.920 BR1.2k/fd50k +0dBm",
+      "tx_params": {
+        "A": {
+          "action": "pkt",
+          "f_khz": 433920,
+          "p": 0,
+          "br": 1200,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 2,
+          "ramp": 9,
+          "per": 500,
+          "off": 0,
+          "len": 50,
+          "pat": 0,
+          "hop": 0
+        }
+      },
+      "noise_floor_dbfs": -71.78036918454892,
+      "noise_floor_maxhold_dbfs": -59.09290900973132,
+      "peak_maxhold_dbfs": 1.2837364578397987,
+      "peak_maxhold_mhz": 433.84358356143616,
+      "snr_db": 60.37664546757112,
+      "snr_gated_db": 58.99298868616005,
+      "detected": true,
+      "duty": 0.8219992567818655,
+      "gated_used": true,
+      "clip_ratio": 0.8203633512895996,
+      "clip_status": "FAIL_SATURATION",
+      "mean_power_dbfs": 0.6389135611322247,
+      "obw99_hz": 198046.875,
+      "obw_lo_hz": -71484.375,
+      "obw_hi_hz": 126562.5,
+      "bw20_hz": 199218.75,
+      "bw20_noise_limited": false,
+      "peak_mhz": 433.94358447429585,
+      "centroid_mhz": 433.8927758807991,
+      "burst_power_dbfs": 1.4001984641347915,
+      "peak_offset_hz": 123584.47429588114,
+      "carson_hz": 101200.0,
+      "n_rows": 46,
+      "tx": {
+        "A": {
+          "expected_mhz": 433.92,
+          "overlap": "clear",
+          "estimator": "centroid",
+          "detected": true,
+          "snr_local_db": 58.99298868616005,
+          "measured_mhz": 433.89477054195635,
+          "err_hz": -25229.45804363489,
+          "rel_err_hz": -1795.4387979507446
+        }
+      },
+      "blind_peaks_mhz": [
+        433.96610399810777,
+        433.8205405802568
+      ],
+      "blind_peaks_excess_db": [
+        48.576782383864696,
+        47.20248637057296
+      ],
+      "collision_expected": false,
+      "obw_over_carson": 1.9569849308300395
+    },
+    {
+      "step": "2",
+      "t_start_s": 22.5012,
+      "t_end_s": 32.5435,
+      "window_s": [
+        22.9012,
+        32.243500000000004
+      ],
+      "config": "FSK 433.920 BR55.55k/fd50k +0dBm",
+      "tx_params": {
+        "A": {
+          "action": "pkt",
+          "f_khz": 433920,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 2,
+          "ramp": 9,
+          "per": 50,
+          "off": 0,
+          "len": 50,
+          "pat": 0,
+          "hop": 0
+        }
+      },
+      "noise_floor_dbfs": -66.53823118985477,
+      "noise_floor_maxhold_dbfs": -52.13106815729654,
+      "peak_maxhold_dbfs": -2.1418758605650594,
+      "peak_maxhold_mhz": 433.9453986882908,
+      "snr_db": 49.98919229673148,
+      "snr_gated_db": 42.955068369359395,
+      "detected": true,
+      "duty": 0.19416573764399853,
+      "gated_used": true,
+      "clip_ratio": 0.17896632800887216,
+      "clip_status": "FAIL_SATURATION",
+      "mean_power_dbfs": -5.974924607907126,
+      "obw99_hz": 256640.625,
+      "obw_lo_hz": -73828.125,
+      "obw_hi_hz": 182812.5,
+      "bw20_hz": 240234.375,
+      "bw20_noise_limited": false,
+      "peak_mhz": 433.94877156678,
+      "centroid_mhz": 433.89293138369374,
+      "burst_power_dbfs": 1.0007282590683235,
+      "peak_offset_hz": 128771.56678001925,
+      "carson_hz": 155555.0,
+      "n_rows": 46,
+      "tx": {
+        "A": {
+          "expected_mhz": 433.92,
+          "overlap": "clear",
+          "estimator": "centroid",
+          "detected": true,
+          "snr_local_db": 42.955068369359395,
+          "measured_mhz": 433.89455104816324,
+          "err_hz": -25448.951836764812,
+          "rel_err_hz": -2014.9325910806656
+        }
+      },
+      "blind_peaks_mhz": [
+        433.97277746816496,
+        433.815233856183
+      ],
+      "blind_peaks_excess_db": [
+        34.82150119911678,
+        33.55672528264702
+      ],
+      "collision_expected": false,
+      "obw_over_carson": 1.6498384815660057
+    },
+    {
+      "step": "3",
+      "t_start_s": 32.5435,
+      "t_end_s": 42.5704,
+      "window_s": [
+        32.9435,
+        42.2704
+      ],
+      "config": "FSK 433.920 BR100k/fd100k +0dBm",
+      "tx_params": {
+        "A": {
+          "action": "pkt",
+          "f_khz": 433920,
+          "p": 0,
+          "br": 100000,
+          "fd": 100000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 2,
+          "ramp": 9,
+          "per": 30,
+          "off": 0,
+          "len": 50,
+          "pat": 0,
+          "hop": 0
+        }
+      },
+      "noise_floor_dbfs": -66.22512072215275,
+      "noise_floor_maxhold_dbfs": -51.7501749898537,
+      "peak_maxhold_dbfs": -2.3655871910500372,
+      "peak_maxhold_mhz": 433.99360621458004,
+      "snr_db": 49.38458779880366,
+      "snr_gated_db": 46.67143441764873,
+      "detected": true,
+      "duty": 0.19193608324043107,
+      "gated_used": true,
+      "clip_ratio": 0.16689225405576458,
+      "clip_status": "FAIL_SATURATION",
+      "mean_power_dbfs": -6.293077463957253,
+      "obw99_hz": 441796.875,
+      "obw_lo_hz": -152343.75,
+      "obw_hi_hz": 289453.125,
+      "bw20_hz": 403125.0,
+      "bw20_noise_limited": false,
+      "peak_mhz": 433.9936056798508,
+      "centroid_mhz": 433.89417553964313,
+      "burst_power_dbfs": 0.7659221865342142,
+      "peak_offset_hz": 173605.6798508368,
+      "carson_hz": 300000.0,
+      "n_rows": 46,
+      "tx": {
+        "A": {
+          "expected_mhz": 433.92,
+          "overlap": "clear",
+          "estimator": "centroid",
+          "detected": true,
+          "snr_local_db": 46.67143441764873,
+          "measured_mhz": 433.8947522726796,
+          "err_hz": -25247.72732037306,
+          "rel_err_hz": -1813.7080746889114
+        }
+      },
+      "blind_peaks_mhz": [
+        434.0560697499198,
+        433.7324427954261
+      ],
+      "blind_peaks_excess_db": [
+        34.73741212606808,
+        33.95226859710702
+      ],
+      "collision_expected": false,
+      "obw_over_carson": 1.47265625
+    },
+    {
+      "step": "4",
+      "t_start_s": 42.5704,
+      "t_end_s": 52.6127,
+      "window_s": [
+        42.9704,
+        52.3127
+      ],
+      "config": "FSK 433.920 BR150k/fd150k +0dBm",
+      "tx_params": {
+        "A": {
+          "action": "pkt",
+          "f_khz": 433920,
+          "p": 0,
+          "br": 150000,
+          "fd": 150000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 2,
+          "ramp": 9,
+          "per": 25,
+          "off": 0,
+          "len": 50,
+          "pat": 0,
+          "hop": 0
+        }
+      },
+      "noise_floor_dbfs": -62.32306826387007,
+      "noise_floor_maxhold_dbfs": -46.00794787005363,
+      "peak_maxhold_dbfs": -4.054396440158384,
+      "peak_maxhold_mhz": 433.7435135037492,
+      "snr_db": 41.95355142989524,
+      "snr_gated_db": 40.610470975988264,
+      "detected": true,
+      "duty": 0.1651471984805318,
+      "gated_used": true,
+      "clip_ratio": 0.13528163580246913,
+      "clip_status": "FAIL_SATURATION",
+      "mean_power_dbfs": -7.230665936872155,
+      "obw99_hz": 665625.0,
+      "obw_lo_hz": -248437.5,
+      "obw_hi_hz": 417187.5,
+      "bw20_hz": 604687.5,
+      "bw20_noise_limited": false,
+      "peak_mhz": 434.04386488364725,
+      "centroid_mhz": 433.897657165484,
+      "burst_power_dbfs": 0.41588375678650946,
+      "peak_offset_hz": 223864.88364723456,
+      "carson_hz": 450000.0,
+      "n_rows": 45,
+      "tx": {
+        "A": {
+          "expected_mhz": 433.92,
+          "overlap": "clear",
+          "estimator": "centroid",
+          "detected": true,
+          "snr_local_db": 40.610470975988264,
+          "measured_mhz": 433.8984900464955,
+          "err_hz": -21509.953504502773,
+          "rel_err_hz": 1924.0657411813736
+        }
+      },
+      "blind_peaks_mhz": [
+        434.13662734253376,
+        433.6589819550289
+      ],
+      "blind_peaks_excess_db": [
+        26.821002833399366,
+        25.43013807362334
+      ],
+      "collision_expected": false,
+      "obw_over_carson": 1.4791666666666667
+    },
+    {
+      "step": "5",
+      "t_start_s": 52.6127,
+      "t_end_s": 62.6388,
+      "window_s": [
+        53.012699999999995,
+        62.338800000000006
+      ],
+      "config": "FSK 433.920 BR250k/fd250k +0dBm",
+      "tx_params": {
+        "A": {
+          "action": "pkt",
+          "f_khz": 433920,
+          "p": 0,
+          "br": 250000,
+          "fd": 250000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 2,
+          "ramp": 9,
+          "per": 25,
+          "off": 0,
+          "len": 50,
+          "pat": 0,
+          "hop": 0
+        }
+      },
+      "noise_floor_dbfs": -56.59073091080033,
+      "noise_floor_maxhold_dbfs": -38.72020523522382,
+      "peak_maxhold_dbfs": -8.92031132345749,
+      "peak_maxhold_mhz": 433.89371232545864,
+      "snr_db": 29.799893911766333,
+      "snr_gated_db": 28.25470200565469,
+      "detected": true,
+      "duty": 0.11389817911557042,
+      "gated_used": true,
+      "clip_ratio": 0.08344610434666482,
+      "clip_status": "FAIL_SATURATION",
+      "mean_power_dbfs": -9.372866495917982,
+      "obw99_hz": 1128515.625,
+      "obw_lo_hz": -428906.25,
+      "obw_hi_hz": 699609.375,
+      "bw20_hz": 1607812.5,
+      "bw20_noise_limited": false,
+      "peak_mhz": 434.14371586931185,
+      "centroid_mhz": 433.90204061412953,
+      "burst_power_dbfs": -0.36923857313755254,
+      "peak_offset_hz": 323715.86931184115,
+      "carson_hz": 750000.0,
+      "n_rows": 46,
+      "tx": {
+        "A": {
+          "expected_mhz": 433.92,
+          "overlap": "clear",
+          "estimator": "centroid",
+          "detected": true,
+          "snr_local_db": 28.25470200565469,
+          "measured_mhz": 433.8991910715422,
+          "err_hz": -20808.928457796574,
+          "rel_err_hz": 2625.0907878875732
+        }
+      },
+      "blind_peaks_mhz": [
+        434.2395919210956,
+        433.55497245369645
+      ],
+      "blind_peaks_excess_db": [
+        18.282242083722217,
+        17.07149513042632
+      ],
+      "collision_expected": false,
+      "obw_over_carson": 1.5046875
+    },
+    {
+      "step": "6",
+      "t_start_s": 62.6388,
+      "t_end_s": 72.6497,
+      "window_s": [
+        63.0388,
+        72.3497
+      ],
+      "config": "FSK 433.920 BR300k/fd300k +0dBm",
+      "tx_params": {
+        "A": {
+          "action": "pkt",
+          "f_khz": 433920,
+          "p": 0,
+          "br": 300000,
+          "fd": 300000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 2,
+          "ramp": 9,
+          "per": 25,
+          "off": 0,
+          "len": 50,
+          "pat": 0,
+          "hop": 0
+        }
+      },
+      "noise_floor_dbfs": -55.96441256602763,
+      "noise_floor_maxhold_dbfs": -37.355209076277006,
+      "peak_maxhold_dbfs": -5.507124820213582,
+      "peak_maxhold_mhz": 433.59476709650613,
+      "snr_db": 31.848084256063423,
+      "snr_gated_db": 22.563891610072464,
+      "detected": true,
+      "duty": 0.10070605722779635,
+      "gated_used": true,
+      "clip_ratio": 0.07119248587595225,
+      "clip_status": "FAIL_SATURATION",
+      "mean_power_dbfs": -10.068176070910438,
+      "obw99_hz": 1292578.125,
+      "obw_lo_hz": -525000.0,
+      "obw_hi_hz": 767578.125,
+      "bw20_hz": 2110546.875,
+      "bw20_noise_limited": false,
+      "peak_mhz": 434.1932421875,
+      "centroid_mhz": 433.90383735725237,
+      "burst_power_dbfs": -0.588664700766043,
+      "peak_offset_hz": 373242.1875,
+      "carson_hz": 900000.0,
+      "n_rows": 46,
+      "tx": {
+        "A": {
+          "expected_mhz": 433.92,
+          "overlap": "clear",
+          "estimator": "centroid",
+          "detected": true,
+          "snr_local_db": 22.563891610072464,
+          "measured_mhz": 433.9011978067538,
+          "err_hz": -18802.19324618578,
+          "rel_err_hz": 4631.825999498367
+        }
+      },
+      "blind_peaks_mhz": [
+        434.41435818312664
+      ],
+      "blind_peaks_excess_db": [
+        16.27277994187765
+      ],
+      "collision_expected": false,
+      "obw_over_carson": 1.4361979166666667
+    }
+  ],
+  "hops": null,
+  "figures": {
+    "waterfall": "R01_waterfall.png",
+    "psd": "R01_psd_tramos.png",
+    "verification": "R01_verificacion_carson.png"
+  },
+  "analysis_wall_s": 19.75572260003537
+}

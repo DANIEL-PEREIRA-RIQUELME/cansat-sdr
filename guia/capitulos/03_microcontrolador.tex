@@ -1,0 +1,52 @@
+\chapter{Microcontrolador y enlace USB}\label{ch:micro}
+
+\section{Arduino Pro Mini 3,3 V / 8 MHz}\label{sec:promini}
+
+El kit incluye dos Arduino Pro Mini \autocite{prominidoc} de \textbf{3,3 V / 8 MHz} (33 × 18 mm, microcontrolador ATmega328P \autocite{atmega328p}, LED integrado en \pSpi{D13 SCK}). Para distinguir la versión de 3,3 V / 8 MHz de la de 5 V / 16 MHz, comprobar con lupa el resonador metálico junto a \pIic{D2}/\pMasa{GND}: debe marcar \texttt{8} (\texttt{8.000}, \texttt{8M}), nunca \texttt{16}.
+
+\dos[4.8cm]{kit/pro_mini/foto}{Cara de componentes}{fotos/pro_mini_2_reverso}{Reverso}{Arduino Pro Mini 3,3 V / 8 MHz del kit.}{fig:promini-fotos}
+
+\figura[\textwidth]{promini}{Patillaje 3D del Pro Mini con los colores y señales exactas de las placas del kit. \pIic{A4 SDA} y \pIic{A5 SCL} salen por la pareja interior \textbf{inferior} (junto a \pExp{A2}/\pExp{A3}).}{fig:promini}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l L@{}}
+\toprule
+Parámetro & Valor \\
+\midrule
+Microcontrolador & ATmega328P a 8 MHz · 32 KB flash (30 KB útiles), 2 KB SRAM, 1 KB EEPROM \autocite{atmega328p} \\
+Buses hardware & SPI (\pSpi{D10}–\pSpi{D13}), I2C (\pIic{A4 SDA}, \pIic{A5 SCL}), UART (\pUart{RXI}/\pUart{TXO}) \\
+Alimentación en el kit & directa por \pAlim{VCC} a 3,3 V; \pLibre{RAW} (regulador MIC5205 de 150 mA \autocite{mic5205}) no se usa \\
+Corriente por pin & 40 mA máximo absoluto \autocite[sec.~28.1, p.~258]{atmega328p} \\
+Conector de programación & \pMasa{F1 GND}\ \pMasa{F2 GND}\ \pAlim{F3 VCC}\ \pUart{F4 RXI}\ \pUart{F5 TXO}\ \pAviso{F6 DTR=GND!} (esquema SparkFun v14 \autocite{promini}) \\
+\bottomrule
+\end{tabularx}
+\caption{Especificaciones del Arduino Pro Mini en las placas del kit (\secbox{S3 · SH1} y \secbox{C2 · SH1}).}\label{tab:promini}
+\end{table}
+
+Para encajar en \secbox{SH1} y comunicar con los sensores I2C, el Pro Mini lleva tiras macho en las dos filas de 12 pines, en la fila de programación \secbox{F1}–\secbox{F6} y en la pareja interior inferior \pIic{A4 SDA}/\pIic{A5 SCL}.
+
+\section{Adaptador USB-serie FT232RL}\label{sec:ft232}
+
+El módulo YP-05 (FT232RL \autocite{ft232r}) crea un puerto serie virtual en el PC y alimenta la placa durante la programación o la recepción en estación. Su selector de tensión con \emph{jumper} debe unir siempre el pin central (\pAlim{VCC}) con \pAlim{3.3V}.
+
+\figura[\textwidth]{ft232_pines}{FT232RL (modelo 3D): pines de la tira acodada y selector fijado en 3,3 V.}{fig:ft232}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}c l l l L@{}}
+\toprule
+Pin & FT232RL & \secbox{P1} (PCB) & \secbox{SH1} (Pro Mini) & Función \\
+\midrule
+1 & \pMasa{GND} & \secbox{P1.6} & \pMasa{F1 GND} & masa \\
+2 & \pMasa{CTS} & \secbox{P1.5} & \pMasa{F2 GND} & control de flujo a masa \\
+3 & \pAlim{VCC} & \secbox{P1.4} & \pAlim{F3 VCC} & salida 3,3 V del regulador interno (máx. \textbf{50 mA} \autocite[sec.~3.2, p.~8]{ft232r}) \\
+4 & \pUart{TXD} & \secbox{P1.3} & \pUart{F4 RXI} & datos PC → Pro Mini \\
+5 & \pUart{RXD} & \secbox{P1.2} & \pUart{F5 TXO} & datos Pro Mini → PC \\
+6 & \pAviso{DTR} & \secbox{P1.1□} & \pAviso{F6 DTR=GND!} & \textbf{dejar fuera de \secbox{P1}}: en ambas PCB va a masa por diseño (\cref{sec:app-dtr}) \\
+\bottomrule
+\end{tabularx}
+\caption{Correspondencia exacta del FT232RL sobre \secbox{S5 · P1} (redonda) y \secbox{C4 · P1} (cuadrada).}\label{tab:ft232}
+\end{table}
+
+Los 50 mA del FT232RL bastan para programar, probar sensores y transmitir a baja potencia (0 dBm); para potencias > +10 dBm o escritura intensiva en microSD se alimenta por \secbox{J1} con fuente externa de 3,3 V. Verificar con multímetro 3,3 V entre \pMasa{GND} y \pAlim{VCC} antes de conectarlo.

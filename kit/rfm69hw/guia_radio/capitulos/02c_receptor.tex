@@ -1,0 +1,100 @@
+\chapter{El receptor}\label{ch:rx}\label{sec:rx}
+
+El receptor baja la señal de 433,92 MHz a banda base, filtra el canal, demodula y deposita los paquetes válidos en la FIFO. Desde la salida de los ADC $\Sigma\Delta$, todo el procesado es digital \parencite{sx1231h}.
+
+\newgeometry{left=12mm,right=12mm,top=9mm,bottom=9mm,includehead=false,headheight=0pt,headsep=0pt}%
+\begin{landscape}%
+\thispagestyle{empty}%
+\vspace*{\fill}%
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\fontsize{7.5pt}{8.5pt}\selectfont, >=Stealth,
+    b/.style={draw, rounded corners=2pt, align=center, minimum height=1.1cm, minimum width=1.5cm, inner sep=3pt, fill=blue!6},
+    d/.style={b, fill=green!6}, a/.style={->, thick}]
+    \node[anchor=east, text=PinAnt, font=\sffamily\fontsize{8pt}{9pt}\selectfont\bfseries] (rfio) at (-0.1,0) {RFIO};
+    \node[b] (lna) at (1.1,0) {LNA\\G1…G6};
+    \node[b] (s2d) at (3.1,0) {simple a\\diferencial};
+    \node[b] (mi) at (5.6,1.8) {mezclador\\I};
+    \node[b, fill=orange!10] (lo) at (5.6,0) {LO (PLL)};
+    \node[b] (mq) at (5.6,-1.8) {mezclador\\Q};
+    \node[b] (adci) at (7.8,1.8) {ADC $\Sigma\Delta$\\1 bit};
+    \node[b] (adcq) at (7.8,-1.8) {ADC $\Sigma\Delta$\\1 bit};
+    \node[d] (dec) at (9.9,0) {diezmado};
+    \node[d] (cf) at (12.0,0) {filtro canal\\FIR 16 coef.};
+    \node[d] (dcc) at (14.0,0) {DCC};
+    \node[d, fill=black!5] (cx) at (16.0,0) {filtro complejo\\(solo OOK)};
+    \node[d] (cor) at (18.0,0) {CORDIC};
+    \node[d] (fsk) at (20.6,1.5) {demod.\\FSK};
+    \node[d] (rssi) at (20.6,-1.5) {RSSI /\\demod. OOK};
+    \node[d] (bs) at (22.8,1.5) {sincroniz.\\de bits};
+    \node[d] (pk) at (24.8,1.5) {motor de\\paquetes};
+    \draw[a] (rfio) -- (lna); \draw[a] (lna) -- (s2d);
+    \draw[thick] (s2d.east) -- (4.2,0); \fill (4.2,0) circle (1.8pt);
+    \draw[a] (4.2,0) |- (mi.west); \draw[a] (4.2,0) |- (mq.west);
+    \draw[a] (lo.north) -- node[right]{90°} (mi.south);
+    \draw[a] (lo.south) -- node[right]{0°} (mq.north);
+    \draw[a] (mi) -- node[above]{I} (adci); \draw[a] (mq) -- node[below]{Q} (adcq);
+    \draw[a] (adci.east) -| (dec.north); \draw[a] (adcq.east) -| (dec.south);
+    \draw[a] (dec) -- (cf); \draw[a] (cf) -- (dcc); \draw[a] (dcc) -- (cx); \draw[a] (cx) -- (cor);
+    \draw[thick] (cor.east) -- (19.2,0); \fill (19.2,0) circle (1.8pt);
+    \draw[a] (19.2,0) |- node[pos=0.3, left]{fase} (fsk.west);
+    \draw[a] (19.2,0) |- node[pos=0.3, left]{módulo} (rssi.west);
+    \draw[a] (fsk) -- (bs); \draw[a] (bs) -- (pk);
+    \draw[a, dashed] (rssi.south) -- ++(0,-1.0) -| node[pos=0.25, below]{AGC: elige la ganancia del LNA (G1…G6)} (lna.south);
+\end{tikzpicture}
+\caption{Cadena RX (datasheet, fig. 7). Azul: analógico; verde: digital. El filtro complejo solo opera en OOK.}\label{fig:cadena-rx}
+\end{figure}
+\vspace*{\fill}%
+\end{landscape}%
+\restoregeometry
+
+\section{Arquitectura zero-IF, mezclador I/Q y DCC}\label{sec:zeroif}\label{sec:dcc}
+
+En \textbf{FSK/GFSK}, el SX1231H usa recepción \textbf{zero-IF}: el oscilador local coincide con la portadora ($f_{LO} = f_{RF}$) y la señal baja a 0 Hz, evitando el problema de la frecuencia imagen. Multiplicar la señal en cuadratura por $\cos$ y $-\sin$ produce la envolvente compleja $I(t)+jQ(t) = \frac{A}{2}e^{j2\pi\Delta f t}$, distinguiendo el signo de $\Delta f$ ($+F_{dev}$ frente a $-F_{dev}$). En \textbf{OOK}, la portadora encendida caería en 0 Hz y sería eliminada por la cancelación de continua, por lo que el chip cambia a \textbf{low-IF} ($f_{IF} = \mathit{RxBw}/2$) con un filtro complejo de rechazo de imagen (≈ 30 dB).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{iq}
+    \caption{Salida del mezclador I/Q para un «1» ($+F_{dev}$) y un «0» ($-F_{dev}$): el sentido de giro del fasor $I+jQ$ determina el bit.}\label{fig:iq}
+\end{figure}
+
+Para eliminar el nivel de continua propio de zero-IF (fugas del LO, desajustes de ADC y ruido $1/f$), el chip aplica un filtro paso-alto digital (\textbf{DCC}) tras el filtro de canal, con frecuencia de corte $f_c = 4\cdot\mathit{RxBw}/(2\pi\cdot 2^{\mathit{DccFreq}+2})$. El firmware deja el ajuste de fábrica (\texttt{DccFreq = 010}, 4 \% de \texttt{RxBw}, es decir 5 kHz con \texttt{RxBw} = 125 kHz).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{dcc}
+    \caption{Efecto del DCC en banda base. a) En \texttt{55k}, el corte de 5 kHz es estrecho frente al ancho ocupado (≈ 156 kHz) y apenas afecta a la señal. b) En \texttt{4k8} ($F_{dev} = 5$ kHz), un error de frecuencia de 4 kHz mete el tono «0» dentro de la muesca del DCC y degrada la recepción.}\label{fig:dcc}
+\end{figure}
+
+\section{LNA, AGC y filtro de canal}\label{sec:agc}\label{sec:filtro-canal}
+
+El LNA dispone de seis escalones de ganancia (\texttt{G1} a \texttt{G6}, paso hasta −48 dB; NF de 7 a 44 dB; IIP3 de −18 a +20 dBm). Cuando el RSSI supera dos veces consecutivas \texttt{RegRssiThresh} (\texttt{0x29}; firmware: −110 dBm), el \textbf{AGC} selecciona el escalón óptimo y lo congela durante todo el paquete; además el \textbf{DAGC} digital (\texttt{RegTestDagc = 0x30}) ajusta desvanecimientos cada 2 bits. \texttt{RegTestLna = 0x2D} (\texttt{boost on}) gana ≈ 2 dB de sensibilidad.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{agc}
+    \caption{Escalones del AGC con \texttt{RxBw = 125 kHz} (referencia interna −100 dBm) y umbral de disparo \texttt{RssiThresh = −110 dBm} configurado en \texttt{Rfm69Lite}.}\label{fig:agc}
+\end{figure}
+
+Tras los dos ADC $\Sigma\Delta$ de 1 bit y el diezmado, un filtro FIR de 16 coeficientes fija el ancho de banda unilateral $\pm\mathit{RxBw}$:
+\[
+    \mathit{RxBw}_{FSK} = \frac{F_{XOSC}}{\mathit{RxBwMant}\cdot 2^{\mathit{RxBwExp}+2}},
+    \qquad \mathit{RxBwMant}\in\{16,20,24\},\ \mathit{RxBwExp}\in 0\ldots 7
+\]
+(24 valores de 2,6 a 500 kHz; el firmware usa \texttt{0x42} = 125 kHz en \texttt{55k}/\texttt{1k2}, \texttt{0x53} = 41,7 kHz en \texttt{4k8} y \texttt{0x55} = 10,4 kHz en largo alcance). Debe cumplirse $\mathit{RxBw} \ge F_{dev} + BR/2 + |\Delta f_{cristales}|$ y $BR < 2\cdot\mathit{RxBw}$; duplicar \texttt{RxBw} añade ≈ 3 dB de ruido.
+
+\section{Demodulador, bit sync, RSSI y FEI/AFC}\label{sec:bitsync}\label{sec:fei}
+
+El bloque \textbf{CORDIC} transforma $(I,Q)$ en módulo (RSSI) y fase $\varphi$. La derivada $f = \frac{1}{2\pi}\frac{d\varphi}{dt}$ entrega la frecuencia instantánea; el demodulador rinde óptimamente con índice de modulación $0{,}5 \le h = 2F_{dev}/BR \le 10$ (llamado $\beta$ en el datasheet; \texttt{m 1k2} con $h=83$ excede este rango y sirve para visualizar tonos en SDR, no para máximo alcance). El \textbf{sincronizador de bits} requiere al menos 12 bits de preámbulo, una transición cada ≤ 16 bits (garantizada con \emph{whitening}) y error de bitrate < 6,5 \%.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{demod}
+    \caption{Demodulación de 16 bits (\texttt{4k8} con ruido): I/Q, fase, frecuencia instantánea y muestreo en el centro del bit.}\label{fig:demod}
+\end{figure}
+
+\begin{description}
+    \item[RSSI (\texttt{RegRssiValue}, 0x24).] Resolución de 0,5 dB ($\text{RSSI} = -\mathit{RssiValue}/2$ dBm, útil −115 a 0 dBm). \texttt{Rfm69Lite::readPacket()} lo lee tras \texttt{PayloadReady} (ganancia congelada). Con DAGC activo (\texttt{0x30}), \texttt{RssiStart}/\texttt{RssiDone} no se usan y \texttt{rssiNow()} lee directamente el registro tras expirar el temporizador.
+    \item[FEI (\texttt{RegFeiMsb/Lsb}, 0x21–0x22).] Media de la frecuencia instantánea durante el preámbulo (4 bits): $\Delta f = F_{STEP}\cdot\mathit{FeiValue}$ (16 bits con signo). Durante la fase AFC se emplea el filtro unilateral \texttt{RegAfcBw} (\texttt{0x41} = ±250 kHz); con AFC desactivado, el datasheet no especifica si la lectura manual de FEI usa ese ancho. Mide solo la diferencia \emph{relativa} entre los cristales de TX y RX; para la frecuencia absoluta y el espectro hace falta el SDR.
+    \item[AFC (\texttt{RegAfcFei}, 0x1E).] Si se activa \texttt{AfcAutoOn} (apagado por defecto en \texttt{Rfm69Lite}), el receptor desplaza su LO con el FEI para centrar el canal sin corregir al transmisor. \texttt{AfcLowBetaOn} (\texttt{RegAfcCtrl}, \texttt{0x0B}) desplaza el LO para evitar la muesca del DCC en índices bajos.
+\end{description}

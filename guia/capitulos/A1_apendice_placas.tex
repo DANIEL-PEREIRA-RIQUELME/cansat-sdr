@@ -1,0 +1,171 @@
+\chapter{Patillaje verificado y mapas de interconexión}\label{app:placas}
+
+Este apéndice es la \textbf{fuente de referencia única} de las dos placas impresas del kit ESERO España / ZGZ Makerspace (redonda \texttt{2250789A-Y8-201103} y cuadrada \texttt{2250789A\_Y6}). Sus pistas se han verificado combinando:
+\begin{enumerate}
+    \item \textbf{trazado directo sobre el cobre} de ambas caras en fotografías de placas vírgenes (ambas PCB);
+    \item \textbf{medidas de continuidad con multímetro} sobre placas redondas montada y virgen (\secbox{P1.1}/\secbox{F6}–\pMasa{GND} = 0 Ω, \secbox{J1}–\secbox{SW1}–\secbox{F3});
+    \item \textbf{verificación eléctrica y funcional en vivo} sobre la placa redonda: todos los subsistemas activos pasaron a \textbf{PASS} —\secbox{S3 · SH1} (\pAlim{VCC} = 3,22–3,24 V, 0 cortos 17×17), \secbox{S4 · BZ1} pasivo (\pSat{+ D6}), \secbox{S7 · J\_BMP280} (\texttt{0x76}, \texttt{id=0x58}), \secbox{S8 · MPU\_6050} (\texttt{0x68}, \pIic{D2 INT} en \texttt{LOW} en reposo) y \secbox{S13 · U1} (\texttt{RegVersion=0x24} antes y después de \texttt{SD.begin(4)} sin tarjeta). La evidencia de \pAviso{D5 (¡RST!)} proviene del comentario de sesión en \repo{firmware/pruebas/sondeo_pines_redonda/sondeo_pines_redonda.ino} (\texttt{MCUSR=0x02}); dejar siempre \pAviso{D5} como \texttt{INPUT}. Quedan pendientes la prueba con tarjeta microSD insertada, verificar el puente AMS1117 y las medidas con multímetro en la placa cuadrada.
+\end{enumerate}
+
+\leyendapines
+
+\newgeometry{left=12mm,right=12mm,top=9mm,bottom=9mm,includehead=false,headheight=0pt,headsep=0pt}%
+\begin{landscape}%
+\thispagestyle{empty}%
+\vspace*{\fill}%
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\fontsize{7.5pt}{9pt}\selectfont, >=Stealth,
+    blk/.style={draw=Gray60, rounded corners=3pt, fill=white, align=center, inner sep=6pt}]
+    % --- Fila 1: Alimentacion 3.3 V ---
+    \draw[PinAlim!40, fill=PinAlim!4, rounded corners=4pt] (-0.3,3.1) rectangle (24.6,6.0);
+    \node[anchor=north west, font=\sffamily\fontsize{8.2pt}{9.5pt}\selectfont\bfseries, text=PinAlim] at (0.0,5.88) {1. Distribución de alimentación 3,3 V (común a redonda y cuadrada; RAW / MIC5205 sin usar)};
+    \node[blk, draw=PinAlim] (j1) at (1.8,4.35) {\secbox{J1} batería\\3,0–3,6 V};
+    \node[blk, draw=PinAlim] (sw1) at (5.5,4.35) {\secbox{SW1} DPDT\\máx. 100 mA};
+    \node[blk, draw=PinUart] (p1v) at (5.5,2.15) {\secbox{P1.4} FT232RL\\3,3 V · máx. 50 mA};
+    \node[blk, draw=PinAlim, fill=PinAlim!10, minimum width=5.2cm] (pmv) at (11.5,4.35) {\textbf{Pro Mini (\secbox{SH1})}\\puente interno \pAlim{F3} → \pAlim{izq. 9 VCC}};
+    \node[blk, draw=PinAlim, text width=7.2cm] (per) at (20.4,4.35) {\textbf{Raíl \pAlim{VCC 3,3 V} a periféricos:}\\\secbox{U1} (\pAlim{a1}/\pAlim{l8}), \secbox{SD\_ADAPTER1}, \secbox{J\_BMP280}, \secbox{MPU\_6050}, \secbox{SERIE1}, puertos cuadrada};
+    \draw[->, thick, PinAlim] (j1) -- node[above, font=\sffamily\fontsize{7.2pt}{8pt}\selectfont]{\pAlim{+ BAT□}} (sw1);
+    \draw[->, thick, PinAlim] (sw1) -- (pmv);
+    \draw[->, thick, PinAlim, dashed] (p1v.east) -| ($(pmv.south)+(-1.4,0)$);
+    \draw[->, very thick, PinAlim] (pmv) -- node[above=3pt, font=\sffamily\fontsize{7.2pt}{8pt}\selectfont\bfseries]{sin Pro Mini = 0 V} (per);
+
+    % --- Fila 2: Bus SPI + Bus I2C ---
+    \draw[PinSpi!40, fill=PinSpi!4, rounded corners=4pt] (-0.3,-1.6) rectangle (12.2,1.35);
+    \node[anchor=north west, font=\sffamily\fontsize{8.2pt}{9.5pt}\selectfont\bfseries, text=PinSpi] at (0.0,1.22) {2. Bus SPI compartido (\pSpi{D13 SCK}\ \pSpi{D11 MOSI}\ \pSpi{D12 MISO})};
+    \node[blk, draw=PinSpi] (mspi) at (1.5,-0.25) {\secbox{SH1}\\Pro Mini};
+    \node[blk, draw=PinRadio, anchor=west] (urf) at (3.6,0.35) {\secbox{U1} RFM69HW: \pRadio{D10 NSS}\ \pRadio{D3 RESET}\ \pAnt{ANT}};
+    \node[blk, draw=PinSat, anchor=west] (usd) at (3.6,-0.88) {\secbox{SD\_ADAPTER1} HW-125: \pSat{D4 CS} (puente AMS1117*)};
+    \draw[<->, thick, PinSpi] (mspi.east) -- ++(0.6,0) coordinate (spij);
+    \draw[<->, thick, PinSpi] (spij) |- (urf.west);
+    \draw[<->, thick, PinSpi] (spij) |- (usd.west);
+
+    \draw[PinIic!40, fill=PinIic!4, rounded corners=4pt] (12.6,-1.6) rectangle (24.6,1.35);
+    \node[anchor=north west, font=\sffamily\fontsize{8.2pt}{9.5pt}\selectfont\bfseries, text=PinIic] at (12.9,1.22) {3. Bus I2C (\pIic{A4 SDA}\ \pIic{A5 SCL}, par inf.; $R_{eq} \approx 3{,}2\text{ k}\Omega$)};
+    \node[blk, draw=PinIic] (miic) at (14.2,-0.25) {\secbox{SH1}\\Pro Mini};
+    \node[blk, draw=PinIic, anchor=west] (ubmp) at (16.4,0.35) {\secbox{J\_BMP280} (\texttt{0x76}) · pull-up 10 kΩ};
+    \node[blk, draw=PinIic, anchor=west] (umpu) at (16.4,-0.88) {\secbox{MPU\_6050} (\texttt{0x68}) · pull-up 4,7 kΩ · \pIic{D2 INT}};
+    \draw[<->, thick, PinIic] (miic.east) -- ++(0.6,0) coordinate (iicj);
+    \draw[<->, thick, PinIic] (iicj) |- (ubmp.west);
+    \draw[<->, thick, PinIic] (iicj) |- (umpu.west);
+
+    % --- Fila 3: Avisos de diseño ---
+    \draw[PinAviso!50, fill=PinAviso!5, rounded corners=4pt] (-0.3,-4.25) rectangle (24.6,-2.05);
+    \node[anchor=north west, font=\sffamily\fontsize{8.2pt}{9.5pt}\selectfont\bfseries, text=PinAviso] at (0.0,-2.18) {4. Dos peculiaridades críticas de cobre confirmadas en AMBAS placas (redonda y cuadrada)};
+    \node[anchor=west, align=left] at (0.1,-2.95) {\pAviso{P1.1□ / F6 → GND} (\textbf{DTR a masa por diseño}): dejar la patilla 6 del FT232RL fuera de \secbox{P1}; cargar con \texttt{SoftBoot} + \texttt{cargar.py} o reset manual.};
+    \node[anchor=west, align=left] at (0.1,-3.72) {\pAviso{D5 (der. 5) ↔ RST (der. 10)} (\textbf{pista directa a reset}): dejar siempre \pAviso{D5} como \texttt{INPUT} (\pRadio{RESET} de la radio es \pRadio{D3}).};
+\end{tikzpicture}
+\caption{Arquitectura eléctrica de 3,3 V, buses compartidos SPI/I2C y trampas de diseño comunes a las dos PCB.}\label{fig:mapa-buses}
+\end{figure}
+\vspace*{\fill}%
+\end{landscape}%
+\restoregeometry
+
+%% ===========================================================================
+\section{Placa redonda (\texttt{2250789A-Y8-201103}): satélite}\label{sec:app-redonda}
+
+\figuralandscape{mapa_redonda_a}{1}{Mapa 3D de conexiones sobre la cara superior (A) de la placa redonda (\texttt{2250789A-Y8-201103}): trazado directo de alimentación \pAlim{3,3 V}, bus \pSpi{SPI}, \pRadio{radio}, \pIic{I2C + INT}, \pSat{BZ1/SD CS}, \pUart{P1}, \pExp{ampliación} y avisos críticos \pAviso{D5 ↔ RST} y \pAviso{DTR=GND!}.}{fig:mapa-redonda}
+\figuralandscape{mapa_redonda_b}{1}{Mapa 3D de conexiones sobre la cara inferior (B) de la placa redonda: huella SMD \secbox{S13 · U1} (RFM69HW), pista de cobre real \pAviso{D5 ↔ RST}, vía de \pRadio{D3 → U1 a8 RESET}, bus \pSpi{SPI} hacia \secbox{S2 · SD\_ADAPTER1} y \pIic{I2C} hacia \secbox{S8 · MPU\_6050}.}{fig:mapa-redonda-b}
+\figuralandscape{redonda_a}{1}{Modelo 3D rotulado de la cara A: secciones \secbox{S1}–\secbox{S12} y numeración completa pin a pin (los conectores soldados en el reverso llevan la marca «cara B»).}{fig:redonda-a}
+\figuralandscape{redonda_b}{1}{Modelo 3D rotulado de la cara B (volteada en diagonal: el borde derecho de la cara A queda arriba) con numeración detallada de \secbox{S13 · U1}, \secbox{S8 · MPU\_6050}, \secbox{S2 · SD\_ADAPTER1}, \secbox{S9 · SW1} y \secbox{S10 · J1}.}{fig:redonda-b}
+
+\subsection{Tablas completas pin a pin de la placa redonda}
+
+\begin{table}[H]
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l l L@{}}
+\toprule
+Sección & Posición & Señal & Conexión real verificada \\
+\midrule
+\multirow{12}{*}{\secbox{S3 · SH1} izq.}
+ & izq. 1 & \pRadio{D10} & \secbox{S13 · U1} \pRadio{b7 NSS}: selección SPI de la radio RFM69HW. \\
+ & izq. 2 & \pSpi{D11} & \secbox{S13 · U1} \pSpi{b6 MOSI} y \secbox{S2 · SD\_ADAPTER1} pin~4: bus SPI. \\
+ & izq. 3 & \pSpi{D12} & \secbox{S13 · U1} \pSpi{b5 MISO} y \secbox{S2 · SD\_ADAPTER1} pin~3: bus SPI. \\
+ & izq. 4 & \pSpi{D13} & \secbox{S13 · U1} \pSpi{b4 SCK}, \secbox{S2 · SD\_ADAPTER1} pin~5 y LED interno Pro Mini. \\
+ & izq. 5 & \pLibre{A0} & Libre (sin pista). \\
+ & izq. 6–8 & \pExp{A1}\ \pExp{A2}\ \pExp{A3} & \secbox{S11} \serig{R2}/\serig{R3}/\serig{R1} → \secbox{S12} LED RGB canales B (4), G (3), R (1□). \\
+ & izq. 9 & \pAlim{VCC} & Salida 3,3 V del Pro Mini hacia \secbox{S2}, \secbox{S6}, \secbox{S7}, \secbox{S8} y \secbox{S13 · U1} \pAlim{a1}. \\
+ & izq. 10 & \pUart{RST} & Reset interno del Pro Mini (unido a der.~10). \\
+ & izq. 11 & \pMasa{GND} & Plano de masa. \\
+ & izq. 12 & \pLibre{RAW} & Sin conexión (regulador MIC5205 sin usar). \\
+\midrule
+\multirow{11}{*}{\secbox{S3 · SH1} der.}
+ & der. 1, 2 & \pExp{D9}\ \pExp{D8} & \secbox{S6 · SERIE1} pines 1□ y 2 (puerto UART auxiliar). \\
+ & der. 3 & \pLibre{D7} & Libre (\texttt{SWITCH\_PIN} en \texttt{cansat\_mision}, \texttt{INPUT\_PULLUP}). \\
+ & der. 4 & \pSat{D6} & \secbox{S4 · BZ1} derecho (\pSat{+ D6}): zumbador pasivo (\texttt{BUZZER\_PIN = 6}). \\
+ & der. 5 & \pAviso{D5 (¡RST!)} & \textbf{Unido en cara B a \pUart{RST} (der.~10).} Dejar siempre como \texttt{INPUT}. \\
+ & der. 6 & \pSat{D4} & \secbox{S2 · SD\_ADAPTER1} pin~6 (\pSat{CS · D4}): selección SPI microSD. \\
+ & der. 7 & \pRadio{D3} & Vía en \secbox{S4 · BZ1} → \secbox{S13 · U1} \pRadio{a8 RESET · D3} (activo en alto). \\
+ & der. 8 & \pIic{D2} & \secbox{S8 · MPU\_6050} pin~8 (\pIic{INT · D2}; \texttt{LOW} en reposo activo). \\
+ & der. 9, 10 & \pMasa{GND}\ \pUart{RST} & Masa y reset del ATmega328P (der.~10 unido a \pAviso{D5}). \\
+ & der. 11, 12 & \pUart{RXI}\ \pUart{TXO} & UART del Pro Mini (unidos internamente a \pUart{F4}/\pUart{F5}). \\
+\midrule
+\multirow{2}{*}{\secbox{S3} interiores}
+ & sup. 1, 2 & \pLibre{sin pista} & Sin cobre en ninguna cara. \\
+ & inf. 1, 2 & \pIic{A4 SDA}\ \pIic{A5 SCL} & Junto a \pExp{A2}/\pExp{A3}: bus I2C hacia \secbox{S7 · J\_BMP280} y \secbox{S8 · MPU\_6050}. \\
+\midrule
+\secbox{S5 · P1} / \secbox{F1–F6} & 6→1 (izq.→dcha.) & UART & \pMasa{P1.6 GND} · \pMasa{P1.5 CTS} · \pAlim{P1.4 VCC→F3} · \pUart{P1.3 TXD→RXI} · \pUart{P1.2 RXD←TXO} · \pAviso{P1.1□ DTR=GND!}. \\
+\secbox{S13 · U1} (B) & \texttt{a1–a8} / \texttt{b1–b8} & Radio & \pAlim{a1 3,3V} · \pLibre{a2–a7 DIO NC} · \pRadio{a8 RESET · D3} · \pMasa{b1,b3 GND} · \pAnt{b2 ANT} · \pSpi{b4 SCK} · \pSpi{b5 MISO} · \pSpi{b6 MOSI} · \pRadio{b7 NSS} · \pLibre{b8 NC}. \\
+\secbox{S7 · J\_BMP280} & abajo→arriba A & I2C (\texttt{0x76}) & \pAlim{1:VCC} · \pMasa{2:GND} · \pIic{3:SCL (A5)} · \pIic{4:SDA (A4)} · \pLibre{5:CSB} · \pLibre{6:SDO}. \\
+\secbox{S8 · MPU\_6050} & izq.→dcha. B & I2C (\texttt{0x68}) & \pAlim{1:VCC} · \pMasa{2:GND} · \pIic{3:SCL (A5)} · \pIic{4:SDA (A4)} · \pLibre{5:XCL} · \pLibre{6:XDA} · \pLibre{7:AD0} · \pIic{8:INT (D2)}. \\
+\secbox{S2 · SD\_ADAPTER1} & arriba→abajo A & SPI (SD) & \pMasa{1:GND□} · \pAlim{2:VCC} · \pSpi{3:MISO (D12)} · \pSpi{4:MOSI (D11)} · \pSpi{5:SCK (D13)} · \pSat{6:CS (D4)}. \\
+\secbox{S4 · BZ1} / \secbox{S1} & 2 / 3 \emph{pads} & Aux / RF & \secbox{BZ1}: \pMasa{− GND} (izq.), \pSat{+ D6} (dcha.) · \secbox{ANT1}: \pAnt{ANT (→U1 b2)} centro, \pMasa{GND} laterales. \\
+\secbox{S10 · J1} / \secbox{S9 · SW1} & 2 / 2×3 pines & Alim. & \pAlim{J1 + BAT□} → extremo \secbox{SW1}; centro \secbox{SW1} → \pAlim{F3 VCC}; \pMasa{J1 − GND}. \\
+\bottomrule
+\end{tabularx}
+\caption{Relación completa pin a pin de la placa redonda (\texttt{□} indica \emph{pad} cuadrado).}\label{tab:app-red-pines}
+\end{table}
+
+%% ===========================================================================
+\section{Placa cuadrada (\texttt{2250789A\_Y6}): estación de tierra}\label{sec:app-cuadrada}
+
+\figuralandscape{mapa_cuadrada_a}{1}{Mapa 3D de conexiones sobre la cara superior (A) de la placa cuadrada (\texttt{2250789A\_Y6}): \secbox{C1 · U1} (RFM69HW), \secbox{C2 · SH1}, \secbox{C4 · P1} (FT232RL), \secbox{C3 · SD\_ADAPTER1} (\textbf{SPI microSD, no FT232RL}) y puertos de expansión.}{fig:mapa-cuadrada}
+\figuralandscape{mapa_cuadrada_b}{1}{Mapa 3D de conexiones sobre la cara inferior (B) de la placa cuadrada: huella de antena \secbox{C13 · J\_ANT1} (\pAnt{ANT → U1 r7}), pista real de cobre \pRadio{D3 → U1 l1 RESET}, bus \pSpi{SPI} hacia \secbox{C3} y bus \pIic{I2C} paralelo (\secbox{C5}/\secbox{C6}/\secbox{C7}).}{fig:mapa-cuadrada-b}
+\figuralandscape{cuadrada_a}{1}{Modelo 3D rotulado de la cara A: secciones \secbox{C1}–\secbox{C12} y numeración completa pin a pin.}{fig:cuadrada-a}
+\figuralandscape{cuadrada_b}{1}{Modelo 3D rotulado de la cara B (invertida verticalmente respecto a la cara A): \secbox{C13 · J\_ANT1}, pista de \pRadio{RESET (D3)} y reversos rotulados.}{fig:cuadrada-b}
+
+\begin{table}[H]
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l l L@{}}
+\toprule
+Sección & Posición & Señal & Conexión real verificada \\
+\midrule
+\multirow{5}{*}{\secbox{C2 · SH1} izq.}
+ & izq. 1–4 & \pRadio{D10}\ \pSpi{D11}\ \pSpi{D12}\ \pSpi{D13} & \secbox{C1 · U1} \pRadio{r2 NSS}, \pSpi{r3 MOSI}, \pSpi{r4 MISO}, \pSpi{r5 SCK} y \secbox{C3 · SD\_ADAPTER1}. \\
+ & izq. 5–8 & \pExp{A0–A3} & Columna derecha del bloque \secbox{C12} (\pMasa{GND□}, \pAlim{VCC}, señal). \\
+ & izq. 9 & \pAlim{VCC} & Salida 3,3 V del Pro Mini hacia \secbox{C1 · U1} \pAlim{l8}, \secbox{C3}, \secbox{C5}–\secbox{C9} y \secbox{C12}. \\
+ & izq. 10, 11 & \pUart{RST}\ \pMasa{GND} & Reset interno y plano de masa. \\
+ & izq. 12 & \pLibre{RAW} & Sin conexión. \\
+\midrule
+\multirow{6}{*}{\secbox{C2 · SH1} der.}
+ & der. 1–4 & \pExp{D9}\ \pExp{D8}\ \pExp{D7}\ \pExp{D6} & \secbox{C9 · SERIE1} (\pExp{D9□}, \pExp{D8}) y \secbox{C8} (\pExp{D7}, \pExp{D6}). \\
+ & der. 5 & \pAviso{D5 (¡RST!)} & \textbf{Unido en cara A a \pUart{RST} (der.~10).} Dejar siempre como \texttt{INPUT}. \\
+ & der. 6 & \pSat{D4} & \secbox{C3 · SD\_ADAPTER1} pin~6 (\pSat{CS · D4}). \\
+ & der. 7 & \pRadio{D3} & Pista cara B → \secbox{C1 · U1} \pRadio{l1 RESET · D3}. \\
+ & der. 8 & \pIic{D2} & \secbox{C7 · MPU\_6050} pin~8 (\pIic{INT · D2}). \\
+ & der. 9–12 & \pMasa{GND}\ \pUart{RST}\ \pUart{RXI}\ \pUart{TXO} & Masa, reset y UART (conectado a \pUart{F4}/\pUart{F5}). \\
+\midrule
+\secbox{C2} interiores & inf. 1, 2 & \pIic{A4 SDA}\ \pIic{A5 SCL} & Bus I2C hacia \secbox{C5}, \secbox{C6} (\serig{I2C\_1/2}) y \secbox{C7} (par superior sin pista). \\
+\secbox{C1 · U1} (A) & \texttt{l1–l8} / \texttt{r1–r8} & Radio & \pRadio{l1 RESET} · \pLibre{l2–l7 DIO NC} · \pAlim{l8 3,3V} · \pLibre{r1 NC} · \pRadio{r2 NSS} · \pSpi{r3 MOSI} · \pSpi{r4 MISO} · \pSpi{r5 SCK} · \pMasa{r6,r8 GND} · \pAnt{r7 ANT→C13}. \\
+\secbox{C4 · P1} / \secbox{C3} & 6 / 6 pines & UART / SD & \secbox{P1}: \pMasa{P1.6 GND}, \pMasa{P1.5 CTS}, \pAlim{P1.4 VCC}, \pUart{P1.3 TXD}, \pUart{P1.2 RXD}, \pAviso{P1.1□ DTR=GND!} · \secbox{C3}: \pMasa{1:GND□}–\pSat{6:CS·D4}. \\
+\secbox{C5}/\secbox{C6}/\secbox{C7} & I2C / sensores & I2C & \secbox{C5} (1 dcha.), \secbox{C6} (1□ dcha.), \secbox{C7} (1 abajo A; 5=\pLibre{XCL}, 6=\pLibre{XDA}, 8=\pIic{INT·D2}). \\
+\secbox{C11}/\secbox{C10}/\secbox{C13} & 2 / 2×3 / 3 & Alim / RF & \pAlim{J1 izq.□} → \secbox{SW1} → \pAlim{F3 VCC} · \secbox{J\_ANT1} (B): \pAnt{ANT} centro, \pMasa{GND} laterales. \\
+\bottomrule
+\end{tabularx}
+\caption{Relación completa pin a pin de la placa cuadrada.}\label{tab:app-cuad-pines}
+\end{table}
+
+%% ===========================================================================
+\section{Peculiaridades críticas de diseño}\label{sec:app-diseno}
+
+\subsection{Línea \pAviso{DTR=GND!} (\secbox{P1.1} y \secbox{F6}) a masa por diseño}\label{sec:app-dtr}
+En ambas PCB, los \emph{pads} \secbox{P1.1□} y \secbox{F6} presentan alivios térmicos directos al plano de \pMasa{GND} (0 Ω medidos en placa virgen). Al quedar \pAviso{DTR} clavado a 0 V, no llega ningún flanco al condensador de 100 nF del Pro Mini (el autoreset no actúa y el vuelo no se ve afectado). \textbf{Dejar siempre la patilla 6 (\pAviso{DTR}) del FT232RL fuera de \secbox{P1}} para no cortocircuitar 3,3 V contra masa, y cargar mediante \texttt{SoftBoot} + \texttt{cargar.py} o reset manual (\cref{sec:carga-manual}).
+
+\subsection{Pista directa \pAviso{D5 (¡RST!)} ↔ \pUart{RST}}\label{sec:app-d5}
+Tanto la placa redonda (cara B) como la cuadrada (cara A) unen \pAviso{D5} (\secbox{SH1} der.~5) con \pUart{RST} (\secbox{SH1} der.~10). Poner \pAviso{D5} a \texttt{LOW} dispara un reset externo inmediato (\texttt{MCUSR = 0x02}). Mantenerlo siempre como entrada; el reset de la radio es \pRadio{D3} (\texttt{RADIO\_A\_RST = 3}).
+
+\subsection{Puente interno \pAlim{VCC} y conector \secbox{C3 · ADAPTER1}}\label{sec:app-puente-vcc}
+\begin{itemize}
+    \item \textbf{Puente interno del Pro Mini:} \secbox{SW1} y \secbox{P1.4} alimentan \pAlim{F3}, mientras los periféricos toman tensión de \secbox{SH1} izq.~9 (\pAlim{VCC}). Sin el Pro Mini asentado en \secbox{SH1}, ningún periférico recibe 3,3 V (\cref{fig:mapa-buses}).
+    \item \textbf{\secbox{C3 · ADAPTER1} en la placa cuadrada:} su serigrafía queda cortada en el borde izquierdo, pero corresponde al bus SPI de la microSD (\serig{SD\_ADAPTER1}), \textbf{no} al puerto serie del FT232RL (que va siempre en \secbox{C4 · P1}).
+\end{itemize}

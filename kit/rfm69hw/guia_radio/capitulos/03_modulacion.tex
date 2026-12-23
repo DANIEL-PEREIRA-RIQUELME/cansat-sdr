@@ -1,0 +1,102 @@
+\chapter{La modulación FSK y GFSK}\label{ch:modulacion}
+
+\section{Principio y parámetros}
+
+En FSK binaria la portadora conmuta entre $f_0 - F_{dev}$ («0») y $f_0 + F_{dev}$ («1») manteniendo amplitud constante. En GFSK, los bits pasan previamente por un filtro gaussiano (\texttt{BT}) que suaviza las transiciones y recorta drásticamente los lóbulos laterales.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{fsk_tiempo}
+    \caption{FSK frente a GFSK (BT = 0,5). El filtro gaussiano estrecha el espectro a costa de que bits aislados no alcancen la desviación completa.}\label{fig:fsk-tiempo}
+\end{figure}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l l L@{}}
+\toprule
+Parámetro & Registro y fórmula & Efecto \\
+\midrule
+Velocidad $BR$ & \texttt{RegBitrate} (0x03–0x04) $= \mathrm{round}(F_{XOSC}/BR)$ & menor $BR$ = mayor energía por bit y alcance, paquetes más largos \\
+Desviación $F_{dev}$ & \texttt{RegFdev} (0x05–0x06) $= \lfloor F_{dev}/F_{STEP} \rfloor$ & separación entre tonos $= 2F_{dev}$; mayor tolerancia al cristal, mayor ancho \\
+Filtro gaussiano & \texttt{RegDataModul} (0x02), bits 1–0 & \texttt{00} sin filtro; \texttt{01/10/11} GFSK BT 1,0 / 0,5 / 0,3 \\
+\bottomrule
+\end{tabularx}
+\caption{Parámetros de modulación en el SX1231H ($F_{XOSC} = 32$ MHz, $F_{STEP} = 61{,}035$ Hz).}
+\end{table}
+
+El \textbf{índice de modulación} $h$ y la \textbf{regla de Carson} $B_C$ caracterizan la señal:
+\[
+    h = \frac{2F_{dev}}{BR}, \qquad B_C \approx 2\!\left(F_{dev} + \frac{BR}{2}\right).
+\]
+Con $h \gg 1$ aparecen dos rayas discretas en $f_0 \pm F_{dev}$; con $h \approx 1\text{–}2$, un espectro continuo bilobulado; con $h = 0{,}5$ (MSK), el índice mínimo con tonos \textbf{ortogonales} en detección coherente. Como se comprueba en las pruebas de resiliencia (\cref{ch:resultados}), en FSK rectangular sin filtrar con $h \approx 2$ los lóbulos laterales hacen que el OBW al 99 \% supere $B_C$ en un 33–39 \%, mientras que en GFSK BT = 0,5 coincide con $B_C$ ($\times 0{,}95$).
+
+\paragraph{Cadena completa de modulación en el SX1231H.}
+\begin{enumerate}
+    \item \textbf{Codificación sin continua (\emph{DC-free}):} \texttt{RegPacketConfig1} (\texttt{0x37}, bits 6–5) permite activar \emph{whitening} (\texttt{10}, usado en \texttt{R01} para uniformizar el espectro) o Manchester (\texttt{01}, sin afectar a preámbulo ni \emph{sync}; la tasa binaria efectiva se divide entre 2).
+    \item \textbf{Conformado gaussiano (GFSK):} \texttt{RegDataModul} (\texttt{0x02}, bits 1–0) selecciona FSK rectangular (\texttt{00}) o filtro gaussiano con $BT = 1{,}0$ (\texttt{01}), $0{,}5$ (\texttt{10}) o $0{,}3$ (\texttt{11}).
+    \item \textbf{Inyección en el PLL:} el flujo suavizado suma/resta $\pm F_{dev}$ directamente en el divisor fraccional $\Sigma\Delta$ de 19 bits (\cref{sec:pll}); envolvente constante, máxima eficiencia en \pAnt{PA\_BOOST}. (En modo \textbf{OOK}, \texttt{ModulationType = 01}, la frecuencia queda fija y se conmuta el PA.)
+    \item \textbf{Rampa de potencia:} \texttt{RegPaRamp} (\texttt{0x12} = \texttt{0x09}, 40 µs) suaviza encendido y apagado para suprimir salpicaduras espectrales.
+\end{enumerate}
+
+\section{Perfiles del firmware}\label{sec:presets}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l r r l l r L@{}}
+\toprule
+Orden & $BR$ & $F_{dev}$ & Filtro & RxBw & $h$ & Uso \\
+\midrule
+\texttt{m 55k} & 55\,555 & 50 kHz & FSK (no) & 125 kHz & 1,8 & por defecto (compatible con LowPowerLab \parencite{lowpowerlab}) \\
+\texttt{m 1k2} & 1\,200 & 50 kHz & FSK (no) & 125 kHz & 83,3 & dos tonos discretos muy visibles en el SDR ($h > 10$: no óptimo para alcance) \\
+\texttt{m 4k8} & 4\,800 & 5 kHz & GFSK BT 0,5 & 41,7 kHz & 2,1 & canal estrecho limpio (similar a la referencia FSK 4,8k/5k del datasheet) \\
+\bottomrule
+\end{tabularx}
+\caption{Perfiles definidos en \archivo{Rfm69Lite.cpp} (líneas 11–13).}\label{tab:presets}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{espectros}
+    \caption{Espectro simulado de los tres perfiles. Verde: filtro RX ($\pm\mathit{RxBw}$); rojo: ancho ocupado al 99 \% (OBW).}\label{fig:espectros}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.56\textwidth}\vspace{0pt}
+        \includegraphics[width=\linewidth]{gfsk_vs_fsk}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.40\textwidth}\vspace{0pt}\small
+        \textbf{Ventaja de GFSK (BT = 0,5).} Sin filtro, los saltos bruscos generan faldones que invaden canales adyacentes. Con BT = 0,5 los faldones caen más de 30 dB más rápido (potencia en canal adyacente de −37 dBm a 25 kHz según datasheet), a costa de una ligera interferencia entre símbolos.
+    \end{minipage}
+    \caption{FSK rectangular frente a GFSK.}\label{fig:gfsk}
+\end{figure}
+
+\begin{table}[H]
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l r r r r r c@{}}
+\toprule
+Perfil (uso) & \texttt{0x02} & $BR$ nom. → real [bit/s] & \texttt{RegBR} & $F_{dev}$ nom. → real [Hz] & \texttt{RegFdev} & $h$ & $B_C$ [kHz] \\
+\midrule
+\texttt{4k8} (\texttt{R01 S0}, \texttt{R09C}) & \texttt{0x02} GFSK 0,5 & 4\,800 → 4\,799,8 & \texttt{0x1A0B} & 5\,000 → 4\,943,8 & \texttt{0x0051} & 2,08 & 14,8 \\
+\texttt{1k2} (\texttt{R01 S1}) & \texttt{0x00} FSK & 1\,200 → 1\,200,0 & \texttt{0x682B} & 50\,000 → 49\,987,8 & \texttt{0x0333} & 83,3 & 101,2 \\
+\texttt{55k} (\texttt{R01 S2}, def.) & \texttt{0x00} FSK & 55\,555 → 55\,555,6 & \texttt{0x0240} & 50\,000 → 49\,987,8 & \texttt{0x0333} & 1,80 & 155,6 \\
+\texttt{100k} (\texttt{R01 S3}) & \texttt{0x00} FSK & 100\,000 → exacto & \texttt{0x0140} & 100\,000 → 99\,975,6 & \texttt{0x0666} & 2,00 & 300,0 \\
+\texttt{150k} (\texttt{R01 S4}) & \texttt{0x00} FSK & 150\,000 → 150\,234,7 & \texttt{0x00D5} & 150\,000 → 149\,963,4 & \texttt{0x0999} & 2,00 & 450,0 \\
+\texttt{250k} (\texttt{R01 S5}) & \texttt{0x00} FSK & 250\,000 → exacto & \texttt{0x0080} & 250\,000 → exacto & \texttt{0x1000} & 2,00 & 750,0 \\
+\texttt{300k} (\texttt{R01 S6}) & \texttt{0x00} FSK & 300\,000 → 299\,065,4 & \texttt{0x006B} & 300\,000 → 299\,987,8 & \texttt{0x1333} & 2,00 & 900,0 \\
+\bottomrule
+\end{tabularx}
+\caption{Los 7 perfiles ensayados en laboratorio (\texttt{Rfm69Lite} y \texttt{tx\_resiliencia}). Todos cumplen $F_{dev} + BR/2 \le 450\text{ kHz} < 500\text{ kHz}$. Nota: \texttt{Rfm69Lite} trunca \texttt{RegFdev}; para 5 kHz da \texttt{0x51} (−1,1 \%), mientras que redondear da \texttt{0x52} (5\,004,9 Hz).}\label{tab:presets-7}
+\end{table}
+
+\figuralandscape{espec3d_modulacion}{0}{Espectrogramas 3D (simulación física SX1231H) comparando un paquete en \texttt{m 4k8} GFSK BT = 0,5 (cresta estrecha y limpia), \texttt{m 55k} FSK rectangular (lóbulos laterales anchos) y \texttt{m 1k2} FSK ($h = 83$, dos tonos discretos a ±50 kHz).}{fig:espec3d-mod}
+
+\section{Coexistencia de varios CanSat}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{coexistencia}
+    \caption{Dos transmisores separados 100 kHz. Con $F_{dev} = 50$ kHz, los tonos adyacentes se solapan; con \texttt{m 4k8} queda margen libre de sobra.}\label{fig:coexistencia}
+\end{figure}
+
+La guía de radio de ESA \parencite{t11} separa los equipos al menos \textbf{100 kHz} (requisito R12 de vuelos simultáneos). Con perfiles de $F_{dev} = 50$ kHz (OBW real ≈ 217 kHz en \texttt{55k}) los espectros se pisan entre sí; con \texttt{m 4k8} (OBW real ≈ 14,1 kHz) caben múltiples canales limpios. Los resultados experimentales reales de \texttt{R01}, \texttt{R09B} y \texttt{R09C} se detallan en el \cref{ch:resultados} (\texttt{R07} y \texttt{R10} están definidos en \texttt{tx\_resiliencia}, pendientes de captura).

@@ -1,0 +1,307 @@
+%% Nota técnica: recepción y decodificación SDR de las tramas RFM69HW (panel_web/sdr_receiver_gr.py)
+%% Plantilla: TeXtured 1.5.0 (preámbulo compartido con kit/rfm69hw/guia_radio/ mediante enlaces)
+%% Compilar:  make decod
+\newcommand*{\TeXturedVERSION}{1.5.0}
+
+\DocumentMetadata{lang=es, pdfversion=1.7, pdfstandard=A-2u}
+\input{preamble/pdfA-compliance/glyphtounicode}
+
+\documentclass[9pt,a4paper]{extreport}
+
+\input{preamble/toggles}
+\WIPfalse
+
+\input{preamble/main}
+
+\begin{document}
+
+%% ===========================================================================
+\pdfbookmark{Portada}{portada}
+\thispagestyle{empty}
+\begin{center}
+    \vspace*{-1.5cm}
+    {\sffamily\large\color{Gray40} GranaSAT · Universidad de Granada · Proyecto CANSAT SDR\par}
+    \vspace{2.2cm}
+
+    {\sffamily\bfseries\fontsize{26pt}{32pt}\selectfont Recepción y decodificación SDR\\[0.2em] de las tramas RFM69HW\par}
+    \vspace{0.8em}
+    {\sffamily\Large\color{Gray40} fundamentos del receptor por ráfagas\\ del panel web (GNU Radio + demodulador FSK/GFSK)\par}
+
+    \vspace{1.6cm}
+    \resizebox{0.92\textwidth}{!}{%
+    \begin{tikzpicture}[font=\sffamily\scriptsize, >=Stealth,
+        b/.style={draw, rounded corners=2pt, align=center, minimum height=0.95cm, minimum width=1.6cm, inner sep=2pt, fill=blue!6},
+        p/.style={b, fill=green!6}, a/.style={->, thick}]
+        \node[b, fill=orange!10] (src) at (0,0) {SDR\\$x[n]$, 1,024 MS/s};
+        \node[b] (fft) at (2.9,1.1) {FFT 1024\\Blackman-Harris};
+        \node[p] (tap) at (5.6,1.1) {PSD, suelo\\y pico};
+        \node[b] (xl) at (2.9,-1.1) {traslación $-\Delta$\\+ FIR paso bajo};
+        \node[p] (det) at (5.6,-1.1) {detector\\de ráfagas};
+        \node[p] (dem) at (8.3,-1.1) {discriminador\\+ reloj de bit};
+        \node[p] (syn) at (11.0,-1.1) {sync, whitening\\Manchester, CRC};
+        \node[b, fill=black!5] (ws) at (11.0,1.1) {WebSocket\\\texttt{sdr.html}};
+        \draw[a] (src) |- (fft); \draw[a] (src) |- (xl);
+        \draw[a] (fft) -- (tap); \draw[a] (xl) -- (det); \draw[a] (det) -- (dem); \draw[a] (dem) -- (syn);
+        \draw[a] (tap) -- (ws); \draw[a] (syn) -- (ws);
+        \node[font=\sffamily\tiny, text=Gray40] at (2.9,2.0) {GNU Radio (C++)};
+        \node[font=\sffamily\tiny, text=Gray40] at (8.3,-2.0) {Python / NumPy (hilo aparte)};
+    \end{tikzpicture}}
+
+    \vfill
+    \begin{tabular}{>{\sffamily\color{Gray40}}r @{\hspace{1em}} l}
+        Transmisor & RFM69HW (SX1231H), FSK/GFSK, 1,2–300 kbit/s\\
+        Receptor & RTL-SDR · GNU Radio 3.10 · \archivo{panel_web/sdr_receiver_gr.py}\\
+        Trama & LowPowerLab: preámbulo, sync \texttt{0x2D 0x64}, longitud variable, CRC-16\\
+        Firmware & \archivo{tx_resiliencia}, \archivo{cansat_mision}\\
+    \end{tabular}
+
+    \vspace{1.2cm}
+    {\sffamily Nota técnica del panel web · versión del \today\par}
+\end{center}
+\newpage
+
+{\hypersetup{hidelinks}\tableofcontents}
+
+%% ===========================================================================
+\chapter{Señal y cadena de recepción}\label{ch:cadena}
+
+\section{Señal transmitida}
+
+El SX1231H genera una FSK de fase continua. Con símbolos $a_k = 2b_k - 1 \in \{-1,+1\}$ y periodo de bit $T_b = 1/BR$, la envolvente compleja es
+\[
+    s(t) = A \exp\!\Big( j\,2\pi F_{dev} \!\int_{-\infty}^{t}\! m(\tau)\,d\tau \Big),
+    \qquad m(t) = \sum_k a_k\, g(t - kT_b),
+\]
+donde $g$ es un pulso rectangular de duración $T_b$ (FSK) o ese mismo pulso convolucionado con el filtro gaussiano $h_G(t) \propto e^{-t^2/(2\sigma^2 T_b^2)}$, $\sigma = \sqrt{\ln 2}/(2\pi\,BT)$ (GFSK). La frecuencia instantánea vale $f_0 + F_{dev}\, m(t)$: un «1» desplaza la portadora a $f_0 + F_{dev}$ y un «0» a $f_0 - F_{dev}$.
+
+El divisor del cristal ($F_{XOSC} = 32$ MHz) cuantifica la velocidad \parencite[sec.~3.3.2, p.~20]{sx1231h}:
+\[
+    BR = \frac{F_{XOSC}}{\operatorname{round}(F_{XOSC}/BR_{nom})},
+\]
+de modo que el receptor usa los valores reales de la \cref{tab:presets}: por ejemplo, \texttt{55k} es 55\,555,6 bit/s y \texttt{300k} es 299\,065,4 bit/s.
+
+La trama de longitud variable \parencite[sec.~5.5.2.2, p.~53]{sx1231h} con la cabecera de LowPowerLab \parencite{lowpowerlab} es:
+
+\begin{center}\small
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+Preámbulo & Sync & $L$ & \texttt{to} & \texttt{from} & \texttt{ctl} & Carga útil & CRC \\
+$3 \times$ \texttt{0xAA} & \texttt{0x2D 0x64} & $n+3$ & 1 & 2 (A) / 3 (B) & 0 & $n \leq 61$ B & 16 bits \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+El segundo byte de sincronismo es el identificador de red (100). El whitening y el Manchester, si están activos, afectan solo desde $L$ hasta el CRC; preámbulo y sync se transmiten siempre en NRZ.
+
+\section{Muestreo IQ y desplazamiento del oscilador local}
+
+El RTL-SDR se sintoniza $\Delta = 200$ kHz por debajo del canal, $f_{LO} = f_0 - \Delta$, y entrega muestras complejas a $f_s = 1{,}024$ MS/s:
+\[
+    x[n] = s(nT_s)\, e^{\,j2\pi(\Delta + \varepsilon)\,n/f_s} + d + w[n].
+\]
+$\varepsilon$ es el error de frecuencia entre el cristal del RFM69HW y el del SDR (unos 9 kHz por cada 20 ppm a 433,92 MHz), $d$ la componente continua del sintonizador (fuga del oscilador local y desequilibrio de los ADC) y $w[n]$ ruido gaussiano complejo. El desplazamiento $\Delta$ aparta la señal de $d$ (\cref{fig:espectro}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{espectro_lo}
+    \caption{Espectro IQ con la trama \texttt{55k} en $+\Delta$, el pico de continua en el LO y la banda de paso del filtro de canal.}\label{fig:espectro}
+\end{figure}
+
+\section{Rama espectral}
+
+El flujo se agrupa en vectores de $N = 1024$ muestras y se aplica la DFT con ventana Blackman-Harris de cuatro términos (lóbulos laterales a $-92$ dB \parencite{harris}):
+\[
+    X_r[k] = \sum_{n=0}^{N-1} w[n]\, x[rN+n]\, e^{-j2\pi kn/N},
+    \qquad P_r[k] = \frac{|X_r[k]|^2}{\big(\sum_n w[n]\big)^2}.
+\]
+La resolución es $f_s/N = 1$ kHz. Para cada imagen (≈ 18 por segundo) se combinan las $R$ tramas acumuladas como $\bar P[k] = \tfrac14 \operatorname{media}_r P_r[k] + \tfrac34 \max_r P_r[k]$, de modo que las ráfagas de pocos milisegundos no desaparecen al promediar. Se agrupan pares de bins (512 columnas, 2 kHz) y el suelo de ruido mostrado es el percentil 25.
+
+\section{Canalización}
+
+El bloque de traslación y filtrado de GNU Radio \parencite{gnuradio} lleva el canal a banda base y lo limita en una sola operación:
+\[
+    y[n] = \sum_{k=0}^{K-1} h[k]\; x[n-k]\, e^{-j2\pi\Delta (n-k)/f_s}.
+\]
+$h$ es un paso bajo de ventana de Hamming con frecuencia de corte igual a la mitad del ancho de Carson más un margen para $\varepsilon$:
+\[
+    f_c = F_{dev} + \frac{BR}{2} + 25\ \text{kHz},
+    \qquad B_t = \max\!\Big(\frac{f_c}{4},\, 4\ \text{kHz}\Big),
+    \qquad K \approx \frac{3{,}3\, f_s}{B_t}.
+\]
+Al cambiar de perfil solo se recalculan los coeficientes; la frecuencia de salida no cambia. Con $f_s = 2{,}4$ MS/s (perfiles \texttt{250k} y \texttt{300k}) se diezma por 2 para trabajar a 1,2 MS/s.
+
+%% ===========================================================================
+\chapter{Detección y demodulación}\label{ch:demod}
+
+\section{Detección de ráfagas}
+
+La potencia del canal se mide en bloques de $L = 250$ µs (256 muestras):
+\[
+    P_m = \frac{1}{L}\sum_{i=0}^{L-1} |y[mL+i]|^2 .
+\]
+El suelo de ruido $\hat N$ es el percentil 15 de los últimos 400 bloques (100 ms) y \textbf{solo se actualiza fuera de las ráfagas}: una trama \texttt{1k2} de \archivo{tx_resiliencia} dura ≈ 0,33 s y, si entrara en la ventana, terminaría tomándose por ruido. Con $\gamma = 10^{\Gamma/10}$ ($\Gamma = 10$ dB por defecto):
+\[
+    \text{inicio: } P_m > \gamma \hat N,
+    \qquad
+    \text{fin: } P_m < 0{,}45\,\gamma \hat N \text{ durante } 16\,T_b .
+\]
+El factor 0,45 introduce una histéresis de 3,5 dB y la espera de 16 bits evita cortar la trama en los cruces de amplitud de la GFSK. Se conservan además los 8 bits anteriores al disparo para no perder el principio del preámbulo. Una ráfaga que dura más de 0,65 s no puede ser una trama (la mayor posible, 72 B a 1,2 kbit/s, dura 0,48 s): se interpreta como portadora continua, su nivel pasa a ser el nuevo suelo y no se decodifica.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{deteccion}
+    \caption{Detección de una trama \texttt{1k2} con SNR de 18 dB. El suelo congelado mantiene válidos ambos umbrales durante los 0,33 s de la trama.}\label{fig:deteccion}
+\end{figure}
+
+\section{Diezmado por ráfaga}
+
+Sea $\mathit{sps} = f_s/BR$ el número de muestras por bit. Si $\mathit{sps} > 32$, la ráfaga se diezma con un filtro FIR de fase cero por
+\[
+    D = \min\!\left( \left\lfloor \frac{\mathit{sps}}{16} \right\rfloor,\;
+    \left\lfloor \frac{f_s}{2{,}4\,B_{occ}} \right\rfloor \right),
+    \qquad B_{occ} = F_{dev} + \frac{BR}{2} + 25\ \text{kHz}.
+\]
+El primer término deja ≈ 16 muestras por bit y el segundo garantiza que el filtro antisolapamiento no recorte los tonos $\pm F_{dev}$. Este es el caso de \texttt{1k2}, donde $F_{dev} = 50$ kHz es mucho mayor que la velocidad.
+
+\section{Discriminador en cuadratura}
+
+Con $y[n] = A\,e^{j\theta[n]} + v[n]$, la frecuencia instantánea se estima a partir del giro de fase entre muestras consecutivas:
+\[
+    \hat f[n] = \frac{f_s}{2\pi}\, \arg\!\big( y[n]\, y^*[n-1] \big)
+    = \frac{f_s}{2\pi}\, \big(\theta[n] - \theta[n-1]\big) \bmod 2\pi .
+\]
+Sin ruido y dentro de un bit, $\theta[n]-\theta[n-1] = 2\pi(\varepsilon + a_k F_{dev})/f_s$, luego $\hat f[n] = \varepsilon + a_k F_{dev}$. El estimador no depende de $A$ (no hace falta control de ganancia) y no es ambiguo mientras $|\varepsilon| + F_{dev} < f_s/2$. Con relación señal-ruido $\rho$ por muestra, la varianza de la fase de cada muestra es ≈ $1/(2\rho)$ y la de su diferencia ≈ $1/\rho$, de donde
+\[
+    \sigma_{\hat f} \approx \frac{f_s}{2\pi\sqrt{\rho}} .
+\]
+Por debajo de unos 10 dB aparecen saltos de $2\pi$ (\emph{clicks}), que fijan el umbral práctico del discriminador. Para reducir el ruido se aplica una media móvil de $k = \lfloor \mathit{sps}/2{,}2 \rfloor$ muestras, que aproxima el filtro adaptado del pulso rectangular sin extenderse más de medio bit y divide la varianza por $k$:
+\[
+    \tilde f[n] = \frac{1}{k} \sum_{i=0}^{k-1} \hat f[n-i] .
+\]
+
+\section{Error de frecuencia y desviación}
+
+Sobre las muestras activas ($|y|^2$ mayor que el 25~\% del percentil 85 de la ráfaga) se separan los dos símbolos respecto a la mediana $\mu$ y se toman las medianas de cada mitad:
+\[
+    \hat f_c = \tfrac12\big(\operatorname{med}\{\tilde f \geq \mu\} + \operatorname{med}\{\tilde f < \mu\}\big),
+    \qquad
+    \hat F_{dev} = \tfrac12\big(\operatorname{med}\{\tilde f \geq \mu\} - \operatorname{med}\{\tilde f < \mu\}\big).
+\]
+$\hat f_c$ estima $\varepsilon$ y la señal centrada $z[n] = \tilde f[n] - \hat f_c \approx a_k F_{dev}$ se decide por signo. Las medianas son robustas frente a transitorios y saltos de fase. Si la carga útil no está equilibrada en unos y ceros, la estimación se sesga; por eso, tras localizar el sincronismo, se repite sobre preámbulo + sync (11 unos de 24 bits) y, si difiere en más del 12~\% de $\hat F_{dev}$, se vuelven a decidir los bits.
+
+\section{Sincronización de bit}
+
+La fase de muestreo inicial se elige entre 16 candidatas $\tau_i = i\,T_b/16$ maximizando la apertura media del ojo en los primeros $M = 48$ bits, que pertenecen al preámbulo \parencite{mengali}:
+\[
+    J(\tau) = \frac{1}{M}\sum_{m=0}^{M-1} \big| z(t_0 + \tau + mT_b) \big| ,
+    \qquad \hat\tau = \arg\max_{\tau_i} J(\tau_i).
+\]
+Después se toma $\hat b_m = \mathbb{1}\{z(t_m) > 0\}$ (interpolación lineal entre muestras) con un lazo de seguimiento tipo \emph{early-late}. En cada cambio de símbolo, la muestra a mitad de camino $z(t_m - T_b/2)$ debería ser nula; su valor es el error de temporización y corrige el siguiente instante:
+\[
+    e_m = z\!\left(t_m - \tfrac{T_b}{2}\right)\operatorname{sgn} z(t_m),
+    \qquad
+    t_{m+1} = t_m + T_b + \operatorname{clip}\!\left(-0{,}04\,T_b \frac{e_m}{|z(t_m)|},\; \pm 0{,}08\,T_b\right).
+\]
+La diferencia entre relojes (decenas de ppm) acumula menos de 0,03 bits en la trama más larga, así que el lazo corrige sobre todo la interferencia entre símbolos de la GFSK y el ruido de temporización. El paso está limitado para que un pico de ruido no haga perder el bit.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{discriminador}
+    \caption{Izquierda: salida del discriminador para una trama \texttt{55k} con $\varepsilon = 12$ kHz y SNR de 16 dB, con el centro estimado, los niveles $\hat f_c \pm \hat F_{dev}$ y los bits decididos en preámbulo y sync. Derecha: función $J(\tau)$ y fase elegida.}\label{fig:discriminador}
+\end{figure}
+
+%% ===========================================================================
+\chapter{Sincronización de trama y validación}\label{ch:trama}
+
+\section{Palabra de sincronismo}
+
+Con la referencia $s_i \in \{\pm1\}$ de los 24 bits \texttt{0xAA 0x2D 0x64} (último byte de preámbulo y sync), la correlación con los bits decididos es
+\[
+    C[k] = \sum_{i=0}^{23} (2\hat b_{k+i} - 1)\, s_i = 24 - 2\, d_H(k),
+\]
+siendo $d_H$ la distancia de Hamming. Se acepta $C = 24$ y, si no hay ninguna, $C \geq 22$ (como mucho un bit erróneo). Para bits aleatorios, la probabilidad de falsa alarma por posición es
+\[
+    P_{FA} = \frac{1 + 24}{2^{24}} \approx 1{,}5 \times 10^{-6},
+\]
+del orden de $10^{-3}$ en una ráfaga de 500 bits. Con una tasa de error de bit $p$, la probabilidad de no detectar el sincronismo es $P_{MD} = 1 - (1-p)^{24} - 24\,p\,(1-p)^{23}$. La búsqueda se repite con los bits invertidos por si el espectro llega invertido, y tras cada trama válida continúa más adelante, por lo que admite varias tramas en una misma ráfaga.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{correlacion}
+    \caption{Correlación con la palabra de sincronismo sobre 30 bits aleatorios seguidos de una trama completa. El máximo marca el último bit del sync; fuera de él $|C| \leq 18$ (200 realizaciones), lejos del umbral.}\label{fig:correlacion}
+\end{figure}
+
+\section{Whitening y Manchester}
+
+Los bits posteriores al sync se agrupan en bytes (MSB primero) y se prueban hasta tres interpretaciones:
+\begin{itemize}
+    \item \textbf{NRZ}, sin transformación.
+    \item \textbf{Whitening} \parencite[sec.~5.5.8.2, p.~60]{sx1231h}: un LFSR de 9 bits con polinomio $x^9 + x^5 + 1$ y estado inicial \texttt{0x1FF} genera la secuencia $r_j$. Cada byte se combina con los 8 bits bajos del estado, $d_j = c_j \oplus r_j$, y el registro avanza 8 pasos. La operación es su propia inversa: la misma secuencia blanquea en el emisor y recupera los datos en el receptor.
+    \item \textbf{Manchester} \parencite[sec.~5.5.8.1, p.~59]{sx1231h}: el «1» se codifica como \texttt{10} y el «0» como \texttt{01} a la misma velocidad de chip, así que $b_i = c_{2i}$. La velocidad neta se reduce a la mitad.
+\end{itemize}
+
+\section{Longitud y CRC}
+
+Se exige $3 \leq L \leq 64$ y que la ráfaga contenga los $L + 3$ bytes (longitud, cuerpo y CRC). El CRC del SX1231H \parencite[sec.~5.5.7.4, pp.~58–59]{sx1231h} usa el polinomio CCITT
+\[
+    g(x) = x^{16} + x^{12} + x^{5} + 1,
+\]
+con registro inicial \texttt{0x1D0F} y complemento final (\texttt{XOR 0xFFFF}) sobre $L$, \texttt{to}, \texttt{from}, \texttt{ctl} y carga útil. Como $g(x)$ es divisible por $x+1$, detecta cualquier número impar de bits erróneos, todos los errores de 2 bits dentro de la longitud de la trama y toda ráfaga de hasta 16 bits. Un patrón aleatorio pasa con probabilidad $2^{-16} \approx 1{,}5 \times 10^{-5}$ \parencite{peterson}. El receptor prueba además tres variantes habituales de CRC-16 para identificar implementaciones ajenas, lo que eleva esa probabilidad a $4 \cdot 2^{-16}$; la variante aceptada se muestra con cada paquete.
+
+Las tramas rechazadas se clasifican por la primera condición que falla: sin sincronismo (\texttt{SYNC}), longitud imposible (\texttt{LEN}), ráfaga incompleta (\texttt{TRUNC}) o \texttt{CRC}.
+
+\section{Contadores}
+
+La carga útil \texttt{CS,<id>,<seq>,…} identifica el nodo y su número de secuencia. Si entre dos tramas válidas de un mismo nodo $1 < s - s_{ant} < 500$, se contabilizan $s - s_{ant} - 1$ tramas perdidas: tramas que ni siquiera dispararon el detector o cuyo sincronismo no se encontró. Con $N_{ok}$, $N_{fallo}$ y $N_{perd}$:
+\[
+    \mathit{PER} = \frac{N_{fallo} + N_{perd}}{N_{ok} + N_{fallo} + N_{perd}} .
+\]
+
+%% ===========================================================================
+\chapter{Prestaciones y límites}\label{ch:limites}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l r r r r r r X@{}}
+\toprule
+Perfil & $BR$ real (bit/s) & $F_{dev}$ & $h$ & $f_s$ canal & $D$ & $\mathit{sps}$ & $f_c$ del FIR \\
+\midrule
+\texttt{1k2}  & 1\,199,99   & 50 kHz  & 83,3 & 1,024 MS/s & 5  & 170,7 & 75,6 kHz \\
+\texttt{4k8}  & 4\,799,76   & 5 kHz   & 2,08 & 1,024 MS/s & 13 & 16,4  & 32,4 kHz \\
+\texttt{55k}  & 55\,555,6   & 50 kHz  & 1,80 & 1,024 MS/s & 1  & 18,4  & 102,8 kHz \\
+\texttt{100k} & 100\,000    & 100 kHz & 2,00 & 1,024 MS/s & 1  & 10,2  & 175,0 kHz \\
+\texttt{150k} & 150\,234,7  & 150 kHz & 2,00 & 1,024 MS/s & 1  & 6,8   & 250,0 kHz \\
+\texttt{250k} & 250\,000    & 250 kHz & 2,00 & 1,2 MS/s ($f_s = 2{,}4$) & 1 & 4,8 & 400,0 kHz \\
+\texttt{300k} & 299\,065,4  & 300 kHz & 2,01 & 1,2 MS/s ($f_s = 2{,}4$) & 1 & 4,0 & 475,0 kHz \\
+\bottomrule
+\end{tabularx}
+\caption{Parámetros del receptor por perfil, con $h = 2F_{dev}/BR$. Con $\mathit{sps} < 3$ no se intenta decodificar.}\label{tab:presets}
+\end{table}
+
+\section{Sensibilidad teórica}
+
+Para FSK binaria con detección no coherente y tonos ortogonales ($h \geq 1$ en todos los perfiles salvo GFSK con BT bajo) \parencite{proakis}:
+\[
+    P_b = \tfrac12\, e^{-E_b/(2N_0)},
+    \qquad
+    \frac{E_b}{N_0} = \mathit{SNR}\cdot\frac{B}{BR},
+\]
+donde $\mathit{SNR}$ es la relación medida en el ancho $B$ del canal filtrado. $P_b = 10^{-3}$ exige $E_b/N_0 = 2\ln 500 \approx 10{,}9$ dB y $P_b = 10^{-4}$, 12,3 dB; el discriminador queda en torno a 1 dB por encima de este límite. Una trama de \archivo{tx_resiliencia} de 40 B tiene $N_b ≈ 360$ bits tras el sync, y su tasa de error
+\[
+    \mathit{PER} \approx 1 - (1-P_b)^{N_b}
+\]
+pasa del 30~\% con $P_b = 10^{-3}$ al 3,5~\% con $P_b = 10^{-4}$: un margen de 1,5 dB separa un enlace inutilizable de uno operativo. Como $B/BR$ crece al bajar la velocidad, a igual potencia recibida \texttt{4k8} gana ≈ 10 dB de $E_b/N_0$ frente a \texttt{55k}.
+
+\section{Límites}
+
+\begin{itemize}
+    \item \textbf{OOK no se demodula.} El discriminador mide frecuencia; una señal OOK necesitaría detección de envolvente $|y[n]|$ y un umbral adaptativo de amplitud.
+    \item \textbf{Detección no coherente con decisión dura.} No hay ecualización ni decisión blanda, así que la sensibilidad queda por debajo de la del propio SX1231H, que demodula con un CORDIC y un sincronizador de bit dedicados.
+    \item \textbf{Colisiones.} Dos tramas solapadas en el mismo canal forman una sola ráfaga; solo se recupera la más fuerte cuando supera a la otra en unos 6–10 dB (efecto captura), como se medirá en \texttt{R07} (pendiente).
+    \item \textbf{Ancho de banda del SDR.} Con $\Delta = 200$ kHz, el borde superior de la señal ($\Delta + F_{dev} + BR/2$) debe quedar por debajo de $0{,}45 f_s$: hasta \texttt{150k} basta con 1,024 MS/s, mientras que \texttt{250k} y \texttt{300k} requieren 2,4 MS/s.
+\end{itemize}
+
+\nocite{sx1231h,lowpowerlab,gnuradio,proakis,mengali,harris,peterson}
+\references
+
+\end{document}

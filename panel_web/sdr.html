@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CanSat RX · Receptor SDR & GNU Radio</title>
+  <link rel="stylesheet" href="common.css" />
+  <style>
+    /* Anchos estables de métricas en topbar SDR (sin baile al 18 Hz) */
+    #mFrx { min-width: 11ch; }
+    #mPeak { min-width: 10ch; }
+    #mSnr { min-width: 7ch; }
+    #mRate { min-width: 9ch; }
+    #mSource { min-width: 11ch; max-width: 13ch; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+
+    main {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 16px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 1050px) { .kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .kpi-card .k-lbl {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      white-space: nowrap;
+    }
+    .kpi-card .k-val {
+      font-family: var(--mono);
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .kpi-card .k-sub {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1060px) { .top-workspace { grid-template-columns: 1fr; } }
+
+    .bottom-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1060px) { .bottom-workspace { grid-template-columns: 1fr; } }
+
+    /* Espectro + Waterfall */
+    .rf-stack {
+      border-radius: 9px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: var(--scope-bg);
+      display: flex;
+      flex-direction: column;
+    }
+    .rf-stack canvas { display: block; width: 100%; cursor: crosshair; }
+    #specCanvas { height: 210px; }
+    #wfCanvas { height: 230px; }
+
+    .rf-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    #chanReadout {
+      min-width: 36ch;
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Tabla de paquetes con anchos fijos (A6) */
+    .table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: auto;
+      max-height: 360px;
+      background: var(--surface-2);
+    }
+    table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 7px 7px;
+      text-align: left;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 6px 7px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    tbody tr { cursor: pointer; background: var(--surface); }
+    tbody tr:hover { background: var(--surface-2); }
+    tbody tr.selected { background: color-mix(in srgb, var(--c-radio) 12%, var(--surface)); }
+    tbody tr.row-fail { background: color-mix(in srgb, var(--c-alim) 6%, var(--surface)); }
+    tbody tr.row-fail.selected { background: color-mix(in srgb, var(--c-alim) 14%, var(--surface)); }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .badge.ok { background: color-mix(in srgb, var(--c-i2c) 18%, transparent); color: var(--t-i2c); }
+    .badge.fail { background: color-mix(in srgb, var(--c-alim) 18%, transparent); color: var(--t-alim); }
+
+    /* Telemetría e inspector */
+    .telem-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .t-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      min-width: 0;
+    }
+    .t-box span {
+      display: block;
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+    .t-box strong {
+      display: block;
+      font-family: var(--mono);
+      font-size: 13.5px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .spark-wrap {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface-2);
+    }
+    .spark-wrap canvas { display: block; width: 100%; height: 84px; }
+
+    .hex-box {
+      font-family: var(--mono);
+      font-size: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      word-break: break-all;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+
+    .cmd-hint {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 10px;
+    }
+
+    #gainVal { min-width: 5.5ch; text-align: right; display: inline-block; }
+    #inspMeta { max-width: 30ch; overflow: hidden; text-overflow: ellipsis; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div class="brand-group">
+        <div class="brand">
+          <span id="rxDot" class="status-dot"></span>
+          <span>CANSAT</span>
+          <span id="rxStatusTag" class="status-pill">Desconectado</span>
+        </div>
+        <nav class="page-switch" aria-label="Cambiar aplicación">
+          <a href="index.html">TX</a>
+          <a href="sdr.html" class="active">RX SDR</a>
+          <a href="simple.html" title="Modo simplificado TX + RX juntos">👴 +67</a>
+        </nav>
+      </div>
+
+      <div class="metrics">
+        <span>f_rx <strong id="mFrx">433.920 MHz</strong></span>
+        <span>Pico <strong id="mPeak">—</strong></span>
+        <span>SNR <strong id="mSnr">—</strong></span>
+        <span>Tasa <strong id="mRate">0.0 pkt/s</strong></span>
+        <span>Fuente <strong id="mSource">—</strong></span>
+      </div>
+
+      <div class="actions">
+        <button id="btnDemo" class="btn-fixed-demo" title="Simula espectro, waterfall y paquetes FSK sin dongle ni GNU Radio">Modo Demo</button>
+        <button id="btnWsConnect" class="primary btn-fixed-conn">Conectar GNU Radio</button>
+        <button id="btnTheme" class="theme-btn" title="Cambiar tema (Claro / Arena / Oscuro)">☀</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpi-strip">
+      <div class="kpi-card">
+        <div class="k-lbl"><span>Recibidos OK</span><span class="pin-dot" style="background:var(--c-i2c)"></span></div>
+        <div class="k-val" id="kOk" style="color:var(--t-i2c)">0</div>
+        <div class="k-sub" id="kLastCrc">CRC: —</div>
+      </div>
+      <div class="kpi-card">
+        <div class="k-lbl"><span>Paquetes fallidos</span><span class="pin-dot" style="background:var(--c-alim)"></span></div>
+        <div class="k-val" id="kFail" style="color:var(--t-alim)">0</div>
+        <div class="k-sub" id="kLastErr">Último: —</div>
+      </div>
+      <div class="kpi-card">
+        <div class="k-lbl"><span>Perdidos (seq)</span><span class="pin-dot" style="background:var(--c-sat)"></span></div>
+        <div class="k-val" id="kLost" style="color:var(--t-sat)">0</div>
+        <div class="k-sub">Saltos de secuencia</div>
+      </div>
+      <div class="kpi-card">
+        <div class="k-lbl"><span>PER</span><span class="pin-dot" style="background:var(--c-aviso)"></span></div>
+        <div class="k-val" id="kPer">0.0%</div>
+        <div class="k-sub" id="kTotal">Total: 0 tramas</div>
+      </div>
+      <div class="kpi-card">
+        <div class="k-lbl"><span>RSSI / Suelo</span><span class="pin-dot" style="background:var(--c-radio)"></span></div>
+        <div class="k-val" id="kRssi">—</div>
+        <div class="k-sub" id="kFloor">Suelo: — dBFS</div>
+      </div>
+      <div class="kpi-card">
+        <div class="k-lbl"><span>ADC / Clipping</span><span class="pin-dot" style="background:var(--c-spi)"></span></div>
+        <div class="k-val" id="kClip">0.00%</div>
+        <div class="k-sub" id="kClipHint">Rango lineal OK</div>
+      </div>
+    </section>
+
+    <div class="top-workspace">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title"><span class="pin-dot" style="background:var(--c-radio)"></span>Espectro FFT y Waterfall</div>
+          <div class="head-tools">
+            <span class="pin-tag readout" id="cursorTag">---.---- MHz · ----- dB</span>
+            <label class="check-inline"><input type="checkbox" id="chkMaxHold" checked /> Pico máx.</label>
+            <label class="check-inline"><input type="checkbox" id="chkAvg" checked /> Promedio</label>
+            <button class="icon-btn" id="btnResetPeak">Reiniciar pico</button>
+            <button class="icon-btn btn-fixed-pause" id="btnPauseWf">Pausar</button>
+          </div>
+        </div>
+
+        <div class="rf-stack" id="rfStack">
+          <canvas id="specCanvas"></canvas>
+          <canvas id="wfCanvas"></canvas>
+        </div>
+
+        <div class="rf-toolbar">
+          <div class="head-tools">
+            <span>Paleta:
+              <select id="wfPalette">
+                <option value="inferno" selected>Inferno</option>
+                <option value="viridis">Viridis</option>
+                <option value="turbo">Turbo</option>
+                <option value="warm">Arena / Sepia</option>
+                <option value="lab">Azul Lab</option>
+              </select>
+            </span>
+            <span>Mín <input id="minDb" type="number" value="-90" step="5" style="width:62px" /> dB</span>
+            <span>Máx <input id="maxDb" type="number" value="-15" step="5" style="width:62px" /> dB</span>
+          </div>
+          <span id="chanReadout">Canal: 433.9200 MHz (offset 0.0 kHz)</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title"><span class="pin-dot" style="background:var(--c-spi)"></span>Receptor GNU Radio</div>
+          <button class="icon-btn" id="btnResetStats">Reiniciar</button>
+        </div>
+
+        <div class="field">
+          <label for="wsUrl">Puente WebSocket (sdr_receiver_gr.py)</label>
+          <input id="wsUrl" type="text" value="ws://localhost:8765" class="w-full" />
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="fcMhz">Frec. central (MHz)</label>
+            <input id="fcMhz" type="number" step="0.01" min="24" max="1766" value="433.92" class="w-full" />
+          </div>
+          <div class="field">
+            <label for="offKhz">Offset canal (kHz)</label>
+            <input id="offKhz" type="number" step="1" min="-500" max="500" value="0" class="w-full" />
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="gainRange">Ganancia RF</label>
+            <div class="head-tools" style="font-family:var(--mono);font-size:11.5px">
+              <strong id="gainVal">15 dB</strong>
+              <label class="check-inline"><input type="checkbox" id="chkAgc" /> AGC</label>
+            </div>
+          </div>
+          <input id="gainRange" type="range" min="0" max="49" step="1" value="15" />
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <label>Perfil demodulador RFM69HW</label>
+          <div class="chips" id="rxPresetBar">
+            <button class="chip" data-rxp="1k2">1k2</button>
+            <button class="chip" data-rxp="4k8">4k8 GFSK</button>
+            <button class="chip active" data-rxp="55k">55k</button>
+            <button class="chip" data-rxp="100k">100k</button>
+            <button class="chip" data-rxp="150k">150k</button>
+            <button class="chip" data-rxp="250k">250k</button>
+            <button class="chip" data-rxp="300k">300k</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="rxBr">Bitrate (bps)</label>
+            <input id="rxBr" type="number" value="55555" step="100" class="w-full" />
+          </div>
+          <div class="field">
+            <label for="rxFd">Fdev (Hz)</label>
+            <input id="rxFd" type="number" value="50000" step="500" class="w-full" />
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label for="rxNet">Net ID</label>
+            <input id="rxNet" type="number" min="0" max="255" value="100" class="w-full" />
+          </div>
+          <div class="field">
+            <label for="rxThr">Umbral dB</label>
+            <input id="rxThr" type="number" min="3" max="40" value="10" class="w-full" />
+          </div>
+          <div class="field">
+            <label for="rxPpm">PPM</label>
+            <input id="rxPpm" type="number" min="-150" max="150" value="0" class="w-full" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="rxDc">DC-free</label>
+            <select id="rxDc" class="w-full">
+              <option value="0">Ninguno</option>
+              <option value="1">Manchester</option>
+              <option value="2">Whitening</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="chkFollowTx">Enlace con TX</label>
+            <label class="check-inline" title="Copia frecuencia, bitrate, Fdev y DC-free de index.html abierto en otra pestaña (mismo http://localhost:8000)"><input type="checkbox" id="chkFollowTx" checked /> Seguir TX</label>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="rxDemod">Demodulador</label>
+            <select id="rxDemod" class="w-full" title="SX1231H: réplica software del receptor del chip (filtro RxBw, DCC, CORDIC, RSSI, AFC, BitSync, motor de paquetes)">
+              <option value="sx1231">SX1231H (chip)</option>
+              <option value="rafagas">Ráfagas</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="chkAfc">Registros</label>
+            <label class="check-inline" title="AfcAutoOn: mide el FEI en el preámbulo con RxBwAfc y corrige el LO"><input type="checkbox" id="chkAfc" /> AFC</label>
+          </div>
+        </div>
+        <div class="cmd-hint" id="sxStatus" title="Estado del receptor SX1231H software">SX1231H: —</div>
+        <div class="cmd-hint" id="followTxHint">Seguir TX: esperando a index.html…</div>
+
+        <div class="field-row">
+          <button id="btnApplyCfg" class="primary" style="flex:1">Aplicar a GNU Radio</button>
+          <button id="btnInjectFail" title="Inyecta 1 fallo CRC en modo simulador/demo">Test fallo</button>
+        </div>
+
+        <div class="cmd-hint">
+          Arrancar receptor real:<br />
+          <code>make sdr-rx</code> (RTL-SDR) · <code>make sdr-sim</code> (GR sim)
+        </div>
+      </section>
+    </div>
+
+    <div class="bottom-workspace">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title"><span class="pin-dot" style="background:var(--c-i2c)"></span>Paquetes</div>
+          <div class="head-tools">
+            <div class="seg" id="pktFilterSeg">
+              <button class="active" data-pf="all">Todos</button>
+              <button data-pf="ok">OK</button>
+              <button data-pf="fail">Fallidos</button>
+            </div>
+            <input id="pktSearch" type="text" placeholder="Filtrar payload..." style="width:135px" />
+            <button class="icon-btn" id="btnExportCsv" title="Exporta los paquetes filtrados a CSV">CSV</button>
+            <button class="icon-btn" id="btnExportJson" title="Exporta los paquetes filtrados a JSON">JSON</button>
+            <button class="icon-btn" id="btnClearPkts">Limpiar</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <colgroup>
+              <col style="width:44px" />
+              <col style="width:74px" />
+              <col style="width:82px" />
+              <col style="width:86px" />
+              <col style="width:58px" />
+              <col style="width:52px" />
+              <col style="width:52px" />
+              <col style="width:42px" />
+              <col />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Hora</th>
+                <th>Estado</th>
+                <th>Frec (MHz)</th>
+                <th>RSSI</th>
+                <th>SNR</th>
+                <th>Nodo</th>
+                <th>Len</th>
+                <th>Payload ASCII</th>
+              </tr>
+            </thead>
+            <tbody id="pktTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title"><span class="pin-dot" style="background:var(--c-sat)"></span>Telemetría e inspector</div>
+          <span class="pin-tag" id="telemNodeTag">Sin telemetría</span>
+        </div>
+
+        <div class="telem-grid">
+          <div class="t-box"><span>Altitud</span><strong id="tAlt">— m</strong></div>
+          <div class="t-box"><span>Presión</span><strong id="tPres">— hPa</strong></div>
+          <div class="t-box"><span>Temperatura</span><strong id="tTemp">— °C</strong></div>
+          <div class="t-box"><span>Acel. |a|</span><strong id="tAcc">— g</strong></div>
+          <div class="t-box"><span>Vcc / Pwr</span><strong id="tVcc">—</strong></div>
+          <div class="t-box"><span>Seq / Tag</span><strong id="tSeq">—</strong></div>
+        </div>
+
+        <div class="spark-wrap" id="sparkWrap">
+          <canvas id="sparkCanvas"></canvas>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <div class="field-row">
+            <label>Paquete seleccionado</label>
+            <span class="pin-tag" id="inspMeta">Selecciona una fila</span>
+          </div>
+          <div class="hex-box" id="inspPayload">Haz clic en cualquier paquete de la tabla para ver el volcado hexadecimal, variante CRC, deriva de frecuencia (CFO) y motivo de fallo.</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="common.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const RX_PRESETS = {
+      '1k2':  { br: 1200,   fd: 50000 },
+      '4k8':  { br: 4800,   fd: 5000  },
+      '55k':  { br: 55555,  fd: 50000 },
+      '100k': { br: 100000, fd: 100000 },
+      '150k': { br: 150000, fd: 150000 },
+      '250k': { br: 250000, fd: 250000 },
+      '300k': { br: 300000, fd: 300000 },
+    };
+
+    const st = {
+      ws: null,
+      wsConnected: false,
+      wantWs: false,
+      wsError: false,
+      demo: false,
+      paused: false,
+      fc: 433.92e6,
+      fs: 1.024e6,
+      chanOff: 0,
+      br: 55555,
+      fd: 50000,
+      minDb: -90,
+      maxDb: -15,
+      palette: 'inferno',
+      pktFilter: 'all',
+      pktQuery: '',
+      selectedId: null,
+      packets: [],
+      rssiHist: [],
+      altHist: [],
+    };
+
+    let lastBins = null, avgBins = null, peakBins = null;
+    let cursorX = -1, simTimer = null, simSeqS = 0, simSeqA = 0, simAltPh = 0, simBurstUntil = 0;
+    const IDLE_CURSOR = '---.---- MHz · ----- dB';
+
+    const specCanvas = $('specCanvas');
+    const specCtx = specCanvas.getContext('2d');
+    const wfCanvas = $('wfCanvas');
+    const wfCtx = wfCanvas.getContext('2d');
+    const sparkCanvas = $('sparkCanvas');
+    const sparkCtx = sparkCanvas.getContext('2d');
+    const PAD_L = 48, PAD_R = 16;
+
+    const params = new URLSearchParams(location.search);
+    CanSatUI.initTheme(params);
+    CanSatUI.observeHeaderHeight();
+    CanSatUI.onThemeChange(() => {
+      drawSpectrum();
+      drawSparkline();
+    });
+
+    // ==================== PALETAS WATERFALL ====================
+    function buildLut(name) {
+      const stops = {
+        inferno: [[0,8,10,20],[0.25,66,10,104],[0.5,147,38,103],[0.72,221,81,58],[0.88,252,165,10],[1,252,255,164]],
+        viridis: [[0,14,18,32],[0.25,59,82,139],[0.5,33,145,140],[0.75,94,201,98],[1,253,231,37]],
+        turbo:   [[0,18,22,52],[0.22,38,118,225],[0.45,35,202,168],[0.68,180,226,56],[0.85,248,132,32],[1,195,28,24]],
+        warm:    [[0,26,20,16],[0.25,74,50,36],[0.5,138,88,54],[0.75,204,142,84],[1,252,232,192]],
+        lab:     [[0,10,16,28],[0.3,18,52,110],[0.6,37,125,220],[0.85,96,210,248],[1,238,250,255]],
+      }[name] || [];
+      const lut = new Uint8ClampedArray(256 * 3);
+      for (let i = 0; i < 256; i++) {
+        const t = i / 255;
+        let s0 = stops[0], s1 = stops[stops.length - 1];
+        for (let k = 0; k < stops.length - 1; k++) {
+          if (t >= stops[k][0] && t <= stops[k + 1][0]) { s0 = stops[k]; s1 = stops[k + 1]; break; }
+        }
+        const f = s1[0] === s0[0] ? 0 : (t - s0[0]) / (s1[0] - s0[0]);
+        lut[i * 3]     = Math.round(s0[1] + (s1[1] - s0[1]) * f);
+        lut[i * 3 + 1] = Math.round(s0[2] + (s1[2] - s0[2]) * f);
+        lut[i * 3 + 2] = Math.round(s0[3] + (s1[3] - s0[3]) * f);
+      }
+      return lut;
+    }
+    let wfLut = buildLut('inferno');
+
+    // ==================== CANVAS + RESIZE OBSERVER ====================
+    function resizeRfCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = $('rfStack').clientWidth || 780;
+      specCanvas.width = Math.round(w * dpr);
+      specCanvas.height = Math.round(210 * dpr);
+      specCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (wfCanvas.width !== w || wfCanvas.height !== 230) {
+        let tmp = null;
+        if (wfCanvas.width > 0 && wfCanvas.height > 0) {
+          tmp = document.createElement('canvas');
+          tmp.width = wfCanvas.width; tmp.height = wfCanvas.height;
+          tmp.getContext('2d').drawImage(wfCanvas, 0, 0);
+        }
+        wfCanvas.width = w;
+        wfCanvas.height = 230;
+        wfCtx.fillStyle = CanSatUI.tokens().scopeBg;
+        wfCtx.fillRect(0, 0, w, 230);
+        if (tmp) wfCtx.drawImage(tmp, 0, 0, w, 230);
+      }
+      drawSpectrum();
+    }
+
+    function resizeSparkCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const sw = $('sparkWrap').clientWidth || 360;
+      sparkCanvas.width = Math.round(sw * dpr);
+      sparkCanvas.height = Math.round(84 * dpr);
+      sparkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawSparkline();
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(resizeRfCanvases).observe($('rfStack'));
+      new ResizeObserver(resizeSparkCanvas).observe($('sparkWrap'));
+    }
+
+    function pushWaterfallRow(bins) {
+      if (st.paused || !bins || !bins.length) return;
+      const w = wfCanvas.width, h = wfCanvas.height;
+      const pw = w - PAD_L - PAD_R;
+      if (pw <= 10) return;
+
+      const stepY = 2;
+      wfCtx.drawImage(wfCanvas, 0, 0, w, h - stepY, 0, stepY, w, h - stepY);
+      const row = wfCtx.createImageData(w, stepY);
+      const d = row.data;
+      const [bgR, bgG, bgB] = CanSatUI.tokens().scopeBgRgb;
+      const spanDb = Math.max(10, st.maxDb - st.minDb);
+      const n = bins.length;
+      for (let ry = 0; ry < stepY; ry++) {
+        const rowOff = ry * w * 4;
+        for (let x = 0; x < w; x++) {
+          const idx = rowOff + x * 4;
+          d[idx] = bgR; d[idx + 1] = bgG; d[idx + 2] = bgB; d[idx + 3] = 255;
+        }
+        for (let px = 0; px < pw; px++) {
+          const bi = Math.min(n - 1, Math.floor((px / pw) * n));
+          const norm = Math.max(0, Math.min(1, (bins[bi] - st.minDb) / spanDb));
+          const ci = Math.round(norm * 255) * 3;
+          const idx = rowOff + (PAD_L + px) * 4;
+          d[idx] = wfLut[ci]; d[idx + 1] = wfLut[ci + 1]; d[idx + 2] = wfLut[ci + 2]; d[idx + 3] = 255;
+        }
+      }
+      wfCtx.putImageData(row, 0, 0);
+    }
+
+    function drawSpectrum() {
+      const w = specCanvas.clientWidth;
+      const h = 210;
+      if (!w) return;
+      const tk = CanSatUI.tokens();
+      const pw = w - PAD_L - PAD_R;
+      const padT = 14, padB = 24;
+      const ph = h - padT - padB;
+
+      specCtx.fillStyle = tk.scopeBg;
+      specCtx.fillRect(0, 0, w, h);
+
+      const minDb = st.minDb, maxDb = st.maxDb;
+      const fStart = st.fc - st.fs / 2;
+      const xOfF = (f) => PAD_L + ((f - fStart) / st.fs) * pw;
+      const yOfDb = (db) => padT + ((maxDb - Math.max(minDb, Math.min(maxDb, db))) / Math.max(10, maxDb - minDb)) * ph;
+
+      specCtx.strokeStyle = tk.scopeGrid;
+      specCtx.lineWidth = 1;
+      specCtx.font = '10.5px ui-monospace, monospace';
+      specCtx.fillStyle = tk.scopeText;
+      const stepDb = (maxDb - minDb) > 80 ? 20 : 15;
+      for (let db = Math.ceil(minDb / stepDb) * stepDb; db <= maxDb; db += stepDb) {
+        const y = Math.round(yOfDb(db)) + 0.5;
+        specCtx.beginPath(); specCtx.moveTo(PAD_L, y); specCtx.lineTo(w - PAD_R, y); specCtx.stroke();
+        specCtx.textAlign = 'right';
+        specCtx.fillText(db + ' dB', PAD_L - 6, y + 3.5);
+      }
+      for (let i = 0; i <= 8; i++) {
+        const f = fStart + (st.fs * i) / 8;
+        const x = Math.round(xOfF(f)) + 0.5;
+        specCtx.beginPath(); specCtx.moveTo(x, padT); specCtx.lineTo(x, padT + ph); specCtx.stroke();
+        specCtx.textAlign = 'center';
+        specCtx.fillText((f / 1e6).toFixed(3), x, h - 7);
+      }
+
+      const chF = st.fc + st.chanOff;
+      const chBw = Math.max(20000, 2 * (st.fd + st.br / 2));
+      const cx1 = Math.max(PAD_L, xOfF(chF - chBw / 2));
+      const cx2 = Math.min(w - PAD_R, xOfF(chF + chBw / 2));
+      if (cx2 > cx1) {
+        specCtx.fillStyle = 'rgba(37, 99, 235, 0.16)';
+        specCtx.fillRect(cx1, padT, cx2 - cx1, ph);
+        specCtx.strokeStyle = 'rgba(96, 165, 250, 0.65)';
+        specCtx.setLineDash([4, 3]);
+        const cMid = xOfF(chF);
+        specCtx.beginPath(); specCtx.moveTo(cMid, padT); specCtx.lineTo(cMid, padT + ph); specCtx.stroke();
+        specCtx.setLineDash([]);
+      }
+
+      if (lastBins && lastBins.length) {
+        const n = lastBins.length;
+        const trace = (arr, color, lw, fill = false) => {
+          specCtx.beginPath();
+          for (let i = 0; i < n; i++) {
+            const x = PAD_L + (i / n) * pw;
+            const y = yOfDb(arr[i]);
+            if (i === 0) specCtx.moveTo(x, y); else specCtx.lineTo(x, y);
+          }
+          specCtx.strokeStyle = color;
+          specCtx.lineWidth = lw;
+          specCtx.stroke();
+          if (fill) {
+            specCtx.lineTo(PAD_L + pw, padT + ph);
+            specCtx.lineTo(PAD_L, padT + ph);
+            specCtx.closePath();
+            specCtx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+            specCtx.fill();
+          }
+        };
+        if ($('chkMaxHold').checked && peakBins) trace(peakBins, 'rgba(251, 146, 60, 0.85)', 1.25);
+        if ($('chkAvg').checked && avgBins) trace(avgBins, 'rgba(34, 197, 94, 0.8)', 1.35);
+        trace(lastBins, '#38bdf8', 1.6, true);
+      }
+
+      if (cursorX >= PAD_L && cursorX <= w - PAD_R) {
+        const fCur = fStart + ((cursorX - PAD_L) / pw) * st.fs;
+        specCtx.strokeStyle = 'rgba(255,255,255,0.45)';
+        specCtx.beginPath(); specCtx.moveTo(cursorX, padT); specCtx.lineTo(cursorX, padT + ph); specCtx.stroke();
+        let dbStr = '----- dB';
+        if (lastBins) {
+          const bi = Math.min(lastBins.length - 1, Math.max(0, Math.floor(((cursorX - PAD_L) / pw) * lastBins.length)));
+          dbStr = `${lastBins[bi].toFixed(1).padStart(6)} dB`;
+        }
+        $('cursorTag').textContent = `${(fCur / 1e6).toFixed(4)} MHz · ${dbStr}`;
+      }
+    }
+
+    function onRfClick(e) {
+      const r = e.target.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const pw = r.width - PAD_L - PAD_R;
+      if (x < PAD_L || x > r.width - PAD_R) return;
+      const fClick = (st.fc - st.fs / 2) + ((x - PAD_L) / pw) * st.fs;
+      const offHz = Math.round((fClick - st.fc) / 1000) * 1000;
+      st.chanOff = offHz;
+      $('offKhz').value = (offHz / 1000).toFixed(0);
+      updateChanLabel();
+      drawSpectrum();
+      sendWsConfig({ chan_offset: offHz });
+    }
+    [specCanvas, wfCanvas].forEach(c => {
+      c.addEventListener('mousemove', (e) => {
+        cursorX = e.clientX - c.getBoundingClientRect().left;
+        drawSpectrum();
+      });
+      c.addEventListener('mouseleave', () => {
+        cursorX = -1;
+        $('cursorTag').textContent = IDLE_CURSOR;
+        drawSpectrum();
+      });
+      c.addEventListener('click', onRfClick);
+    });
+
+    function updateChanLabel() {
+      const fTot = (st.fc + st.chanOff) / 1e6;
+      $('chanReadout').textContent = `Canal: ${fTot.toFixed(4)} MHz (offset ${(st.chanOff / 1e3).toFixed(1)} kHz)`;
+      $('mFrx').textContent = `${fTot.toFixed(3)} MHz`;
+    }
+
+    function ingestFft(msg) {
+      if (!msg || !Array.isArray(msg.bins) || !msg.bins.length) return;
+      st.fc = msg.fc ?? st.fc;
+      st.fs = msg.fs ?? st.fs;
+      if (msg.chan_off !== undefined) st.chanOff = msg.chan_off;
+      const bins = msg.bins.map(v => v / 10.0);
+      if (!avgBins || avgBins.length !== bins.length) {
+        avgBins = Float32Array.from(bins);
+        peakBins = Float32Array.from(bins);
+      } else {
+        for (let i = 0; i < bins.length; i++) {
+          avgBins[i] = avgBins[i] * 0.84 + bins[i] * 0.16;
+          if (bins[i] > peakBins[i]) peakBins[i] = bins[i];
+        }
+      }
+      lastBins = bins;
+      const peak = msg.peak ?? -90;
+      const floor = msg.floor ?? -90;
+      $('mPeak').textContent = `${peak.toFixed(1)} dBFS`;
+      $('mSnr').textContent = `${Math.max(0, peak - floor).toFixed(1)} dB`;
+      $('kRssi').textContent = `${peak.toFixed(1)} dB`;
+      $('kFloor').textContent = `Suelo: ${floor.toFixed(1)} dBFS`;
+      updateChanLabel();
+      drawSpectrum();
+      pushWaterfallRow(bins);
+    }
+
+    // ==================== PAQUETES, TELEMETRIA E INSPECTOR ====================
+    function ingestPacket(pkt) {
+      st.packets.unshift(pkt);
+      if (st.packets.length > 300) st.packets.pop();
+
+      if (pkt.ok) {
+        $('kLastCrc').textContent = `CRC: ${pkt.crc_variant || 'OK'}`;
+        st.rssiHist.push(pkt.rssi_db ?? -90);
+        if (st.rssiHist.length > 60) st.rssiHist.shift();
+        if (pkt.telemetry) updateTelemetry(pkt.telemetry);
+      } else {
+        $('kLastErr').textContent = `Último: ${pkt.reason || 'ERROR'}`;
+      }
+      if (st.selectedId === null) {
+        st.selectedId = pkt.id;
+        renderInspector(pkt);
+      }
+      renderPacketTable();
+      drawSparkline();
+    }
+
+    function updateTelemetry(t) {
+      $('telemNodeTag').textContent = `Nodo ${t.node} · ${t.kind === 'mission' ? 'cansat_mision' : 'tx_resiliencia'}`;
+      $('tSeq').textContent = `#${t.seq}${t.tag ? ' · ' + t.tag : ''}`;
+      if (t.kind === 'mission') {
+        $('tAlt').textContent = `${(t.alt_m ?? 0).toFixed(1)} m`;
+        $('tPres').textContent = `${(t.pressure_hpa ?? 0).toFixed(2)} hPa`;
+        $('tTemp').textContent = `${(t.temp_c ?? 0).toFixed(2)} °C`;
+        const a = t.acc_g || [0, 0, 0];
+        $('tAcc').textContent = `${Math.hypot(a[0], a[1], a[2]).toFixed(2)} g`;
+        $('tVcc').textContent = '—';
+        st.altHist.push(t.alt_m ?? 0);
+        if (st.altHist.length > 60) st.altHist.shift();
+      } else if (t.kind === 'resilience') {
+        const pwr = t.pwr_dbm ?? 0;
+        $('tVcc').textContent = `${(t.vcc_v ?? 0).toFixed(2)} V · ${pwr >= 0 ? '+' : ''}${pwr} dBm`;
+      }
+    }
+
+    let lastSrvCfg = '';
+    function syncFieldsFromServer(c) {
+      const key = JSON.stringify(c);
+      if (key === lastSrvCfg) return;
+      lastSrvCfg = key;
+      const setIf = (id, v) => { if (v !== undefined && v !== null && document.activeElement !== $(id)) $(id).value = v; };
+      setIf('fcMhz', (c.center_freq / 1e6).toFixed(4));
+      setIf('offKhz', Math.round(c.chan_offset / 1e3));
+      setIf('rxBr', Math.round(c.bitrate));
+      setIf('rxFd', Math.round(c.fdev));
+      setIf('rxNet', c.network_id);
+      setIf('rxThr', c.thresh_db);
+      setIf('rxPpm', c.ppm);
+      setIf('rxDc', c.dc_free);
+      if (c.rf_gain !== undefined && document.activeElement !== $('gainRange')) {
+        $('gainRange').value = Math.round(c.rf_gain); $('gainVal').textContent = `${Math.round(c.rf_gain)} dB`;
+      }
+      if (c.agc !== undefined) $('chkAgc').checked = !!c.agc;
+      if (c.demod) setIf('rxDemod', c.demod);
+      if (c.afc !== undefined) $('chkAfc').checked = !!c.afc;
+      st.fc = c.center_freq; st.chanOff = c.chan_offset; st.fs = c.samp_rate || st.fs;
+      st.br = c.bitrate; st.fd = c.fdev;
+      document.querySelectorAll('[data-rxp]').forEach(b => {
+        const p = RX_PRESETS[b.dataset.rxp];
+        b.classList.toggle('active', p.br === Math.round(c.bitrate) && p.fd === Math.round(c.fdev));
+      });
+      updateChanLabel();
+    }
+
+    function updateStatsUI(s) {
+      if (s.config && st.wsConnected) syncFieldsFromServer(s.config);
+      const x = s.sx1231;
+      if (x && x.state && s.config && s.config.demod === 'sx1231') {
+        $('sxStatus').textContent = `SX1231H ${x.state} · RxBw ${(x.rxbw_hz / 1e3).toFixed(1)} kHz · RSSI ${x.rssi_db} dB (umbral ${x.thresh_db}) · ${x.ook ? 'OOK' : 'FSK'} · AFC ${x.afc ? 'on' : 'off'} · FEI ${(x.fei_hz / 1e3).toFixed(1)} kHz · sync ${x.syncs} · CRC ${x.crc_ok}/${x.crc_ok + x.crc_fail}` + (x.overflows ? ` · ⚠ ${x.overflows} overflows` : '');
+        $('sxStatus').title = $('sxStatus').textContent;
+      } else if (s.config) {
+        $('sxStatus').textContent = 'Demodulador por ráfagas (FSK/GFSK)';
+      }
+      const ok = s.rx_ok ?? 0, fail = s.rx_fail ?? 0, lost = s.rx_lost ?? 0;
+      const per = s.per_pct ?? 0, rate = s.pkt_rate ?? 0, clip = s.clipping_pct ?? 0;
+      $('kOk').textContent = ok;
+      $('kFail').textContent = fail;
+      $('kLost').textContent = lost;
+      $('kPer').textContent = `${per.toFixed(1)}%`;
+      $('kTotal').textContent = `Total: ${ok + fail + lost} tramas`;
+      $('mRate').textContent = `${rate.toFixed(1)} pkt/s`;
+      $('mSource').textContent = s.source || '—';
+      $('kClip').textContent = `${clip.toFixed(2)}%`;
+      const badClip = clip > 0.1;
+      $('kClip').style.color = badClip ? 'var(--t-alim)' : 'var(--ink)';
+      $('kClipHint').textContent = badClip ? '¡SATURACIÓN! Baja ganancia' : 'Rango lineal OK';
+    }
+
+    function getFilteredPackets() {
+      const q = st.pktQuery.toLowerCase();
+      return st.packets.filter(p => {
+        if (st.pktFilter === 'ok' && !p.ok) return false;
+        if (st.pktFilter === 'fail' && p.ok) return false;
+        if (q && !(p.payload_ascii || '').toLowerCase().includes(q) && !(p.reason || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function shortReason(r) {
+      if (!r) return 'FAIL';
+      if (r === 'CRC_ERROR') return 'CRC';
+      if (r === 'SYNC_NOT_FOUND') return 'SYNC';
+      if (r.startsWith('TRUNCATED')) return 'TRUNC';
+      if (r.startsWith('BAD_LEN')) return 'LEN';
+      return r.slice(0, 8);
+    }
+
+    function renderPacketTable() {
+      const rows = getFilteredPackets().slice(0, 120);
+      const tbody = $('pktTbody');
+      tbody.innerHTML = '';
+      for (const p of rows) {
+        const tr = document.createElement('tr');
+        if (!p.ok) tr.classList.add('row-fail');
+        if (p.id === st.selectedId) tr.classList.add('selected');
+        const tStr = new Date((p.ts ?? 0) * 1000).toTimeString().slice(0, 8);
+        const badge = p.ok
+          ? `<span class="badge ok">OK</span>`
+          : `<span class="badge fail" title="${CanSatUI.escapeHtml(p.reason)}">${CanSatUI.escapeHtml(shortReason(p.reason))}</span>`;
+        const node = p.from != null ? `${p.from}→${p.to}` : '—';
+        tr.innerHTML = `
+          <td>${CanSatUI.escapeHtml(p.id)}</td>
+          <td>${tStr}</td>
+          <td>${badge}</td>
+          <td>${((p.freq_hz ?? 0) / 1e6).toFixed(4)}</td>
+          <td>${(p.rssi_db ?? 0).toFixed(1)}</td>
+          <td>${(p.snr_db ?? 0).toFixed(1)}</td>
+          <td>${CanSatUI.escapeHtml(node)}</td>
+          <td>${CanSatUI.escapeHtml(p.length ?? 0)}</td>
+          <td title="${CanSatUI.escapeHtml(p.payload_ascii || '')}">${CanSatUI.escapeHtml(p.payload_ascii || '')}</td>
+        `;
+        tr.onclick = () => { st.selectedId = p.id; renderInspector(p); renderPacketTable(); };
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderInspector(p) {
+      if (!p) return;
+      const cfo = p.freq_off_hz ?? 0;
+      $('inspMeta').textContent = `#${p.id} · ${p.ok ? 'CRC ' + (p.crc_variant || 'OK') : p.reason} · CFO ${cfo >= 0 ? '+' : ''}${cfo} Hz`;
+      $('inspPayload').innerHTML =
+        `<strong>ASCII:</strong> ${CanSatUI.escapeHtml(p.payload_ascii || '(vacío)')}<br>` +
+        `<strong>HEX:</strong> ${CanSatUI.escapeHtml(p.payload_hex || '—')}<br>` +
+        `<strong>RAW:</strong> ${CanSatUI.escapeHtml(p.raw_hex || '—')}<br>` +
+        `<strong>RF:</strong> f=${((p.freq_hz ?? 0) / 1e6).toFixed(5)} MHz · RSSI=${(p.rssi_db ?? 0).toFixed(1)} dBFS · SNR=${(p.snr_db ?? 0).toFixed(1)} dB · Fdev≈${Math.round(p.est_fdev_hz ?? 0)} Hz`;
+    }
+
+    function drawSparkline() {
+      const w = sparkCanvas.clientWidth;
+      const h = 84;
+      if (!w) return;
+      const tk = CanSatUI.tokens();
+      sparkCtx.fillStyle = tk.surface2;
+      sparkCtx.fillRect(0, 0, w, h);
+
+      const drawSeries = (arr, color, minV, maxV, label, yLbl) => {
+        if (arr.length < 2) return;
+        sparkCtx.beginPath();
+        for (let i = 0; i < arr.length; i++) {
+          const x = 8 + (i / (arr.length - 1)) * (w - 16);
+          const norm = (arr[i] - minV) / Math.max(1e-3, maxV - minV);
+          const y = h - 10 - Math.max(0, Math.min(1, norm)) * (h - 24);
+          if (i === 0) sparkCtx.moveTo(x, y); else sparkCtx.lineTo(x, y);
+        }
+        sparkCtx.strokeStyle = color;
+        sparkCtx.lineWidth = 1.8;
+        sparkCtx.stroke();
+        sparkCtx.font = '10px ui-monospace, monospace';
+        sparkCtx.fillStyle = color;
+        sparkCtx.fillText(label, 10, yLbl);
+      };
+
+      drawSeries(st.rssiHist, tk.tRadio, -90, 0, 'RSSI (dBFS)', 13);
+      if (st.altHist.length >= 2) {
+        const mn = Math.min(...st.altHist) - 5, mx = Math.max(...st.altHist) + 5;
+        drawSeries(st.altHist, tk.tI2c, mn, mx, 'Altitud (m)', 25);
+      } else if (st.rssiHist.length < 2) {
+        sparkCtx.font = '11px ui-monospace, monospace';
+        sparkCtx.fillStyle = tk.muted;
+        sparkCtx.fillText('Esperando tramas para tendencia RSSI / Altitud...', 12, 46);
+      }
+    }
+
+    // ==================== WEBSOCKET GNU RADIO (sin race conditions, C4) ====================
+    function updateConnBadge() {
+      const dot = $('rxDot');
+      dot.className = 'status-dot';
+      if (st.wsConnected) {
+        dot.classList.add('live');
+        $('rxStatusTag').textContent = 'GNU Radio LIVE';
+        $('btnWsConnect').textContent = 'Desconectar';
+      } else if (st.ws && st.ws.readyState === WebSocket.CONNECTING) {
+        $('rxStatusTag').textContent = 'Conectando...';
+        $('btnWsConnect').textContent = 'Cancelar';
+      } else if (st.demo) {
+        dot.classList.add('demo');
+        $('rxStatusTag').textContent = 'Modo Demo';
+        $('btnWsConnect').textContent = 'Conectar GNU Radio';
+      } else if (st.wsError) {
+        dot.classList.add('err');
+        $('rxStatusTag').textContent = 'Error WS';
+        $('btnWsConnect').textContent = 'Conectar GNU Radio';
+      } else {
+        $('rxStatusTag').textContent = 'Desconectado';
+        $('btnWsConnect').textContent = 'Conectar GNU Radio';
+      }
+      $('btnDemo').textContent = st.demo ? 'Salir Demo' : 'Modo Demo';
+    }
+
+    function connectWs(auto = false) {
+      if (st.ws && st.ws.readyState <= WebSocket.OPEN) {
+        if (auto) return;
+        st.wantWs = false;
+        st.wsError = false;
+        st.ws.close();
+        return;
+      }
+      st.wantWs = true;
+      if (st.demo) stopDemo();
+      st.wsError = false;
+      const url = $('wsUrl').value.trim();
+      try {
+        const ws = new WebSocket(url);
+        st.ws = ws;
+        updateConnBadge();
+        ws.onopen = () => {
+          if (st.ws !== ws) return;
+          st.wsConnected = true;
+          st.wsError = false;
+          updateConnBadge();
+          if (lastTxCfg && $('chkFollowTx').checked) applyTxLink(lastTxCfg);
+        };
+        ws.onmessage = (ev) => {
+          if (st.ws !== ws) return;
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.type === 'fft') ingestFft(msg);
+            else if (msg.type === 'packet') ingestPacket(msg);
+            else if (msg.type === 'stats') updateStatsUI(msg);
+            else if (msg.type === 'error') console.warn('GNU Radio: ' + msg.message);
+          } catch {}
+        };
+        ws.onerror = () => {
+          if (st.ws !== ws) return;
+          st.wsError = true;
+          updateConnBadge();
+        };
+        ws.onclose = () => {
+          if (st.ws !== ws) return;
+          const wasUp = st.wsConnected;
+          st.wsConnected = false;
+          st.ws = null;
+          lastSrvCfg = '';
+          updateConnBadge();
+          if (st.wantWs && !st.demo) setTimeout(() => { if (st.wantWs && !st.ws && !st.demo) connectWs(true); }, wasUp ? 1500 : 3000);
+        };
+      } catch {
+        st.wsError = true;
+        st.ws = null;
+        updateConnBadge();
+      }
+    }
+
+    function sendWsConfig(extra = null) {
+      const payload = extra ? { type: 'set_config', ...extra } : {
+        type: 'set_config',
+        center_freq: Number($('fcMhz').value) * 1e6,
+        chan_offset: Number($('offKhz').value) * 1e3,
+        rf_gain: Number($('gainRange').value),
+        agc: $('chkAgc').checked,
+        ppm: Number($('rxPpm').value),
+        bitrate: Number($('rxBr').value),
+        fdev: Number($('rxFd').value),
+        network_id: Number($('rxNet').value),
+        thresh_db: Number($('rxThr').value),
+        dc_free: Number($('rxDc').value),
+        demod: $('rxDemod').value,
+        afc: $('chkAfc').checked,
+      };
+      if (Number.isFinite(payload.center_freq) && payload.center_freq > 0) st.fc = payload.center_freq;
+      if (Number.isFinite(payload.chan_offset)) st.chanOff = payload.chan_offset;
+      if (Number.isFinite(payload.bitrate) && payload.bitrate > 0) st.br = payload.bitrate;
+      if (Number.isFinite(payload.fdev) && payload.fdev > 0) st.fd = payload.fdev;
+      updateChanLabel();
+      if (st.ws && st.wsConnected) st.ws.send(JSON.stringify(payload));
+    }
+
+    // ==================== ENLACE TX (index.html) -> RX (GNU Radio) ====================
+    let lastTxCfg = null;
+    const txLink = ('BroadcastChannel' in window) ? new BroadcastChannel('cansat-link') : null;
+    function applyTxLink(c) {
+      lastTxCfg = c;
+      const hint = $('followTxHint');
+      const modTxt = c.mod === 'ook' ? 'OOK' : 'FSK';
+      hint.textContent = `TX: ${(c.freqHz / 1e6).toFixed(3)} MHz · ${modTxt} ${c.br} bps · Fdev ${c.fd} Hz · DC ${['—', 'Manch.', 'Whit.'][c.dc] || c.dc}`
+        + (c.mod === 'ook' && $('rxDemod').value !== 'sx1231' ? ' · ⚠ OOK: usa el demodulador SX1231H' : '')
+        + ((c.mod !== 'ook' && 200e3 + c.fd + c.br / 2 > 0.45 * st.fs) ? ' · ⚠ sube --fs a 2.4e6' : '');
+      hint.title = hint.textContent;
+      if (!$('chkFollowTx').checked) return;
+      $('rxBr').value = c.br; $('rxFd').value = c.fd; $('rxDc').value = c.dc;
+      st.br = c.br; st.fd = c.fd;
+      if (st.wsConnected) {
+        st.ws.send(JSON.stringify({ type: 'set_config', tune_freq: c.freqHz, bitrate: c.br, fdev: c.fd, dc_free: c.dc, mod: c.mod === 'ook' ? 'ook' : 'fsk' }));
+      }
+    }
+    if (txLink) {
+      txLink.onmessage = (e) => { if (e.data && e.data.type === 'tx-config') applyTxLink(e.data); };
+      txLink.postMessage({ type: 'tx-hello' });
+    } else {
+      $('followTxHint').textContent = 'Seguir TX no disponible en este navegador';
+    }
+    $('chkFollowTx').onchange = () => { if ($('chkFollowTx').checked && lastTxCfg) applyTxLink(lastTxCfg); };
+
+    // ==================== MODO DEMO (sin dongle ni servidor) ====================
+    let demoStats = { rx_ok: 0, rx_fail: 0, rx_lost: 0, pkt_ts: [] };
+
+    function startDemo() {
+      st.wantWs = false;
+      if (st.ws && st.ws.readyState <= WebSocket.OPEN) st.ws.close();
+      st.wsError = false;
+      st.demo = true;
+      updateConnBadge();
+      let tick = 0;
+      simTimer = setInterval(() => {
+        tick++;
+        const now = performance.now();
+        const n = 512;
+        const bins = new Array(n);
+        const burstOn = now < simBurstUntil;
+        const sigNorm = 0.5; // señal simulada fija en centro
+        const fdevNorm = st.fd / st.fs;
+        const brNorm = Math.max(0.008, st.br / st.fs);
+        let peak = -120;
+        for (let i = 0; i < n; i++) {
+          const u = i / n;
+          let db = -90 + (Math.random() - 0.5) * 4.5;
+          const dAdj = Math.abs(u - (0.5 - 220e3 / st.fs));
+          if (dAdj < 0.012) db = Math.max(db, -64 - (dAdj / 0.012) * 26);
+          if (burstOn) {
+            const d1 = Math.abs(u - (sigNorm - fdevNorm));
+            const d2 = Math.abs(u - (sigNorm + fdevNorm));
+            const s1 = -24 - 18 * Math.log10(1 + Math.pow(d1 / (brNorm * 0.7), 3));
+            const s2 = -24 - 18 * Math.log10(1 + Math.pow(d2 / (brNorm * 0.7), 3));
+            db = Math.max(db, s1, s2);
+          }
+          if (db > peak) peak = db;
+          bins[i] = Math.round(db * 10);
+        }
+        ingestFft({ fc: st.fc, fs: st.fs, chan_off: st.chanOff, floor: -90.0, peak, bins });
+
+        if (tick % 14 === 0) {
+          simBurstUntil = now + 180;
+          emitDemoPacket(Math.random() < 0.14);
+        }
+      }, 60);
+    }
+
+    function emitDemoPacket(forceFail = false) {
+      const nowSec = Date.now() / 1000;
+      simAltPh += 0.16;
+      const alt = Math.max(0, 240 * Math.sin(simAltPh % Math.PI));
+      const pPa = Math.round(101325 * Math.exp(-alt / 8434.5));
+      const tCc = Math.round((23.8 - 0.0065 * alt) * 100);
+      const isMission = Math.random() < 0.72;
+      let ascii, telem = null;
+      if (isMission) {
+        simSeqS += (Math.random() < 0.05 ? 2 : 1);
+        ascii = `CS,S,${simSeqS},${Math.round(performance.now())},${pPa},${tCc},${Math.round(alt * 10)},-18,22,994,31`;
+        if (!forceFail) {
+          telem = { kind: 'mission', node: 'S', seq: simSeqS, pressure_hpa: pPa / 100, temp_c: tCc / 100, alt_m: Math.round(alt * 10) / 10, acc_g: [-0.018, 0.022, 0.994], flags: 31 };
+        }
+      } else {
+        simSeqA++;
+        ascii = `CS,A,${String(simSeqA).padStart(6, '0')},${Math.round(performance.now())},0,${Math.round(st.fc / 1e3)},3245,R01.2`;
+        if (!forceFail) {
+          telem = { kind: 'resilience', node: 'A', seq: simSeqA, pwr_dbm: 0, freq_khz: Math.round(st.fc / 1e3), vcc_v: 3.245, tag: 'R01.2' };
+        }
+      }
+      const ok = !forceFail;
+      if (ok) demoStats.rx_ok++; else demoStats.rx_fail++;
+      demoStats.pkt_ts.push(nowSec);
+      demoStats.pkt_ts = demoStats.pkt_ts.filter(t => nowSec - t <= 5);
+      const tot = demoStats.rx_ok + demoStats.rx_fail + demoStats.rx_lost;
+      const hex = Array.from(ascii).map(c => c.charCodeAt(0).toString(16).padStart(2, '0').toUpperCase()).join(' ');
+      ingestPacket({
+        id: demoStats.rx_ok + demoStats.rx_fail,
+        ts: nowSec, ok,
+        reason: ok ? 'OK' : (Math.random() < 0.75 ? 'CRC_ERROR' : 'SYNC_NOT_FOUND'),
+        freq_hz: st.fc + (Math.random() - 0.5) * 900,
+        freq_off_hz: Math.round((Math.random() - 0.5) * 900),
+        est_fdev_hz: st.fd,
+        rssi_db: Number((-28 + (Math.random() - 0.5) * 6).toFixed(1)),
+        snr_db: Number((60 + (Math.random() - 0.5) * 5).toFixed(1)),
+        length: ascii.length + 3,
+        to: 1, from: isMission ? 2 : 3, ctl: 0,
+        crc_variant: ok ? 'sx1231' : null,
+        payload_ascii: ascii,
+        payload_hex: hex,
+        raw_hex: '2D 64 ' + hex,
+        telemetry: telem,
+      });
+      updateStatsUI({
+        rx_ok: demoStats.rx_ok, rx_fail: demoStats.rx_fail, rx_lost: demoStats.rx_lost,
+        per_pct: tot ? (100 * (demoStats.rx_fail + demoStats.rx_lost)) / tot : 0,
+        pkt_rate: demoStats.pkt_ts.length / 5,
+        source: 'demo-local', clipping_pct: 0,
+      });
+    }
+
+    function stopDemo() {
+      st.demo = false;
+      clearInterval(simTimer); simTimer = null;
+      $('mSource').textContent = '—';
+      updateConnBadge();
+    }
+
+    // ==================== EVENTOS ====================
+    $('btnWsConnect').onclick = () => connectWs(false);
+    $('btnDemo').onclick = () => (st.demo ? stopDemo() : startDemo());
+    $('btnApplyCfg').onclick = () => sendWsConfig();
+    $('rxDemod').onchange = () => sendWsConfig({ demod: $('rxDemod').value });
+    $('chkAfc').onchange = () => sendWsConfig({ afc: $('chkAfc').checked });
+    $('btnResetPeak').onclick = () => { peakBins = lastBins ? Float32Array.from(lastBins) : null; drawSpectrum(); };
+    $('btnPauseWf').onclick = () => { st.paused = !st.paused; $('btnPauseWf').textContent = st.paused ? 'Reanudar' : 'Pausar'; };
+    $('wfPalette').onchange = (e) => { st.palette = e.target.value; wfLut = buildLut(st.palette); };
+
+    function syncDbRange() {
+      let mn = Number($('minDb').value);
+      let mx = Number($('maxDb').value);
+      if (!Number.isFinite(mn)) mn = -90;
+      if (!Number.isFinite(mx)) mx = -15;
+      if (mx < mn + 10) { mx = mn + 10; $('maxDb').value = mx; }
+      st.minDb = mn; st.maxDb = mx;
+      drawSpectrum();
+    }
+    $('minDb').oninput = syncDbRange;
+    $('maxDb').oninput = syncDbRange;
+
+    $('gainRange').oninput = (e) => { $('gainVal').textContent = `${e.target.value} dB`; };
+    $('gainRange').onchange = () => sendWsConfig({ rf_gain: Number($('gainRange').value) });
+    $('chkAgc').onchange = () => sendWsConfig({ agc: $('chkAgc').checked });
+
+    $('rxPresetBar').querySelectorAll('button').forEach(b => {
+      b.onclick = () => {
+        const name = b.dataset.rxp;
+        const p = RX_PRESETS[name];
+        $('rxPresetBar').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+        $('rxBr').value = p.br;
+        $('rxFd').value = p.fd;
+        sendWsConfig({ preset: name, bitrate: p.br, fdev: p.fd });
+      };
+    });
+
+    $('btnResetStats').onclick = () => {
+      demoStats = { rx_ok: 0, rx_fail: 0, rx_lost: 0, pkt_ts: [] };
+      st.packets = []; st.rssiHist = []; st.altHist = []; st.selectedId = null;
+      $('kLastCrc').textContent = 'CRC: —';
+      $('kLastErr').textContent = 'Último: —';
+      renderPacketTable(); drawSparkline();
+      updateStatsUI({ rx_ok: 0, rx_fail: 0, rx_lost: 0, per_pct: 0, pkt_rate: 0, source: $('mSource').textContent, clipping_pct: 0 });
+      if (st.ws && st.wsConnected) st.ws.send(JSON.stringify({ type: 'reset_stats' }));
+    };
+
+    $('btnInjectFail').onclick = () => {
+      if (st.ws && st.wsConnected) st.ws.send(JSON.stringify({ type: 'sim_inject_fail' }));
+      else if (st.demo) emitDemoPacket(true);
+    };
+
+    $('pktFilterSeg').querySelectorAll('button').forEach(b => {
+      b.onclick = () => {
+        st.pktFilter = b.dataset.pf;
+        $('pktFilterSeg').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+        renderPacketTable();
+      };
+    });
+    $('pktSearch').oninput = (e) => { st.pktQuery = e.target.value; renderPacketTable(); };
+    $('btnClearPkts').onclick = () => { st.packets = []; st.selectedId = null; renderPacketTable(); };
+
+    $('btnExportCsv').onclick = () => {
+      const rows = getFilteredPackets();
+      const hdr = 'id,ts,ok,reason,freq_hz,rssi_db,snr_db,from,to,length,crc_variant,payload_ascii,payload_hex\n';
+      const body = rows.map(p => [
+        p.id, p.ts, p.ok, CanSatUI.csvCell(p.reason), p.freq_hz, p.rssi_db, p.snr_db,
+        p.from ?? '', p.to ?? '', p.length, CanSatUI.csvCell(p.crc_variant ?? ''),
+        CanSatUI.csvCell(p.payload_ascii || ''), CanSatUI.csvCell(p.payload_hex || '')
+      ].join(',')).join('\n');
+      CanSatUI.downloadBlob(new Blob([hdr + body], { type: 'text/csv;charset=utf-8' }), `cansat_sdr_packets_${Date.now()}.csv`);
+    };
+    $('btnExportJson').onclick = () => {
+      const rows = getFilteredPackets();
+      CanSatUI.downloadBlob(new Blob([JSON.stringify(rows, null, 2)], { type: 'application/json' }), `cansat_sdr_packets_${Date.now()}.json`);
+    };
+
+    resizeRfCanvases();
+    resizeSparkCanvas();
+    updateChanLabel();
+    if (params.get('ws')) $('wsUrl').value = params.get('ws');
+    // Servido por http (make sdr-rx / make web): conectar solo y reintentar mientras el receptor arranca.
+    if (location.protocol.startsWith('http') && params.get('autows') !== '0') setTimeout(() => connectWs(true), 300);
+    if (params.get('demo') === '1' || params.get('sim') === '1') startDemo();
+    else if (params.get('autoconnect') === '1') connectWs();
+  </script>
+</body>
+</html>

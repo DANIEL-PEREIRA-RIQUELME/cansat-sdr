@@ -1,0 +1,55 @@
+\chapter{El paquete}\label{ch:paquete}
+
+El motor de paquetes del SX1231H añade automáticamente preámbulo, sincronismo y CRC-16 en TX, y en RX verifica la palabra de sincronismo y el CRC antes de activar \texttt{PayloadReady}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize, >=Stealth,
+    by/.style={draw, minimum height=0.75cm, align=center, inner sep=1pt},
+    hw/.style={by, fill=orange!12}, fw/.style={by, fill=blue!8}, pl/.style={by, fill=green!10}]
+    \node[hw, minimum width=1.9cm] (pre) {\textbf{preámbulo}\\\texttt{AA AA AA}};
+    \node[hw, minimum width=1.5cm, right=0pt of pre] (sync) {\textbf{sync}\\\texttt{2D}\,·\,\texttt{64}};
+    \node[fw, minimum width=1.0cm, right=0pt of sync] (len) {\textbf{long.}\\N+3};
+    \node[fw, minimum width=0.9cm, right=0pt of len] (to) {\textbf{a}\\1 B};
+    \node[fw, minimum width=0.9cm, right=0pt of to] (fr) {\textbf{de}\\1 B};
+    \node[fw, minimum width=0.9cm, right=0pt of fr] (ct) {\textbf{ctl}\\1 B};
+    \node[pl, minimum width=4.0cm, right=0pt of ct] (pay) {\textbf{carga útil}\\N ≤ 61 bytes};
+    \node[hw, minimum width=1.3cm, right=0pt of pay] (crc) {\textbf{CRC-16}\\2 B};
+    \draw[decorate, decoration={brace, amplitude=4pt, mirror}] ($(len.south west)+(0,-0.1)$) -- node[below=5pt, align=center]{FIFO (máx. 66 B; 1 + 3 + N)} ($(pay.south east)+(0,-0.1)$);
+    \draw[decorate, decoration={brace, amplitude=4pt}] ($(pre.north west)+(0,0.1)$) -- node[above=5pt]{añade el hardware} ($(sync.north east)+(0,0.1)$);
+    \draw[decorate, decoration={brace, amplitude=4pt}] ($(crc.north west)+(0,0.1)$) -- node[above=5pt]{hardware} ($(crc.north east)+(0,0.1)$);
+\end{tikzpicture}
+\caption{Trama de \texttt{Rfm69Lite}, compatible con LowPowerLab \parencite{lowpowerlab} sin cifrado (transmisión MSB primero).}\label{fig:trama}
+\end{figure}
+
+\begin{description}
+    \item[Preámbulo] (\texttt{RegPreamble}, 3 bytes de \texttt{0xAA}): secuencia \texttt{1010…} necesaria para que AGC, RSSI, FEI y el sincronizador de bits se enganchen antes del \emph{sync}.
+    \item[Sync] (\texttt{RegSyncConfig}/\texttt{RegSyncValue}, 2 bytes: \texttt{0x2D} + \texttt{NETWORK\_ID} = 100 = \texttt{0x64}): filtro de red en hardware.
+    \item[Longitud y cabecera] (4 bytes): longitud $N+3$ seguida de destino (\texttt{1} = estación, \texttt{2} = satélite), origen y control.
+    \item[Carga útil] ($N \le 61$ B): en \texttt{tx\_node}, texto ASCII terminado en salto de línea (\verb|\n|), como \texttt{CS,A,000123,45210,0,433920,3301}.
+    \item[CRC-16] (CCITT, $x^{16}+x^{12}+x^5+1$, 2 bytes): con \texttt{CrcAutoClearOff = 0}, toda trama con error se descarta automáticamente.
+\end{description}
+
+\begin{consejo}[Opciones adicionales del motor de paquetes]
+    \texttt{RegPacketConfig1} (\texttt{0x37}, bits 6–5) permite activar \emph{whitening} (\texttt{10}, usado en la prueba \texttt{R01}) o codificación Manchester (\texttt{01}, excluyente con \emph{whitening}; duplica el tiempo de longitud/cabecera/carga/CRC, sin afectar a preámbulo ni \emph{sync}). El cifrado AES-128 (\texttt{RegPacketConfig2} \texttt{0x3D} + claves \texttt{RegAesKey1–16} en \texttt{0x3E}–\texttt{0x4D}) admite mensajes de hasta 64 B (48 B con filtrado de dirección).
+\end{consejo}
+
+\section{Tiempo en el aire y ciclo de trabajo}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.56\textwidth}\vspace{0pt}
+        \includegraphics[width=\linewidth]{tiempo_aire}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.40\textwidth}\vspace{0pt}\small
+        \[ T_{aire} = \frac{8\,(3 + 2 + 1 + 3 + N + 2)}{BR} \]
+        Para $N = 40$ B (51 B en el aire):
+        \begin{itemize}
+            \item \texttt{m 55k}: 7,3 ms;
+            \item \texttt{m 4k8}: 85 ms;
+            \item \texttt{m 1k2}: 340 ms.
+        \end{itemize}
+        La normativa SRD limita el ciclo de trabajo al \textbf{10 \% en una ventana de 1 hora} (≤ 360 s/h) a +10 dBm PRA; en transmisión periódica continua equivale a un periodo medio $\ge 10\cdot T_{aire}$ (3,4 s en \texttt{1k2}, 0,85 s en \texttt{4k8}, 73 ms en \texttt{55k}).
+    \end{minipage}
+    \caption{Duración de trama frente a longitud de carga útil $N$.}\label{fig:tiempo-aire}
+\end{figure}

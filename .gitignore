@@ -1,0 +1,57 @@
+# Raw IQ captures and sweeps (large): keep locally, never upload to git
+capturas/
+pruebas_resiliencia/capturas_iq/*
+!pruebas_resiliencia/capturas_iq/README.md
+*.cu8
+*.cs8
+*.cf32
+*.fc32
+*.cf64
+*.c64
+*.cfile
+*.cs16
+*.sc16
+*.cu16
+*.cs32
+*.complex*
+*.raw
+*.iq
+*.bin
+*.dat
+*.sigmf-data
+*.wav
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# Arduino build output
+firmware/**/build/
+pruebas_resiliencia/firmware/**/build/
+*.hex
+*.elf
+
+# Obsidian, VS Code & local agent settings
+.obsidian/
+.vscode/
+.claude/settings.local.json
+.trash/
+
+# OS
+.DS_Store
+*~
+
+# Regenerable intermediate renders (already embedded in PDFs)
+montaje_lego/renders/
+
+# LaTeX build artifacts
+*.aux
+.aux/
+.aux_3d/
+guia/.aux_3d/
+kit/rfm69hw/guia_radio/.aux/
+pruebas_resiliencia/informe/.aux/
+montaje_lego/.aux/
+panel_web/doc/.aux/

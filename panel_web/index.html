@@ -1,0 +1,2134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CanSat TX · Control Web Serial</title>
+  <link rel="stylesheet" href="common.css" />
+  <style>
+    /* Anchos estables de métricas en topbar TX */
+    #mVcc { min-width: 6ch; }
+    #mVer { min-width: 4ch; }
+    #mObw { min-width: 9ch; }
+    #mSeq { min-width: 5ch; }
+
+    /* Shell principal (panel TX unificado + consola lateral plegable) */
+    .shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 16px 18px 28px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 288px;
+      gap: 16px;
+      align-items: start;
+    }
+    .shell.no-dock { grid-template-columns: minmax(0, 1fr); }
+    @media (max-width: 1080px) {
+      .shell { grid-template-columns: 1fr; }
+      .side-dock { position: static; max-height: none; }
+    }
+
+    .view { display: none; flex-direction: column; gap: 16px; }
+    .view.active { display: flex; }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 820px) { .grid-cards { grid-template-columns: 1fr; } }
+
+    .banner {
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      border: 1px solid color-mix(in srgb, var(--c-aviso) 35%, var(--border));
+      background: color-mix(in srgb, var(--c-aviso) 7%, var(--surface));
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .banner[hidden] { display: none; }
+
+    /* Consola lateral persistente */
+    .side-dock {
+      position: sticky;
+      top: calc(var(--hdr-h) + 12px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: calc(100dvh - var(--hdr-h) - 24px);
+    }
+    .side-dock[hidden] { display: none; }
+
+    .mini-feed {
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.45;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 9px;
+      height: 440px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Perfiles rápidos dentro de Modulación y canciones */
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .quick-tile {
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      white-space: normal;
+    }
+    .quick-tile strong { font-size: 12px; color: var(--ink); }
+    .quick-tile span { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+    .quick-tile.active {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+    }
+
+    /* Espectro simulado */
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--scope-bg);
+      overflow: hidden;
+    }
+    .canvas-wrap canvas { display: block; width: 100%; height: 225px; cursor: crosshair; }
+
+    .spec-hud {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 720px) { .spec-hud { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .kpi {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .kpi span {
+      font-size: 10.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+    .kpi strong {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Visor 3D de la placa */
+    .board-stage {
+      position: relative;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--stage-bg);
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+    }
+    .board-stage:active { cursor: grabbing; }
+    .board-stage canvas { display: block; width: 100%; height: 375px; }
+    .board-overlay {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .board-hint {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      background: color-mix(in srgb, var(--surface) 86%, transparent);
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      pointer-events: none;
+    }
+
+    /* Swatches, RGB y Piano */
+    .swatches { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      padding: 0;
+      border: 2px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      line-height: 1;
+    }
+    .swatch.swatch-off {
+      background: transparent;
+      border-style: dashed;
+      color: var(--muted);
+    }
+    .swatch.active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+
+    .rgb-toggles { display: flex; gap: 6px; }
+    .rgb-btn { flex: 1; font-family: var(--mono); font-size: 12px; padding: 6px 0; }
+    .rgb-btn.on-r { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .rgb-btn.on-g { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .rgb-btn.on-b { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .rgb-btn.on-d9 { background: var(--c-exp); border-color: var(--c-exp); color: #fff; }
+
+    .piano {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 4px;
+      padding: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .piano button {
+      height: 50px;
+      padding: 4px 2px;
+      font-family: var(--mono);
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 2px;
+      background: var(--surface);
+    }
+    .piano button small { font-size: 10px; color: var(--muted); }
+
+    /* Anchos fijos en valores dinámicos */
+    #pVal, #bzVal, #ledFxSpeedVal { min-width: 7.5ch; text-align: right; display: inline-block; }
+
+    /* Consola completa */
+    .console {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      height: 460px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .log-tx { color: var(--t-radio); }
+    .log-ok { color: var(--t-i2c); }
+    .log-err { color: var(--t-alim); font-weight: 600; }
+    .log-info { color: var(--muted); }
+
+    .cmd-bar { display: flex; gap: 7px; }
+    .cmd-bar input { flex: 1; padding: 6px 10px; min-width: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div class="brand-group">
+        <div class="brand">
+          <span id="statusDot" class="status-dot"></span>
+          <span>CANSAT</span>
+          <span id="statusLabel" class="status-pill">Desconectado</span>
+        </div>
+        <nav class="page-switch" aria-label="Cambiar aplicación">
+          <a href="index.html" class="active">TX</a>
+          <a href="sdr.html">RX SDR</a>
+          <a href="simple.html" title="Modo simplificado TX + RX juntos">👴 +67</a>
+        </nav>
+      </div>
+
+      <div class="metrics">
+        <span>Vcc <strong id="mVcc">—</strong></span>
+        <span>Ver <strong id="mVer">—</strong></span>
+        <span>OBW <strong id="mObw">155.6 kHz</strong></span>
+        <span>Seq <strong id="mSeq">0</strong></span>
+      </div>
+
+      <div class="actions">
+        <button id="btnStopGlobal" class="danger" title="Parada inmediata de RF y sonido">STOP</button>
+        <span class="v-sep" aria-hidden="true"></span>
+        <button id="btnDemo" class="btn-fixed-demo" title="Simula la placa TX sin hardware FT232RL conectado">Modo Demo</button>
+        <button id="btnConnect" class="primary btn-fixed-conn">Conectar FT232RL</button>
+        <button id="btnTheme" class="theme-btn" title="Cambiar tema (Claro / Arena / Oscuro)">☀</button>
+        <button id="btnToggleDock" class="theme-btn" title="Activar o desactivar consola lateral">◧</button>
+        <button id="btnOpenConsole" class="icon-btn" title="Abrir ventana de consola en grande">Consola</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="shell" class="shell">
+    <div class="main-col">
+      <div id="compatBanner" class="banner" hidden>
+        <span>Tu navegador no soporta <strong>Web Serial API</strong>. Abre en Chrome, Edge o Brave vía <code>http://localhost</code> o usa <strong>Modo Demo</strong>.</span>
+        <button onclick="enableDemo()">Probar Demo</button>
+      </div>
+
+      <!-- ==================== VISTA PRINCIPAL UNIFICADA TX ==================== -->
+      <div id="view-main" class="view active">
+        <!-- 1. Espectro simulado -->
+        <section class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="pin-dot" style="background:var(--c-radio)"></span>Espectro simulado</div>
+            <div class="head-tools">
+              <span class="pin-tag readout" id="specCursorTag">---.---- MHz · ----- dB</span>
+              <div class="seg" id="spanSeg">
+                <button data-span="200000">200 kHz</button>
+                <button data-span="500000" class="active">500 kHz</button>
+                <button data-span="1000000">1 MHz</button>
+                <button data-span="2000000">Banda SRD</button>
+              </div>
+              <a href="sdr.html" style="text-decoration:none"><button class="icon-btn">Receptor SDR →</button></a>
+            </div>
+          </div>
+
+          <div class="canvas-wrap" id="specWrap">
+            <canvas id="simSpecCanvas"></canvas>
+          </div>
+
+          <div class="spec-hud">
+            <div class="kpi"><span>Portadora f₀</span><strong id="kpiFreq">433.920 MHz</strong></div>
+            <div class="kpi"><span>OBW Carson</span><strong id="kpiObw">155.6 kHz</strong></div>
+            <div class="kpi"><span>Índice mod. h</span><strong id="kpiH">1.80</strong></div>
+            <div class="kpi"><span>Tiempo aire ~</span><strong id="kpiAirtime">6.8 ms</strong></div>
+            <div class="kpi"><span>Banda EU SRD</span><strong id="kpiLegal" style="color:var(--t-i2c)">OK (en banda)</strong></div>
+          </div>
+        </section>
+
+        <!-- 2. Portadora + Modulación (con Control rápido RF integrado) -->
+        <div class="grid-cards">
+          <section class="card">
+            <div class="card-head">
+              <div class="card-title" title="Banda EU SRD: 433.05–434.79 MHz"><span class="pin-dot" style="background:var(--c-radio)"></span>Portadora, potencia y tramas</div>
+            </div>
+
+            <div class="seg w-full">
+              <button data-mode="off" class="mode-btn active">OFF</button>
+              <button data-mode="pkt" class="mode-btn">PAQUETES</button>
+              <button data-mode="cw" class="mode-btn">CW</button>
+            </div>
+
+            <div class="field">
+              <div class="field-row">
+                <label for="fRange">Frecuencia portadora</label>
+                <div class="val-group">
+                  <input id="fNum" type="number" step="0.01" min="433.05" max="434.79" value="433.92" />
+                  <span>MHz</span>
+                </div>
+              </div>
+              <input id="fRange" type="range" min="433050000" max="434790000" step="10000" value="433920000" />
+              <div class="chips">
+                <button class="chip" data-freq="433200000">433.20</button>
+                <button class="chip" data-freq="433520000">433.52</button>
+                <button class="chip active" data-freq="433920000">433.92</button>
+                <button class="chip" data-freq="434220000">434.22</button>
+                <button class="chip" data-freq="434500000">434.50</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-row">
+                <label for="pRange">Potencia TX</label>
+                <strong class="val-group" id="pVal">+0 dBm</strong>
+              </div>
+              <input id="pRange" type="range" min="-2" max="13" step="1" value="0" />
+              <label class="check-inline">
+                <input id="chkUnlock" type="checkbox" />
+                <span>Desbloquear &gt; +13 dBm (solo fuente externa 3.3 V)</span>
+              </label>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="grid-4">
+              <div class="field">
+                <label for="perNum">Periodo (ms)</label>
+                <input id="perNum" type="number" min="10" max="60000" step="10" value="100" class="w-full" />
+              </div>
+              <div class="field">
+                <label for="lenNum">Payload (B)</label>
+                <input id="lenNum" type="number" min="0" max="61" step="1" value="0" class="w-full" />
+              </div>
+              <div class="field">
+                <label for="patSel">Patrón</label>
+                <select id="patSel" class="w-full">
+                  <option value="0">ASCII</option>
+                  <option value="1">0x00</option>
+                  <option value="2">0xAA</option>
+                  <option value="3">PRBS</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="idSel">Nodo ID</label>
+                <select id="idSel" class="w-full">
+                  <option value="A">A (0x02)</option>
+                  <option value="B">B (0x03)</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div class="card-title" title="SX1231H en SPI · U1 · NSS D10 · RST D3"><span class="pin-dot" style="background:var(--c-spi)"></span>Modulación y conformado SX1231H</div>
+            </div>
+
+            <!-- Perfiles rápidos RF integrados dentro de Modulación -->
+            <div class="field">
+              <label>Perfiles rápidos RF</label>
+              <div class="quick-grid">
+                <button class="quick-tile" data-preset="4k8">
+                  <strong>Estrecho · 4k8 GFSK</strong>
+                  <span>BT 0.5 · OBW ~14 kHz · 50–100 kHz ch</span>
+                </button>
+                <button class="quick-tile active" data-preset="55k">
+                  <strong>Estándar · 55k FSK</strong>
+                  <span>LowPowerLab def. · OBW ~156 kHz</span>
+                </button>
+                <button class="quick-tile" data-preset="1k2">
+                  <strong>Baliza · 1k2 FSK</strong>
+                  <span>Lento · Fdev 50 kHz · pruebas</span>
+                </button>
+                <button class="quick-tile" data-preset="100k">
+                  <strong>Rápido · 100k FSK</strong>
+                  <span>Alta tasa · OBW ~300 kHz</span>
+                </button>
+              </div>
+              <div class="chips" id="presetBar" style="margin-top:4px">
+                <button class="chip" data-preset="1k2">1k2</button>
+                <button class="chip" data-preset="4k8">4k8</button>
+                <button class="chip active" data-preset="55k">55k</button>
+                <button class="chip" data-preset="100k">100k</button>
+                <button class="chip" data-preset="150k">150k</button>
+                <button class="chip" data-preset="250k">250k</button>
+                <button class="chip" data-preset="300k">300k</button>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label>Esquema</label>
+                <div class="seg" id="modSeg">
+                  <button class="active" data-mod="fsk">FSK</button>
+                  <button data-mod="ook">OOK</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Filtro conformado (sh)</label>
+                <div class="seg" id="shSeg">
+                  <button class="active" data-sh="0">Rect</button>
+                  <button data-sh="1">1.0</button>
+                  <button data-sh="2">0.5</button>
+                  <button data-sh="3">0.3</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-row">
+                <label for="brRange">Bitrate (Rb)</label>
+                <div class="val-group">
+                  <input id="brNum" type="number" min="1200" max="300000" step="100" value="55555" />
+                  <span>bps</span>
+                </div>
+              </div>
+              <input id="brRange" type="range" min="1200" max="300000" step="100" value="55555" />
+            </div>
+
+            <div class="field">
+              <div class="field-row">
+                <label for="fdRange">Desviación (Fdev)</label>
+                <div class="val-group">
+                  <input id="fdNum" type="number" min="600" max="300000" step="100" value="50000" />
+                  <span>Hz</span>
+                </div>
+              </div>
+              <input id="fdRange" type="range" min="600" max="300000" step="100" value="50000" />
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label>Codificación DC-Free</label>
+                <div class="seg" id="dcSeg">
+                  <button class="active" data-dc="0">Off</button>
+                  <button data-dc="1">Manch.</button>
+                  <button data-dc="2">Whiten</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="rampSel">PA Ramp (RegPaRamp)</label>
+                <select id="rampSel" class="w-full">
+                  <option value="0">0 · 3.4 ms</option>
+                  <option value="2">2 · 1.0 ms</option>
+                  <option value="4">4 · 250 µs</option>
+                  <option value="9" selected>9 · 40 µs (def.)</option>
+                  <option value="12">12 · 20 µs</option>
+                  <option value="15">15 · 10 µs</option>
+                </select>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 3. Placa 3D + Sonido y LEDs -->
+        <div class="grid-cards">
+          <section class="card">
+            <div class="card-head">
+              <div class="card-title" title="Placa redonda satélite 2250789A-Y8-201103 · Ø 62 mm"><span class="pin-dot" style="background:var(--c-i2c)"></span>Placa redonda 3D</div>
+              <div class="head-tools">
+                <button class="icon-btn" id="camZoomOut" title="Alejar">−</button>
+                <button class="icon-btn" id="camZoomIn" title="Acercar">+</button>
+              </div>
+            </div>
+
+            <div class="board-stage" id="boardStage">
+              <canvas id="board3dCanvas"></canvas>
+              <div class="board-overlay">
+                <button class="icon-btn" id="camIso">Iso</button>
+                <button class="icon-btn" id="camTop">Cara A</button>
+                <button class="icon-btn" id="camBot">Cara B</button>
+                <button class="icon-btn" id="camSpin">Auto-girar</button>
+              </div>
+              <div class="board-hint">Arrastra para rotar · Ctrl+rueda zoom</div>
+            </div>
+
+            <div class="grid-4">
+              <div class="kpi"><span>RGB (S12)</span><strong id="led3dRgb">OFF</strong></div>
+              <div class="kpi"><span>LED D9</span><strong id="led3dD9">OFF</strong></div>
+              <div class="kpi"><span>SPI D13</span><strong id="led3dSpi">Idle</strong></div>
+              <div class="kpi"><span>BZ1 (D6)</span><strong id="led3dBz">Silencio</strong></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div class="card-title" title="LED RGB en S12 (A3/A2/A1), LED D9 y zumbador pasivo BZ1 (D6)"><span class="pin-dot" style="background:var(--c-sat)"></span>Sonido y LEDs</div>
+              <div class="head-tools">
+                <button id="btnAllLedsOff" class="icon-btn">Apagar LEDs</button>
+                <button id="btnMute" class="icon-btn">Silenciar</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-row">
+                <label>Indicadores automáticos al transmitir (TX)</label>
+              </div>
+              <div class="grid-2">
+                <label class="check-inline">
+                  <input id="chkTxLed" type="checkbox" checked />
+                  <span>LED azul en cada TX (<code>txled</code>)</span>
+                </label>
+                <label class="check-inline">
+                  <input id="chkTxBip" type="checkbox" />
+                  <span>Pitido corto en cada TX (<code>txbip</code>)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="field">
+              <div class="field-row">
+                <label>LED RGB (S12 · A3/A2/A1)</label>
+                <div class="swatches" id="rgbSwatches">
+                  <button class="swatch swatch-off active" data-rgb="0 0 0" title="Apagado">×</button>
+                  <button class="swatch" data-rgb="1 0 0" style="background:#dc2626" title="Rojo"></button>
+                  <button class="swatch" data-rgb="0 1 0" style="background:#16a34a" title="Verde"></button>
+                  <button class="swatch" data-rgb="0 0 1" style="background:#2563eb" title="Azul"></button>
+                  <button class="swatch" data-rgb="1 1 0" style="background:#eab308" title="Amarillo"></button>
+                  <button class="swatch" data-rgb="0 1 1" style="background:#06b6d4" title="Cian"></button>
+                  <button class="swatch" data-rgb="1 0 1" style="background:#d946ef" title="Magenta"></button>
+                  <button class="swatch" data-rgb="1 1 1" style="background:#ffffff" title="Blanco"></button>
+                </div>
+              </div>
+              <div class="rgb-toggles">
+                <button id="btnR" class="rgb-btn">R (A3)</button>
+                <button id="btnG" class="rgb-btn">G (A2)</button>
+                <button id="btnB" class="rgb-btn">B (A1)</button>
+                <button id="btnLed" class="rgb-btn">LED D9</button>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="ledFxSel">Efecto automático LEDs</label>
+                <select id="ledFxSel" class="w-full">
+                  <option value="static">Fijo (manual)</option>
+                  <option value="blink">Parpadeo D9 + RGB</option>
+                  <option value="rainbow">Ciclo 7 colores RGB</option>
+                  <option value="police">Baliza Rojo / Azul</option>
+                  <option value="beacon">Baliza rescate (LED + BZ1)</option>
+                </select>
+              </div>
+              <div class="field">
+                <div class="field-row">
+                  <label for="ledFxSpeed">Periodo efecto</label>
+                  <strong class="val-group" id="ledFxSpeedVal">400 ms</strong>
+                </div>
+                <input id="ledFxSpeed" type="range" min="150" max="1500" step="50" value="400" />
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="field">
+              <div class="field-row">
+                <label for="bzRange">Zumbador pasivo (BZ1 · D6)</label>
+                <div class="val-group">
+                  <strong id="bzVal">2000 Hz</strong>
+                  <select id="bzDur" style="width:92px">
+                    <option value="120">120 ms</option>
+                    <option value="350" selected>350 ms</option>
+                    <option value="1000">1 s</option>
+                    <option value="0">Continuo</option>
+                  </select>
+                  <button id="btnBeep" class="primary icon-btn">Pitar</button>
+                </div>
+              </div>
+              <input id="bzRange" type="range" min="200" max="4500" step="10" value="2000" />
+            </div>
+
+            <div class="field">
+              <label>Melodías predefinidas y teclado</label>
+              <div class="chips" id="songChips">
+                <button class="chip" data-song="boot">Arranque</button>
+                <button class="chip" data-song="beacon">Baliza</button>
+                <button class="chip" data-song="sos">SOS</button>
+                <button class="chip" data-song="imperial">Imperial</button>
+                <button class="chip" data-song="mario">Mario</button>
+                <button class="chip" data-song="scale">Escala</button>
+              </div>
+              <div class="piano" id="pianoBar">
+                <button data-hz="523">Do<small>523</small></button>
+                <button data-hz="587">Re<small>587</small></button>
+                <button data-hz="659">Mi<small>659</small></button>
+                <button data-hz="698">Fa<small>698</small></button>
+                <button data-hz="784">Sol<small>784</small></button>
+                <button data-hz="880">La<small>880</small></button>
+                <button data-hz="988">Si<small>988</small></button>
+                <button data-hz="1046">Do5<small>1046</small></button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-row">
+                <label for="melodyInput">Secuencia (Hz:ms ...)</label>
+                <button id="btnPlayMelody" class="icon-btn primary">Tocar</button>
+              </div>
+              <input id="melodyInput" type="text" class="w-full" value="523:120 659:120 784:140 1046:260" />
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ==================== VISTA CONSOLA EN GRANDE ==================== -->
+      <div id="view-console" class="view">
+        <section class="card">
+          <div class="card-head">
+            <div class="head-tools">
+              <button id="btnBackMain" class="icon-btn">← Volver a TX</button>
+              <div class="card-title"><span class="pin-dot" style="background:var(--c-exp)"></span>Consola serie · 38400 baud</div>
+            </div>
+            <div class="head-tools">
+              <div class="seg" id="logFilterSeg">
+                <button class="active" data-lfilter="all">Todo</button>
+                <button data-lfilter="tx">TX</button>
+                <button data-lfilter="rx">RX</button>
+                <button data-lfilter="err">Avisos</button>
+              </div>
+              <button class="icon-btn" id="btnStatus">?</button>
+              <button class="icon-btn" id="btnTemp">Temp</button>
+              <button class="icon-btn" id="btnDump">Volcado</button>
+              <button class="icon-btn" id="btnHelp">Ayuda</button>
+              <button class="icon-btn" id="btnExportLog">Guardar .txt</button>
+              <button class="icon-btn" id="btnClear">Limpiar</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Secuencias de resiliencia (R00–R09C)</label>
+            <div class="chips" id="seqBar">
+              <button class="chip" data-run="R00">R00</button>
+              <button class="chip" data-run="R01">R01</button>
+              <button class="chip" data-run="R02">R02</button>
+              <button class="chip" data-run="R03">R03</button>
+              <button class="chip" data-run="R04">R04</button>
+              <button class="chip" data-run="R05">R05</button>
+              <button class="chip" data-run="R06">R06</button>
+              <button class="chip" data-run="R09C">R09C</button>
+            </div>
+          </div>
+
+          <div id="console" class="console" aria-live="polite"></div>
+
+          <form id="cmdForm" class="cmd-bar">
+            <input id="cmdInput" type="text" placeholder="Comando manual (↑/↓ historial · ej. help, f 433920000, bz 2000 200)..." autocomplete="off" />
+            <button type="submit" class="primary">Enviar</button>
+          </form>
+        </section>
+      </div>
+    </div>
+
+    <!-- ==================== CONSOLA LATERAL ACTIVABLE ==================== -->
+    <aside id="sideDock" class="side-dock" aria-label="Consola lateral">
+      <div class="card-head">
+        <div class="card-title"><span class="pin-dot" style="background:var(--c-exp)"></span>Consola</div>
+        <div class="head-tools">
+          <button class="icon-btn" onclick="sendCmd('?')" title="Consultar estado">?</button>
+          <button class="icon-btn" onclick="openConsoleView(true)" title="Abrir consola en grande">↗</button>
+          <button class="icon-btn" onclick="toggleDock(false)" title="Ocultar consola lateral">×</button>
+        </div>
+      </div>
+      <div id="miniFeed" class="mini-feed" aria-live="polite"></div>
+      <form id="miniCmdForm" class="cmd-bar">
+        <input id="miniCmdInput" type="text" placeholder="Cmd rápido..." autocomplete="off" />
+        <button type="submit" class="icon-btn">↵</button>
+      </form>
+    </aside>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="placa_3d_data.js"></script>
+  <script>
+    const PRESETS = {
+      '1k2':  { br: 1200,   fd: 50000,  sh: 0 },
+      '4k8':  { br: 4800,   fd: 5000,   sh: 2 },
+      '55k':  { br: 55555,  fd: 50000,  sh: 0 },
+      '100k': { br: 100000, fd: 100000, sh: 0 },
+      '150k': { br: 150000, fd: 150000, sh: 0 },
+      '250k': { br: 250000, fd: 250000, sh: 0 },
+      '300k': { br: 300000, fd: 300000, sh: 0 },
+    };
+
+    const SONGS = {
+      boot:     '523:110 659:110 784:120 1046:240',
+      beacon:   '3200:120 0:90 3200:120 0:380 3200:120 0:90 3200:120',
+      sos:      '2400:100 0:80 2400:100 0:80 2400:100 0:200 2400:280 0:80 2400:280 0:80 2400:280 0:200 2400:100 0:80 2400:100 0:80 2400:100',
+      imperial: '440:350 0:60 440:350 0:60 440:350 0:60 349:250 0:40 523:120 440:350 0:60 349:250 0:40 523:120 440:550',
+      mario:    '659:110 0:40 659:110 0:140 659:110 0:140 523:110 659:140 0:110 784:240 0:220 392:240',
+      scale:    '523:130 587:130 659:130 698:130 784:130 880:130 988:130 1046:260',
+    };
+
+    const state = {
+      inConsole: false,
+      dockVisible: true,
+      connected: false,
+      boardSeen: false,
+      quietOk: 0,
+      demo: false,
+      mode: 'off',
+      freqHz: 433920000,
+      pwr: 0,
+      unlocked: false,
+      mod: 'fsk',
+      br: 55555,
+      fd: 50000,
+      sh: 0,
+      dc: 0,
+      ramp: 9,
+      per: 100,
+      len: 0,
+      pat: 0,
+      nodeId: 'A',
+      rgb: [0, 1, 0],
+      led: false,
+      txLed: true,
+      txBip: false,
+      txRgbFlashUntil: 0,
+      spiFlashUntil: 0,
+      bzActiveHz: 0,
+      bzUntil: 0,
+      bzContinuous: false,
+      seq: 0,
+      specSpanHz: 500000,
+      logFilter: 'all',
+    };
+
+    let port = null, writer = null, reader = null, readLoopDone = null;
+    let demoTimer = null, audioCtx = null, activeOsc = null, songTimer = null, songStopped = false;
+    let ledFxTimer = null, ledFxStep = 0;
+    const timers = new Map();
+    const logHistory = [];
+    const cmdHistory = [];
+    let cmdHistIdx = -1;
+    const $ = (id) => document.getElementById(id);
+
+    const params = new URLSearchParams(location.search);
+    CanSatUI.initTheme(params);
+    CanSatUI.observeHeaderHeight();
+
+    // ==================== VISTAS (PRINCIPAL TX <-> CONSOLA GRANDE) Y DOCK ====================
+    function openConsoleView(open) {
+      state.inConsole = open;
+      $('view-main').classList.toggle('active', !open);
+      $('view-console').classList.toggle('active', open);
+      $('btnOpenConsole').classList.toggle('primary', open);
+      syncDockLayout();
+      if (!open) { resizeSpecCanvas(); resizeBoardCanvas(); }
+    }
+
+    function toggleDock(val) {
+      state.dockVisible = (val === undefined) ? !state.dockVisible : Boolean(val);
+      syncDockLayout();
+    }
+
+    function syncDockLayout() {
+      const show = state.dockVisible && !state.inConsole;
+      $('sideDock').hidden = !show;
+      $('shell').classList.toggle('no-dock', !show);
+      $('btnToggleDock').classList.toggle('primary', state.dockVisible);
+    }
+
+    $('btnOpenConsole').onclick = () => openConsoleView(!state.inConsole);
+    $('btnBackMain').onclick = () => openConsoleView(false);
+    $('btnToggleDock').onclick = () => toggleDock();
+    syncDockLayout();
+
+    // ==================== LOGGING ====================
+    function tsNow() {
+      const d = new Date();
+      return d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+    }
+
+    function log(text, cls = 'log-info', kindOverride = null) {
+      const kind = kindOverride || (cls === 'log-tx' ? 'tx' : cls === 'log-err' ? 'err' : 'rx');
+      const entry = { t: tsNow(), text, cls, kind };
+      logHistory.push(entry);
+      if (logHistory.length > 500) logHistory.shift();
+
+      if (state.logFilter === 'all' || state.logFilter === kind) {
+        appendLogLine($('console'), `[${entry.t}] ${text}`, cls, 300);
+      }
+      appendLogLine($('miniFeed'), `${entry.t.slice(0, 8)} ${text}`, cls, 90);
+    }
+
+    function appendLogLine(el, text, cls, maxLines) {
+      const stick = (el.scrollHeight - el.scrollTop - el.clientHeight) < 28;
+      const div = document.createElement('div');
+      div.className = cls;
+      div.textContent = text;
+      el.appendChild(div);
+      while (el.childNodes.length > maxLines) el.removeChild(el.firstChild);
+      if (stick) el.scrollTop = el.scrollHeight;
+    }
+
+    function rerenderConsole() {
+      const box = $('console');
+      box.innerHTML = '';
+      for (const e of logHistory) {
+        if (state.logFilter === 'all' || state.logFilter === e.kind) {
+          appendLogLine(box, `[${e.t}] ${e.text}`, e.cls, 300);
+        }
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+    $('logFilterSeg').querySelectorAll('button').forEach(b => {
+      b.onclick = () => {
+        state.logFilter = b.dataset.lfilter;
+        $('logFilterSeg').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+        rerenderConsole();
+      };
+    });
+
+    // ==================== WEB SERIAL ====================
+    function sendDebounced(key, cmd, ms = 75) {
+      clearTimeout(timers.get(key));
+      timers.set(key, setTimeout(() => sendCmd(cmd), ms));
+    }
+
+    let writeChain = Promise.resolve();
+    function sendCmd(cmd, { quiet = false } = {}) {
+      const clean = cmd.trim();
+      if (!clean) return false;
+      if (!quiet) log(`> ${clean}`, 'log-tx', 'tx');
+      if (state.demo) {
+        simulateBoard(clean, quiet);
+        return true;
+      }
+      if (!writer) {
+        if (!quiet) log('! No conectado (pulsa "Conectar FT232RL" o "Modo Demo")', 'log-err', 'err');
+        return false;
+      }
+      if (quiet) state.quietOk = Math.min(state.quietOk + 1, 64);
+      const data = new TextEncoder().encode(clean + '\n');
+      writeChain = writeChain.then(() => writer.write(data)).catch((e) => log(`! Error TX: ${e.message}`, 'log-err', 'err'));
+      return true;
+    }
+
+    function resetSession() {
+      clearInterval(demoTimer); demoTimer = null;
+      stopLedFx();
+      $('ledFxSel').value = 'static';
+      songStopped = true;
+      clearTimeout(songTimer); songTimer = null;
+      stopDemoAudio();
+      state.mode = 'off';
+      state.txRgbFlashUntil = 0;
+      setModeUI('off');
+      $('mVcc').textContent = '—';
+      $('mVer').textContent = '—';
+      update3dKpis();
+    }
+
+    async function connectSerial() {
+      if (!('serial' in navigator)) { $('compatBanner').hidden = false; return; }
+      if (state.connected) { await disconnectSerial(); return; }
+      if (state.demo) disableDemo();
+      $('btnConnect').disabled = true;
+      try {
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 38400, dataBits: 8, stopBits: 1, parity: 'none' });
+        writer = port.writable.getWriter();
+        state.connected = true;
+        updateConnectionUI();
+        log('# Puerto abierto a 38400 baud (8N1)', 'log-ok', 'sys');
+
+        const decoder = new TextDecoderStream();
+        readLoopDone = port.readable.pipeTo(decoder.writable).catch(() => {});
+        reader = decoder.readable.getReader();
+        readSerialLoop();
+        state.boardSeen = false;
+        state.quietOk = 0;
+        // DTR fuera de P1 -> abrir el puerto no resetea la placa; si se resetea (otro adaptador),
+        // el bootloader tarda ~1 s: se reintenta '?' antes de dar el aviso.
+        setTimeout(() => sendCmd('?'), 250);
+        setTimeout(() => { if (state.connected && !state.boardSeen) sendCmd('?'); }, 1800);
+        setTimeout(() => {
+          if (state.connected && !state.boardSeen) {
+            log('! La placa no responde a "?": ¿firmware tx_resiliencia cargado? ¿puerto correcto (FT232RL)? ¿38400 baud?', 'log-err', 'err');
+          }
+        }, 3500);
+      } catch (e) {
+        if (e.name !== 'NotFoundError') log(`! ${e.message}`, 'log-err', 'err');
+      } finally {
+        $('btnConnect').disabled = false;
+      }
+    }
+
+    async function disconnectSerial({ sendStop = true } = {}) {
+      if (sendStop && writer) {
+        // Nunca dejar la placa emitiendo al cerrar el panel (tx/cw/run siguen solos en el firmware).
+        try { await writer.write(new TextEncoder().encode('stop\nbz off\n')); await writeChain; } catch {}
+      }
+      state.connected = false;
+      try { if (reader) { await reader.cancel(); reader.releaseLock(); } } catch {}
+      try { if (readLoopDone) await readLoopDone; } catch {}
+      try { if (writer) { writer.releaseLock(); } } catch {}
+      try { if (port) await port.close(); } catch {}
+      port = writer = reader = readLoopDone = null;
+      resetSession();
+      updateConnectionUI();
+      log('# Desconectado', 'log-info', 'sys');
+    }
+
+    async function readSerialLoop() {
+      let buf = '';
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += value;
+          let idx;
+          while ((idx = buf.indexOf('\n')) >= 0) {
+            const line = buf.slice(0, idx).replace(/\r/g, '');
+            buf = buf.slice(idx + 1);
+            if (line) handleRxLine(line);
+          }
+        }
+      } catch (e) {
+        if (state.connected) log(`! Lectura interrumpida: ${e.message}`, 'log-err', 'err');
+      }
+    }
+
+    if ('serial' in navigator) {
+      navigator.serial.addEventListener('disconnect', (e) => {
+        if (state.connected && (!e.target || e.target === port)) disconnectSerial({ sendStop: false });
+      });
+    } else {
+      $('compatBanner').hidden = false;
+    }
+    // Cerrar o recargar la pestaña: parar la emisión (best effort, sin esperar respuesta).
+    window.addEventListener('pagehide', () => {
+      if (state.connected && writer) { try { writer.write(new TextEncoder().encode('stop\nbz off\n')); } catch {} }
+    });
+
+    let resyncTimer = null;
+    function handleRxLine(line, quiet = false) {
+      const isErr = line.startsWith('!') || line.startsWith('WARN');
+      const cls = isErr ? 'log-err' : line === 'ok' ? 'log-ok' : 'log-info';
+      if (line === 'ok' && state.quietOk > 0) { state.quietOk--; quiet = true; }
+      else if (isErr && state.quietOk > 0) state.quietOk--;
+      if (!quiet || isErr) log(line, cls, isErr ? 'err' : 'rx');
+      if (line.startsWith('# id=')) {
+        state.boardSeen = true;
+        const mId = line.match(/id=([AB])/);
+        if (mId) { state.nodeId = mId[1]; $('idSel').value = mId[1]; }
+        if (/radio=NOT_DETECTED/.test(line)) log('! RFM69HW no detectado: revisa 3V3, NSS=D10, RST=D3 y SPI', 'log-err', 'err');
+      }
+
+      if (state.connected && line.startsWith('!')) {
+        clearTimeout(resyncTimer);
+        resyncTimer = setTimeout(() => sendCmd('?', { quiet: true }), 120);
+      }
+
+      const mVcc = line.match(/vcc_mV=(\d+)/);
+      if (mVcc) $('mVcc').textContent = (Number(mVcc[1]) / 1000).toFixed(2) + ' V';
+      const mVer = line.match(/ver=(0x[0-9a-fA-F]+)/);
+      if (mVer) $('mVer').textContent = mVer[1];
+      const mUnl = line.match(/unlocked=(\d)/);
+      if (mUnl) setUnlocked(mUnl[1] === '1', false);
+
+      if (line.startsWith('EVT,')) {
+        // EVT,<ms>,<id>,<test>,<step>,<desc>  (desc: off | cw f_khz=.. | pkt f_khz=.. br=..)  ·  step END al acabar
+        const parts = line.split(',');
+        const desc = parts.slice(5).join(',');
+        if (parts[4] === 'END') { setModeUI('off'); setTimeout(() => sendCmd('?', { quiet: true }), 150); }
+        else setModeUI(desc.startsWith('cw') ? 'cw' : desc.startsWith('pkt') ? 'pkt' : 'off');
+        const mF = desc.match(/f_khz=(\d+)/);
+        if (mF) setFreqUI(Number(mF[1]) * 1000);
+      }
+      if (line.startsWith('HOP,')) {
+        const fk = Number(line.split(',')[3]);
+        if (fk) setFreqUI(fk * 1000);
+      }
+      if (line.includes(' br=')) {
+        const kv = Object.fromEntries([...line.matchAll(/(\w+)=([^\s,]+)/g)].map(m => [m[1], m[2]]));
+        if (kv.f_khz) setFreqUI(Number(kv.f_khz) * 1000);
+        if (kv.p !== undefined) setPowerUI(Number(kv.p));
+        if (kv.mod) setModUI(kv.mod);
+        if (kv.br) setBitrateUI(Number(kv.br));
+        if (kv.fd) setFdevUI(Number(kv.fd));
+        if (kv.sh !== undefined) setShapingUI(Number(kv.sh));
+        if (kv.dc !== undefined) setDcUI(Number(kv.dc));
+        if (kv.ramp !== undefined) { state.ramp = Number(kv.ramp); $('rampSel').value = kv.ramp; }
+        if (kv.per) { state.per = Number(kv.per); $('perNum').value = kv.per; }
+        if (kv.len !== undefined) { state.len = Number(kv.len); $('lenNum').value = kv.len; }
+        if (kv.pat !== undefined) { state.pat = Number(kv.pat); $('patSel').value = kv.pat; }
+      }
+      if (line.startsWith('# tx=')) {
+        const txOn = /tx=on/.test(line);
+        const cwOn = /cw=on/.test(line);
+        setModeUI(cwOn ? 'cw' : txOn ? 'pkt' : 'off');
+        const mSeq = line.match(/seq=(\d+)/);
+        if (mSeq) { state.seq = Number(mSeq[1]); $('mSeq').textContent = state.seq; }
+      }
+      if (line.startsWith('# io ')) {
+        const mRgb = line.match(/rgb=([01])([01])([01])/);
+        if (mRgb) syncRgbUI(Number(mRgb[1]), Number(mRgb[2]), Number(mRgb[3]));
+        const mLed = line.match(/led=([01])/);
+        if (mLed) syncLedD9UI(mLed[1] === '1');
+        const mTxLed = line.match(/txled=([01])/);
+        if (mTxLed) { state.txLed = mTxLed[1] === '1'; $('chkTxLed').checked = state.txLed; }
+        const mTxBip = line.match(/txbip=([01])/);
+        if (mTxBip) { state.txBip = mTxBip[1] === '1'; $('chkTxBip').checked = state.txBip; }
+      }
+      if (line.startsWith('TX,') || line.startsWith('CS,S,')) {
+        if (line.startsWith('CS,S,')) state.boardSeen = true;
+        const parts = line.split(',');
+        const seqPart = line.startsWith('TX,') ? parts[3] : parts[2];
+        if (seqPart) { state.seq = Number(seqPart); $('mSeq').textContent = state.seq; }
+        const tNow = performance.now();
+        state.spiFlashUntil = tNow + 90;
+        if (state.txLed) state.txRgbFlashUntil = tNow + 80;
+        if (state.txBip && state.per >= 100 && !state.bzContinuous) {
+          state.bzActiveHz = 2500;
+          state.bzUntil = tNow + 90;
+          if (state.demo) playDemoTone(2500, 18);
+        }
+      }
+    }
+
+    // ==================== MODO DEMO + AUDIO ====================
+    function enableDemo() {
+      if (state.connected) disconnectSerial();
+      state.demo = true;
+      $('compatBanner').hidden = true;
+      updateConnectionUI();
+      syncRgbUI(0, 1, 0);
+      syncLedD9UI(false);
+      $('mVcc').textContent = '3.24 V';
+      $('mVer').textContent = '0x24';
+      log('# Modo Demo activo (simula placa TX, LED RGB S12 y audio BZ1)', 'log-ok', 'sys');
+    }
+
+    function disableDemo() {
+      state.demo = false;
+      resetSession();
+      updateConnectionUI();
+      log('# Modo Demo detenido', 'log-info', 'sys');
+    }
+
+    function stopDemoAudio() {
+      if (activeOsc) { try { activeOsc.stop(); } catch {} activeOsc = null; }
+      state.bzActiveHz = 0; state.bzUntil = 0; state.bzContinuous = false;
+      update3dKpis();
+    }
+
+    function playDemoTone(hz, ms) {
+      stopDemoAudio();
+      state.bzActiveHz = hz;
+      state.bzContinuous = ms <= 0;
+      state.bzUntil = ms > 0 ? performance.now() + ms : Infinity;
+      update3dKpis();
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = hz;
+        gain.gain.value = 0.032;
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start();
+        activeOsc = osc;
+        if (ms > 0) setTimeout(() => { if (activeOsc === osc) stopDemoAudio(); }, Math.min(ms, 5000));
+      } catch {}
+    }
+
+    function simulateBoard(cmd, quiet = false) {
+      const [c, a1, a2, a3] = cmd.split(/\s+/);
+      if (c === 'stop' || (c === 'tx' && a1 === 'off') || (c === 'cw' && a1 === 'off')) {
+        clearInterval(demoTimer); demoTimer = null; stopDemoAudio();
+        handleRxLine('ok', quiet);
+      } else if (c === 'cw' && a1 === 'on') {
+        clearInterval(demoTimer); demoTimer = null;
+        handleRxLine('ok', quiet);
+      } else if (c === 'tx' && a1 === 'on') {
+        clearInterval(demoTimer);
+        handleRxLine('ok', quiet);
+        demoTimer = setInterval(() => {
+          state.seq++;
+          handleRxLine(`TX,${Math.round(performance.now())},${state.nodeId},${state.seq},${state.len || 36}`);
+        }, Math.max(120, state.per));
+      } else if (c === 'bz') {
+        if (!a1 || a1 === 'off') stopDemoAudio();
+        else playDemoTone(Number(a1), Number(a2 || 0));
+        handleRxLine('ok', quiet);
+      } else if (c === 'rgb') {
+        syncRgbUI(Number(a1) ? 1 : 0, Number(a2) ? 1 : 0, Number(a3) ? 1 : 0);
+        handleRxLine('ok', quiet);
+      } else if (c === 'led') {
+        syncLedD9UI(a1 === 'on');
+        handleRxLine('ok', quiet);
+      } else if (c === 'txled') {
+        state.txLed = a1 === 'on'; $('chkTxLed').checked = state.txLed;
+        handleRxLine('ok', quiet);
+      } else if (c === 'txbip') {
+        state.txBip = a1 === 'on'; $('chkTxBip').checked = state.txBip;
+        handleRxLine('ok', quiet);
+      } else if (c === '?') {
+        handleRxLine(`# id=${state.nodeId} radio=ok ver=0x24 unlocked=${state.unlocked ? 1 : 0} vcc_mV=3240`, quiet);
+        handleRxLine(`# pkt f_khz=${Math.round(state.freqHz / 1000)} p=${state.pwr} br=${state.br} fd=${state.fd} sh=${state.sh} mod=${state.mod} dc=${state.dc} ramp=${state.ramp} per=${state.per} off=0 len=${state.len} pat=${state.pat} hop=0`, quiet);
+        handleRxLine(`# tx=${state.mode === 'pkt' ? 'on' : 'off'} cw=${state.mode === 'cw' ? 'on' : 'off'} seq=${state.seq} run=none`, quiet);
+        handleRxLine(`# io rgb=${state.rgb.join('')} led=${state.led ? 1 : 0} txled=${state.txLed ? 1 : 0} txbip=${state.txBip ? 1 : 0}`, quiet);
+      } else if (c === 'temp') {
+        handleRxLine('# chip temp (coarse, uncalibrated) C=26', quiet);
+      } else if (c === 'dump') {
+        handleRxLine('# 0x01=0x04 0x02=0x00 0x07=0x6C 0x08=0x7A 0x09=0xE1 0x11=0x90 (sim)', quiet);
+      } else if (c === 'help') {
+        handleRxLine('# cmds: ? | f <Hz> | p <dBm> | m <preset> | br/fd/sh/mod/dc/ramp | tx/cw on|off | bz <Hz> [ms]|off | rgb r g b | led on|off | txled/txbip on|off | run R00..R09C | stop', quiet);
+      } else {
+        handleRxLine('ok', quiet);
+      }
+    }
+
+    // ==================== MELODIAS & EFECTOS LED ====================
+    function stopSong(sendOff = true) {
+      songStopped = true;
+      clearTimeout(songTimer); songTimer = null;
+      stopDemoAudio();
+      if (sendOff && (state.connected || state.demo)) sendCmd('bz off');
+    }
+
+    function playMelodyString(str) {
+      if (!state.connected && !state.demo) {
+        log('! Conecta la placa o activa "Modo Demo" para reproducir melodías', 'log-err', 'err');
+        return;
+      }
+      stopSong(false);
+      songStopped = false;
+      const steps = str.trim().split(/\s+/).filter(Boolean).map(tok => {
+        const [hz, ms] = tok.split(':').map(Number);
+        return { hz: hz || 0, ms: Math.max(20, ms || 160) };
+      });
+      let i = 0;
+      const next = () => {
+        if (songStopped || i >= steps.length) {
+          state.bzActiveHz = 0; state.bzContinuous = false; update3dKpis();
+          return;
+        }
+        const s = steps[i++];
+        if (s.hz >= 100) {
+          state.bzActiveHz = s.hz; state.bzContinuous = false; state.bzUntil = performance.now() + s.ms;
+          update3dKpis();
+          sendCmd(`bz ${s.hz} ${s.ms}`, { quiet: true });
+        } else {
+          state.bzActiveHz = 0; state.bzUntil = 0; update3dKpis();
+        }
+        songTimer = setTimeout(next, s.ms + 30);
+      };
+      next();
+    }
+
+    function stopLedFx() { clearInterval(ledFxTimer); ledFxTimer = null; }
+
+    function startLedFx(mode) {
+      stopLedFx(); ledFxStep = 0;
+      if (mode === 'static') return;
+      if (!state.connected && !state.demo) {
+        $('ledFxSel').value = 'static';
+        log('! Conecta la placa o activa "Modo Demo" para efectos automáticos', 'log-err', 'err');
+        return;
+      }
+      const ms = Number($('ledFxSpeed').value);
+      const rainbow = [[1,0,0],[1,1,0],[0,1,0],[0,1,1],[0,0,1],[1,0,1],[1,1,1]];
+      const tick = () => {
+        if (!state.connected && !state.demo) { stopLedFx(); return; }
+        ledFxStep++;
+        if (mode === 'blink') {
+          const on = ledFxStep % 2 === 1;
+          setLedD9(on, true, true);
+          applyRgb(0, on ? 1 : 0, on ? 1 : 0, true, true);
+        } else if (mode === 'rainbow') {
+          const [r, g, b] = rainbow[ledFxStep % rainbow.length];
+          applyRgb(r, g, b, true, true);
+        } else if (mode === 'police') {
+          const a = ledFxStep % 2 === 0;
+          applyRgb(a ? 1 : 0, 0, a ? 0 : 1, true, true);
+          setLedD9(a, true, true);
+        } else if (mode === 'beacon') {
+          const a = ledFxStep % 2 === 0;
+          applyRgb(a ? 1 : 0, a ? 1 : 0, 0, true, true);
+          setLedD9(a, true, true);
+          if (a) {
+            state.bzActiveHz = 3200; state.bzContinuous = false; state.bzUntil = performance.now() + 130;
+            update3dKpis();
+            sendCmd('bz 3200 110', { quiet: true });
+          }
+        }
+      };
+      tick();
+      ledFxTimer = setInterval(tick, ms);
+    }
+
+    // ==================== SINCRONIZACION UI ====================
+    function updateConnectionUI() {
+      const dot = $('statusDot');
+      dot.className = 'status-dot';
+      if (state.mode !== 'off' && (state.connected || state.demo)) dot.classList.add('tx');
+      else if (state.connected) dot.classList.add('connected');
+      else if (state.demo) dot.classList.add('demo');
+      $('statusLabel').textContent = state.connected ? 'Conectado · 38400' : state.demo ? 'Modo Demo' : 'Desconectado';
+      $('btnConnect').textContent = state.connected ? 'Desconectar' : 'Conectar FT232RL';
+      $('btnDemo').textContent = state.demo ? 'Salir Demo' : 'Modo Demo';
+    }
+
+    function syncActivePresetBadges() {
+      let matched = null;
+      if (state.mod === 'fsk') {
+        for (const [name, p] of Object.entries(PRESETS)) {
+          if (p.br === state.br && p.fd === state.fd && p.sh === state.sh) { matched = name; break; }
+        }
+      }
+      document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === matched));
+    }
+
+    function updateMetricsRF() {
+      const bwHz = state.mode === 'cw' ? 1000 : (state.mod === 'ook' ? 2 * state.br : 2 * (state.fd + state.br / 2));
+      const bwStr = bwHz >= 1e6 ? (bwHz / 1e6).toFixed(2) + ' MHz' : (bwHz / 1e3).toFixed(1) + ' kHz';
+      $('mObw').textContent = bwStr;
+      $('kpiObw').textContent = bwStr;
+      $('kpiFreq').textContent = (state.freqHz / 1e6).toFixed(3) + ' MHz';
+      $('kpiH').textContent = state.mod === 'ook' ? 'OOK' : ((2 * state.fd) / Math.max(1, state.br)).toFixed(2);
+      const bytesAir = 3 + 2 + 1 + 3 + (state.len || 36) + 2;
+      const airMs = (bytesAir * 8 * (state.dc === 1 ? 2 : 1) * 1000) / Math.max(1200, state.br);
+      $('kpiAirtime').textContent = airMs >= 100 ? airMs.toFixed(0) + ' ms' : airMs.toFixed(1) + ' ms';
+
+      const half = (state.mode === 'cw' ? 0 : (state.mod === 'ook' ? state.br : state.fd + state.br / 2)) + 10000;
+      const ok = (state.freqHz - half) >= 433050000 && (state.freqHz + half) <= 434790000;
+      publishTxLink();
+      $('kpiLegal').textContent = ok ? 'OK (en banda)' : 'EXCEDE SRD!';
+      $('kpiLegal').style.color = ok ? 'var(--t-i2c)' : 'var(--t-alim)';
+      syncActivePresetBadges();
+    }
+
+    const txLink = ('BroadcastChannel' in window) ? new BroadcastChannel('cansat-link') : null;
+    let txLinkTimer = null;
+    function publishTxLink() {
+      if (!txLink) return;
+      clearTimeout(txLinkTimer);
+      txLinkTimer = setTimeout(() => txLink.postMessage({
+        type: 'tx-config', freqHz: state.freqHz, br: state.br, fd: state.fd, sh: state.sh,
+        mod: state.mod, dc: state.dc, mode: state.mode, live: state.connected || state.demo,
+      }), 150);
+    }
+    if (txLink) txLink.onmessage = (e) => { if (e.data && e.data.type === 'tx-hello') publishTxLink(); };
+
+    function setModeUI(mode) {
+      state.mode = mode;
+      document.querySelectorAll('.mode-btn').forEach(b => {
+        const m = b.dataset.mode;
+        b.className = 'mode-btn' + (m === mode ? (m === 'pkt' ? ' active tx-live' : m === 'cw' ? ' active cw-live' : ' active') : '');
+      });
+      updateConnectionUI();
+      updateMetricsRF();
+    }
+
+    function setFreqUI(hz) {
+      state.freqHz = hz;
+      $('fRange').value = hz;
+      $('fNum').value = (hz / 1e6).toFixed(2);
+      document.querySelectorAll('[data-freq]').forEach(b => b.classList.toggle('active', Number(b.dataset.freq) === hz));
+      updateMetricsRF();
+    }
+
+    function setPowerUI(dbm) {
+      state.pwr = dbm;
+      $('pRange').value = dbm;
+      $('pVal').textContent = `${dbm >= 0 ? '+' : ''}${dbm} dBm`;
+      updateMetricsRF();
+    }
+
+    function setUnlocked(on, notify = true) {
+      if (on && notify && !confirm('Desbloquear > +13 dBm activa PA_BOOST (hasta 130 mA).\nUsa únicamente fuente externa de 3.3 V y antena conectada.\n¿Continuar?')) {
+        $('chkUnlock').checked = false;
+        return;
+      }
+      state.unlocked = on;
+      $('chkUnlock').checked = on;
+      $('pRange').max = on ? 20 : 13;
+      if (!on && state.pwr > 13) { setPowerUI(13); if (notify) sendCmd('p 13'); }
+      if (notify) sendCmd(on ? 'unlock' : 'lock');
+    }
+
+    function setModUI(mod, sendSync = false) {
+      state.mod = mod;
+      $('modSeg').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.mod === mod));
+      const isOok = mod === 'ook';
+      $('brRange').max = isOok ? 32768 : 300000;
+      $('brNum').max = isOok ? 32768 : 300000;
+      if (isOok && state.br > 32768) { setBitrateUI(19200); if (sendSync) sendCmd('br 19200'); }
+      if (isOok && state.sh === 3) { setShapingUI(0); if (sendSync) sendCmd('sh 0'); }
+      $('fdRange').disabled = isOok;
+      $('fdNum').disabled = isOok;
+      const shLabels = isOok ? ['Rect', 'fc=BR', 'fc=2BR', '—'] : ['Rect', '1.0', '0.5', '0.3'];
+      $('shSeg').querySelectorAll('button').forEach((b, i) => { b.textContent = shLabels[i]; b.disabled = isOok && i === 3; });
+      updateMetricsRF();
+    }
+
+    function setBitrateUI(br) { state.br = br; $('brRange').value = br; $('brNum').value = br; updateMetricsRF(); }
+    function setFdevUI(fd) { state.fd = fd; $('fdRange').value = fd; $('fdNum').value = fd; updateMetricsRF(); }
+    function setShapingUI(sh) {
+      state.sh = sh;
+      $('shSeg').querySelectorAll('button').forEach(b => b.classList.toggle('active', Number(b.dataset.sh) === sh));
+      syncActivePresetBadges();
+    }
+    function setDcUI(dc) {
+      state.dc = dc;
+      $('dcSeg').querySelectorAll('button').forEach(b => b.classList.toggle('active', Number(b.dataset.dc) === dc));
+      updateMetricsRF();
+    }
+
+    function effectiveRgb() {
+      const now = performance.now();
+      if (state.txLed && (now < state.txRgbFlashUntil || (state.mode === 'cw' && (state.connected || state.demo)))) {
+        return [0, 0, 1];
+      }
+      return state.rgb;
+    }
+
+    function update3dKpis() {
+      const [r, g, b] = effectiveRgb();
+      const names = { '0,0,0':'OFF','1,0,0':'Rojo','0,1,0':'Verde','0,0,1':'Azul','1,1,0':'Amarillo','0,1,1':'Cian','1,0,1':'Magenta','1,1,1':'Blanco' };
+      const txFlash = state.txLed && performance.now() < state.txRgbFlashUntil;
+      $('led3dRgb').textContent = txFlash ? 'Azul (TX)' : (names[`${r},${g},${b}`] || 'RGB');
+      $('led3dD9').textContent = state.led ? 'ON' : 'OFF';
+      $('led3dSpi').textContent = performance.now() < state.spiFlashUntil ? 'TX SPI' : (state.mode === 'pkt' ? 'Activo' : 'Idle');
+      $('led3dBz').textContent = state.bzActiveHz > 0 ? `${state.bzActiveHz} Hz` : 'Silencio';
+    }
+
+    function syncRgbUI(r, g, b) {
+      state.rgb = [r, g, b];
+      $('btnR').className = 'rgb-btn' + (r ? ' on-r' : '');
+      $('btnG').className = 'rgb-btn' + (g ? ' on-g' : '');
+      $('btnB').className = 'rgb-btn' + (b ? ' on-b' : '');
+      const key = `${r} ${g} ${b}`;
+      document.querySelectorAll('.swatch[data-rgb]').forEach(s => s.classList.toggle('active', s.dataset.rgb === key));
+      update3dKpis();
+    }
+
+    function syncLedD9UI(on) {
+      state.led = on;
+      $('btnLed').className = 'rgb-btn' + (on ? ' on-d9' : '');
+      update3dKpis();
+    }
+
+    function applyRgb(r, g, b, silentFx = false, quietLog = false) {
+      if (!silentFx) { $('ledFxSel').value = 'static'; stopLedFx(); }
+      syncRgbUI(r, g, b);
+      sendCmd(`rgb ${r} ${g} ${b}`, { quiet: quietLog });
+    }
+
+    function setLedD9(on, silentFx = false, quietLog = false) {
+      if (!silentFx) { $('ledFxSel').value = 'static'; stopLedFx(); }
+      syncLedD9UI(on);
+      sendCmd(`led ${on ? 'on' : 'off'}`, { quiet: quietLog });
+    }
+
+    function stopAllNow() {
+      stopSong(false);
+      stopLedFx();
+      $('ledFxSel').value = 'static';
+      setModeUI('off');
+      if (state.connected || state.demo) sendCmd('stop');
+    }
+
+    function applyPreset(name) {
+      const p = PRESETS[name];
+      if (!p) return;
+      setModUI('fsk');
+      setBitrateUI(p.br);
+      setFdevUI(p.fd);
+      setShapingUI(p.sh);
+      sendCmd(`m ${name}`);
+    }
+
+    // ==================== EVENTOS ====================
+    $('btnConnect').onclick = connectSerial;
+    $('btnDemo').onclick = () => (state.demo ? disableDemo() : enableDemo());
+    $('btnStopGlobal').onclick = stopAllNow;
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.onclick = () => {
+        const m = btn.dataset.mode;
+        if (m !== 'off' && !state.connected && !state.demo) {
+          log('! No conectado (pulsa "Conectar FT232RL" o "Modo Demo")', 'log-err', 'err');
+          return;
+        }
+        setModeUI(m);
+        sendCmd(m === 'off' ? 'stop' : m === 'pkt' ? 'tx on' : 'cw on');
+      };
+    });
+
+    $('fRange').oninput = (e) => { const hz = Number(e.target.value); setFreqUI(hz); sendDebounced('f', `f ${hz}`); };
+    $('fNum').onchange = (e) => {
+      const hz = Math.round(Math.min(434.79, Math.max(433.05, Number(e.target.value))) * 1e6);
+      setFreqUI(hz); sendCmd(`f ${hz}`);
+    };
+    document.querySelectorAll('[data-freq]').forEach(btn => {
+      btn.onclick = () => { const hz = Number(btn.dataset.freq); setFreqUI(hz); sendCmd(`f ${hz}`); };
+    });
+
+    $('pRange').oninput = (e) => { const v = Number(e.target.value); setPowerUI(v); sendDebounced('p', `p ${v}`); };
+    $('chkUnlock').onchange = (e) => setUnlocked(e.target.checked, true);
+
+    $('perNum').onchange = (e) => { state.per = Number(e.target.value); sendCmd(`per ${state.per}`); };
+    $('lenNum').onchange = (e) => { state.len = Number(e.target.value); updateMetricsRF(); sendCmd(`len ${state.len}`); };
+    $('patSel').onchange = (e) => { state.pat = Number(e.target.value); sendCmd(`pat ${state.pat}`); };
+    $('idSel').onchange  = (e) => { state.nodeId = e.target.value; sendCmd(`id ${state.nodeId}`); };
+
+    document.querySelectorAll('[data-preset]').forEach(btn => { btn.onclick = () => applyPreset(btn.dataset.preset); });
+    $('modSeg').querySelectorAll('button').forEach(b => { b.onclick = () => { setModUI(b.dataset.mod, true); sendCmd(`mod ${b.dataset.mod}`); }; });
+    $('shSeg').querySelectorAll('button').forEach(b => { b.onclick = () => { const sh = Number(b.dataset.sh); setShapingUI(sh); sendCmd(`sh ${sh}`); }; });
+    $('dcSeg').querySelectorAll('button').forEach(b => { b.onclick = () => { const dc = Number(b.dataset.dc); setDcUI(dc); sendCmd(`dc ${dc}`); }; });
+    $('brRange').oninput = (e) => { const v = Number(e.target.value); setBitrateUI(v); sendDebounced('br', `br ${v}`); };
+    $('brNum').onchange  = (e) => { const v = Number(e.target.value); setBitrateUI(v); sendCmd(`br ${v}`); };
+    $('fdRange').oninput = (e) => { const v = Number(e.target.value); setFdevUI(v); sendDebounced('fd', `fd ${v}`); };
+    $('fdNum').onchange  = (e) => { const v = Number(e.target.value); setFdevUI(v); sendCmd(`fd ${v}`); };
+    $('rampSel').onchange = (e) => { state.ramp = Number(e.target.value); sendCmd(`ramp ${state.ramp}`); };
+
+    $('spanSeg').querySelectorAll('button').forEach(b => {
+      b.onclick = () => {
+        state.specSpanHz = Number(b.dataset.span);
+        $('spanSeg').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+      };
+    });
+
+    // Sonido y LEDs
+    $('chkTxLed').onchange = (e) => { state.txLed = e.target.checked; sendCmd(`txled ${state.txLed ? 'on' : 'off'}`); update3dKpis(); };
+    $('chkTxBip').onchange = (e) => { state.txBip = e.target.checked; sendCmd(`txbip ${state.txBip ? 'on' : 'off'}`); };
+
+    $('bzRange').oninput = (e) => {
+      const hz = Number(e.target.value);
+      $('bzVal').textContent = `${hz} Hz`;
+      if (state.bzContinuous && (state.connected || state.demo)) {
+        state.bzActiveHz = hz;
+        update3dKpis();
+        sendDebounced('bz', `bz ${hz}`, 80);
+      }
+    };
+    $('btnBeep').onclick = () => {
+      stopSong(false);
+      const hz = Number($('bzRange').value);
+      const dur = Number($('bzDur').value);
+      if (sendCmd(dur > 0 ? `bz ${hz} ${dur}` : `bz ${hz}`)) {
+        state.bzActiveHz = hz; state.bzContinuous = dur <= 0;
+        state.bzUntil = dur > 0 ? performance.now() + dur : Infinity;
+        update3dKpis();
+      }
+    };
+    $('btnMute').onclick = () => {
+      stopSong(true);
+      if (!state.connected && !state.demo) log('! No conectado (pulsa "Conectar FT232RL" o "Modo Demo")', 'log-err', 'err');
+    };
+    $('btnAllLedsOff').onclick = () => { applyRgb(0, 0, 0); setLedD9(false); };
+
+    $('pianoBar').querySelectorAll('button').forEach(b => {
+      b.onclick = () => {
+        stopSong(false);
+        const hz = Number(b.dataset.hz);
+        $('bzRange').value = hz; $('bzVal').textContent = `${hz} Hz`;
+        if (sendCmd(`bz ${hz} 220`)) {
+          state.bzActiveHz = hz; state.bzContinuous = false; state.bzUntil = performance.now() + 240;
+          update3dKpis();
+        }
+      };
+    });
+
+    $('btnPlayMelody').onclick = () => playMelodyString($('melodyInput').value);
+    $('songChips').querySelectorAll('[data-song]').forEach(b => {
+      b.onclick = () => {
+        const seq = SONGS[b.dataset.song];
+        if (!seq) return;
+        $('melodyInput').value = seq;
+        playMelodyString(seq);
+      };
+    });
+
+    $('btnR').onclick = () => applyRgb(state.rgb[0] ? 0 : 1, state.rgb[1], state.rgb[2]);
+    $('btnG').onclick = () => applyRgb(state.rgb[0], state.rgb[1] ? 0 : 1, state.rgb[2]);
+    $('btnB').onclick = () => applyRgb(state.rgb[0], state.rgb[1], state.rgb[2] ? 0 : 1);
+    document.querySelectorAll('.swatch[data-rgb]').forEach(s => {
+      s.onclick = () => {
+        const [r, g, b] = s.dataset.rgb.split(' ').map(Number);
+        applyRgb(r, g, b);
+      };
+    });
+    $('btnLed').onclick = () => setLedD9(!state.led);
+    $('ledFxSel').onchange = (e) => startLedFx(e.target.value);
+    $('ledFxSpeed').oninput = (e) => {
+      $('ledFxSpeedVal').textContent = `${e.target.value} ms`;
+      if ($('ledFxSel').value !== 'static') startLedFx($('ledFxSel').value);
+    };
+
+    // Secuencias y Consola
+    document.querySelectorAll('[data-run]').forEach(btn => {
+      btn.onclick = () => {
+        if (!state.connected && !state.demo) {
+          log('! No conectado (pulsa "Conectar FT232RL" o "Modo Demo")', 'log-err', 'err');
+          return;
+        }
+        setModeUI('pkt');
+        sendCmd(`run ${btn.dataset.run}`);
+      };
+    });
+    $('btnStatus').onclick = () => sendCmd('?');
+    $('btnTemp').onclick = () => sendCmd('temp');
+    $('btnDump').onclick = () => sendCmd('dump');
+    $('btnHelp').onclick = () => sendCmd('help');
+    $('btnClear').onclick = () => { logHistory.length = 0; $('console').innerHTML = ''; $('miniFeed').innerHTML = ''; };
+    $('btnExportLog').onclick = () => {
+      const txt = logHistory.map(e => `[${e.t}] ${e.text}`).join('\n');
+      CanSatUI.downloadBlob(new Blob([txt], { type: 'text/plain' }), `cansat_tx_log_${Date.now()}.txt`);
+    };
+
+    function bindCmdForm(formId, inputId) {
+      $(formId).onsubmit = (e) => {
+        e.preventDefault();
+        const val = $(inputId).value.trim();
+        if (!val) return;
+        cmdHistory.unshift(val);
+        if (cmdHistory.length > 50) cmdHistory.pop();
+        cmdHistIdx = -1;
+        sendCmd(val);
+        $(inputId).value = '';
+      };
+      $(inputId).onkeydown = (e) => {
+        if (e.key === 'ArrowUp' && cmdHistory.length) {
+          e.preventDefault();
+          cmdHistIdx = Math.min(cmdHistory.length - 1, cmdHistIdx + 1);
+          $(inputId).value = cmdHistory[cmdHistIdx];
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          cmdHistIdx = Math.max(-1, cmdHistIdx - 1);
+          $(inputId).value = cmdHistIdx >= 0 ? cmdHistory[cmdHistIdx] : '';
+        }
+      };
+    }
+    bindCmdForm('cmdForm', 'cmdInput');
+    bindCmdForm('miniCmdForm', 'miniCmdInput');
+
+    // ==================== ESPECTRO SIMULADO ====================
+    const specCanvas = $('simSpecCanvas');
+    const specCtx = specCanvas.getContext('2d');
+    let specMouseX = -1;
+    const IDLE_CURSOR = '---.---- MHz · ----- dB';
+
+    function resizeSpecCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = specCanvas.parentElement.clientWidth || 720;
+      const h = 225;
+      specCanvas.width = Math.round(w * dpr);
+      specCanvas.height = Math.round(h * dpr);
+      specCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    specCanvas.addEventListener('mousemove', (e) => {
+      specMouseX = e.clientX - specCanvas.getBoundingClientRect().left;
+    });
+    specCanvas.addEventListener('mouseleave', () => {
+      specMouseX = -1;
+      $('specCursorTag').textContent = IDLE_CURSOR;
+    });
+
+    function evalSimulatedPsd(dfHz, tSec) {
+      const floor = -108.0 + (Math.sin(dfHz * 0.00017 + tSec * 11) + Math.cos(dfHz * 0.00043 - tSec * 7)) * 1.1;
+      if (state.mode === 'off') return floor;
+
+      const pwrPeak = -38.0 + state.pwr;
+      const br = Math.max(1200, state.br);
+      const fd = Math.max(600, state.fd);
+      const dutyFlicker = state.mode === 'pkt'
+        ? (0.85 + 0.15 * Math.sin(tSec * Math.min(25, 1000 / Math.max(30, state.per)) * 6.28))
+        : 1.0;
+
+      if (state.mode === 'cw') return Math.max(floor, pwrPeak - 10 * Math.log10(1 + Math.pow(dfHz / 1400, 4)));
+
+      const rollPow = state.sh === 0 ? 4.2 : state.sh === 1 ? 6.0 : state.sh === 2 ? 7.8 : 9.2;
+      const rampPenalty = state.ramp >= 12 ? 4.0 : state.ramp >= 9 ? 1.2 : 0.0;
+      let sigDb = -130;
+
+      if (state.mod === 'ook') {
+        const x = Math.PI * dfHz / br;
+        const sinc = Math.abs(x) < 1e-4 ? 1 : Math.abs(Math.sin(x) / x);
+        const carrier = Math.exp(-Math.pow(dfHz / (br * 0.14), 2));
+        const filt = 1 / (1 + Math.pow(Math.abs(dfHz) / (state.sh === 1 ? br : state.sh === 2 ? 2 * br : 4 * br), 6));
+        sigDb = pwrPeak + 10 * Math.log10((0.55 * carrier + 0.45 * sinc * sinc * filt) * dutyFlicker + 1e-12);
+      } else {
+        const h = (2 * fd) / br;
+        const lobeW = br * (state.sh === 0 ? 0.42 : state.sh === 1 ? 0.36 : state.sh === 2 ? 0.32 : 0.28);
+        const normF = Math.abs(dfHz);
+        if (h >= 0.85) {
+          const s1 = 1 / (1 + Math.pow(Math.abs(dfHz - fd) / lobeW, rollPow));
+          const s2 = 1 / (1 + Math.pow(Math.abs(dfHz + fd) / lobeW, rollPow));
+          const bridge = normF < fd ? 0.16 * Math.exp(-Math.pow(normF / (fd * 0.75), 2)) : 0;
+          let side = 0;
+          if (state.sh === 0 && normF > fd) {
+            const u = Math.PI * (normF - fd) / br;
+            const sc = Math.abs(u) < 1e-3 ? 1 : Math.sin(u) / u;
+            side = 0.045 * sc * sc / (1 + Math.pow((normF - fd) / (1.8 * br), 3.2));
+          }
+          let lineComb = 1.0;
+          if (state.dc === 0 && (state.pat === 1 || state.pat === 2)) {
+            lineComb = 0.45 + 0.95 * Math.pow(Math.abs(Math.cos(Math.PI * dfHz / Math.max(2000, br / 2))), 6);
+          }
+          const pLin = (0.52 * (s1 + s2) + bridge + side) * lineComb * dutyFlicker;
+          sigDb = pwrPeak - 2 + 10 * Math.log10(pLin + 1e-12) + rampPenalty * Math.min(1, normF / (fd + br)) * 0.35;
+        } else {
+          const bw = fd + br * 0.45;
+          sigDb = pwrPeak + 10 * Math.log10((1 / (1 + Math.pow(normF / bw, rollPow))) * dutyFlicker + 1e-12);
+        }
+      }
+      return 10 * Math.log10(Math.pow(10, floor / 10) + Math.pow(10, sigDb / 10));
+    }
+
+    function drawSimSpectrum(ts) {
+      if (state.inConsole) return;
+      const w = specCanvas.clientWidth;
+      const h = 225;
+      if (!w) return;
+      const tk = CanSatUI.tokens();
+
+      const padL = 48, padR = 26, padT = 14, padB = 25;
+      const pw = w - padL - padR;
+      const ph = h - padT - padB;
+      const minDb = -120, maxDb = -10;
+      const fc = state.specSpanHz >= 2000000 ? 433920000 : state.freqHz;
+      const span = state.specSpanHz;
+      const fStart = fc - span / 2;
+      const fEnd = fc + span / 2;
+      const xOfF = (f) => padL + ((f - fStart) / span) * pw;
+      const yOfDb = (db) => padT + ((maxDb - Math.max(minDb, Math.min(maxDb, db))) / (maxDb - minDb)) * ph;
+
+      specCtx.fillStyle = tk.scopeBg;
+      specCtx.fillRect(0, 0, w, h);
+
+      specCtx.strokeStyle = tk.scopeGrid;
+      specCtx.lineWidth = 1;
+      specCtx.font = '10.5px ui-monospace, monospace';
+      specCtx.fillStyle = tk.scopeText;
+      for (let db = -110; db <= -20; db += 15) {
+        const y = Math.round(yOfDb(db)) + 0.5;
+        specCtx.beginPath(); specCtx.moveTo(padL, y); specCtx.lineTo(w - padR, y); specCtx.stroke();
+        specCtx.textAlign = 'right';
+        specCtx.fillText(db + ' dB', padL - 6, y + 3.5);
+      }
+      for (let i = 0; i <= 8; i++) {
+        const f = fStart + (span * i) / 8;
+        const x = Math.round(xOfF(f)) + 0.5;
+        specCtx.beginPath(); specCtx.moveTo(x, padT); specCtx.lineTo(x, padT + ph); specCtx.stroke();
+        specCtx.textAlign = 'center';
+        specCtx.fillText((f / 1e6).toFixed(span >= 1e6 ? 2 : 3), x, h - 7);
+      }
+
+      for (const edge of [433050000, 434790000]) {
+        if (edge >= fStart && edge <= fEnd) {
+          const ex = xOfF(edge);
+          specCtx.save();
+          specCtx.strokeStyle = '#f472b6';
+          specCtx.setLineDash([4, 4]);
+          specCtx.beginPath(); specCtx.moveTo(ex, padT); specCtx.lineTo(ex, padT + ph); specCtx.stroke();
+          specCtx.fillStyle = '#f472b6';
+          specCtx.textAlign = edge < fc ? 'left' : 'right';
+          specCtx.fillText('SRD ' + (edge / 1e6).toFixed(2), edge < fc ? ex + 4 : ex - 4, padT + 12);
+          specCtx.restore();
+        }
+      }
+
+      const obw = state.mode === 'cw' ? 2000 : (state.mod === 'ook' ? 2 * state.br : 2 * (state.fd + state.br / 2));
+      const x1 = Math.max(padL, xOfF(state.freqHz - obw / 2));
+      const x2 = Math.min(w - padR, xOfF(state.freqHz + obw / 2));
+      if (state.mode !== 'off' && x2 > x1) {
+        specCtx.fillStyle = state.mode === 'cw' ? 'rgba(251,146,60,0.16)' : 'rgba(56,189,248,0.13)';
+        specCtx.fillRect(x1, padT, x2 - x1, ph);
+        specCtx.strokeStyle = state.mode === 'cw' ? 'rgba(251,146,60,0.55)' : 'rgba(96,165,250,0.5)';
+        specCtx.setLineDash([3, 3]);
+        specCtx.beginPath();
+        specCtx.moveTo(x1, padT); specCtx.lineTo(x1, padT + ph);
+        specCtx.moveTo(x2, padT); specCtx.lineTo(x2, padT + ph);
+        specCtx.stroke();
+        specCtx.setLineDash([]);
+      }
+
+      const tSec = ts * 0.001;
+      const pts = 260;
+      specCtx.beginPath();
+      for (let i = 0; i <= pts; i++) {
+        const f = fStart + (span * i) / pts;
+        const db = evalSimulatedPsd(f - state.freqHz, tSec);
+        const x = padL + (pw * i) / pts;
+        const y = yOfDb(db);
+        if (i === 0) specCtx.moveTo(x, y); else specCtx.lineTo(x, y);
+      }
+      const lineCol = state.mode === 'off' ? 'rgba(156,163,175,0.65)' : (state.mode === 'cw' ? '#fb923c' : '#38bdf8');
+      const fillCol = state.mode === 'off' ? 'rgba(156,163,175,0.06)' : (state.mode === 'cw' ? 'rgba(251,146,60,0.14)' : 'rgba(56,189,248,0.12)');
+      specCtx.strokeStyle = lineCol;
+      specCtx.lineWidth = 1.9;
+      specCtx.stroke();
+      specCtx.lineTo(padL + pw, padT + ph);
+      specCtx.lineTo(padL, padT + ph);
+      specCtx.closePath();
+      specCtx.fillStyle = fillCol;
+      specCtx.fill();
+
+      if (specMouseX >= padL && specMouseX <= w - padR) {
+        const fCur = fStart + ((specMouseX - padL) / pw) * span;
+        const dbCur = evalSimulatedPsd(fCur - state.freqHz, tSec);
+        const yCur = yOfDb(dbCur);
+        specCtx.strokeStyle = 'rgba(255,255,255,0.42)';
+        specCtx.beginPath(); specCtx.moveTo(specMouseX, padT); specCtx.lineTo(specMouseX, padT + ph); specCtx.stroke();
+        specCtx.fillStyle = '#f87171';
+        specCtx.beginPath(); specCtx.arc(specMouseX, yCur, 3.5, 0, Math.PI * 2); specCtx.fill();
+        $('specCursorTag').textContent = `${(fCur / 1e6).toFixed(4)} MHz · ${dbCur.toFixed(1).padStart(6)} dB`;
+      }
+    }
+
+    // ==================== MOTOR 3D PLACA REDONDA (geometría CAD exacta de montaje_lego/) ====================
+    const bCanvas = $('board3dCanvas');
+    const bCtx = bCanvas.getContext('2d');
+    const cam = { az: -0.68, el: 0.56, zoom: 1.0, autoSpin: false, dragging: false, lx: 0, ly: 0 };
+    let boardDirty = true;
+    let lastBoardKey = '';
+
+    // Preprocesar normales 3D y centroides de mundo de PLACA_3D_DATA una sola vez (culling ultrarrápido)
+    const BOARD_MODEL = (() => {
+      const raw = window.PLACA_3D_DATA;
+      if (!raw) return null;
+      const colors = raw.colors;
+      const strokes = raw.strokes;
+      const parts = raw.parts.map((p) => {
+        const polys = p.polys.map((q) => {
+          const pts = q[0];
+          const nVert = pts.length / 3;
+          let mx = 0, my = 0, mz = 0;
+          for (let i = 0; i < pts.length; i += 3) { mx += pts[i]; my += pts[i + 1]; mz += pts[i + 2]; }
+          mx /= nVert; my /= nVert; mz /= nVert;
+          const ax = pts[3] - pts[0], ay = pts[4] - pts[1], az = pts[5] - pts[2];
+          const bx = pts[6] - pts[0], by = pts[7] - pts[1], bz = pts[8] - pts[2];
+          let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+          const nl = Math.hypot(nx, ny, nz) || 1;
+          nx /= nl; ny /= nl; nz /= nl;
+          return {
+            pts, nVert, mx, my, mz, nx, ny, nz,
+            col: colors[q[1]],
+            stIdx: q[2],
+            st: strokes[q[2]],
+            sw: q[3],
+            flags: q[4],
+            side: q[5],
+            off: q[6],
+            zbias: q[7],
+            op: q[8],
+            zax: q[9], zay: q[10], zaz: q[11],
+          };
+        });
+        const lines = p.lines.map((l) => {
+          const pts = l[0];
+          const nVert = pts.length / 3;
+          let mx = 0, my = 0, mz = 0;
+          for (let i = 0; i < pts.length; i += 3) { mx += pts[i]; my += pts[i + 1]; mz += pts[i + 2]; }
+          return {
+            pts, nVert, mx: mx / nVert, my: my / nVert, mz: mz / nVert,
+            col: strokes[l[1]], w: l[2], mode: l[3],
+            side: l[4], off: l[5], zbias: l[6],
+            zax: l[7], zay: l[8], zaz: l[9],
+          };
+        });
+        const texts = p.texts.map((t) => ({
+          pts: t[0],
+          nx: t[1][0], ny: t[1][1], nz: t[1][2],
+          text: t[2], size: t[3], col: strokes[t[4]],
+          bold: t[5] === 1, anchor: t[6],
+          side: t[7], off: t[8], zbias: t[9],
+          zax: t[10], zay: t[11], zaz: t[12],
+        }));
+        return { name: p.name, face: p.face, ctr: p.ctr, dyn: p.dyn, polys, lines, texts };
+      });
+      return { parts };
+    })();
+
+    function resizeBoardCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = bCanvas.parentElement.clientWidth || 540;
+      const h = 375;
+      bCanvas.width = Math.round(w * dpr);
+      bCanvas.height = Math.round(h * dpr);
+      bCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      boardDirty = true;
+    }
+
+    bCanvas.addEventListener('pointerdown', (e) => {
+      cam.dragging = true; cam.autoSpin = false;
+      $('camSpin').classList.remove('primary');
+      cam.lx = e.clientX; cam.ly = e.clientY;
+      bCanvas.setPointerCapture(e.pointerId);
+    });
+    bCanvas.addEventListener('pointermove', (e) => {
+      if (!cam.dragging) return;
+      cam.az -= (e.clientX - cam.lx) * 0.011;
+      cam.el = Math.max(-1.45, Math.min(1.45, cam.el + (e.clientY - cam.ly) * 0.011));
+      cam.lx = e.clientX; cam.ly = e.clientY;
+      boardDirty = true;
+    });
+    const endDrag = () => { cam.dragging = false; };
+    bCanvas.addEventListener('pointerup', endDrag);
+    bCanvas.addEventListener('pointercancel', endDrag);
+    bCanvas.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      cam.zoom = Math.max(0.65, Math.min(1.9, cam.zoom * (e.deltaY > 0 ? 0.93 : 1.07)));
+      boardDirty = true;
+    }, { passive: false });
+
+    $('camZoomIn').onclick = () => { cam.zoom = Math.min(1.9, cam.zoom * 1.12); boardDirty = true; };
+    $('camZoomOut').onclick = () => { cam.zoom = Math.max(0.65, cam.zoom / 1.12); boardDirty = true; };
+    $('camIso').onclick = () => { cam.autoSpin = false; cam.az = -0.68; cam.el = 0.56; cam.zoom = 1.0; $('camSpin').classList.remove('primary'); boardDirty = true; };
+    $('camTop').onclick = () => { cam.autoSpin = false; cam.az = 0; cam.el = 1.38; cam.zoom = 1.05; $('camSpin').classList.remove('primary'); boardDirty = true; };
+    $('camBot').onclick = () => { cam.autoSpin = false; cam.az = 0.48; cam.el = -1.16; cam.zoom = 1.02; $('camSpin').classList.remove('primary'); boardDirty = true; };
+    $('camSpin').onclick = () => { cam.autoSpin = !cam.autoSpin; $('camSpin').classList.toggle('primary', cam.autoSpin); boardDirty = true; };
+
+    // Luces de estudio CAD idénticas a montaje_lego/piezas_3d/engine.py
+    const L1_LEN = Math.hypot(-0.46, 0.62, 0.64);
+    const L1 = [-0.46 / L1_LEN, 0.62 / L1_LEN, 0.64 / L1_LEN];
+    const L2_LEN = Math.hypot(0.64, 0.24, 0.73);
+    const L2 = [0.64 / L2_LEN, 0.24 / L2_LEN, 0.73 / L2_LEN];
+    const H1_LEN = Math.hypot(L1[0], L1[1], L1[2] + 1.0);
+    const H1 = [L1[0] / H1_LEN, L1[1] / H1_LEN, (L1[2] + 1.0) / H1_LEN];
+
+    function drawBoard3D(ts) {
+      if (state.inConsole || !BOARD_MODEL) return;
+      const w = bCanvas.clientWidth;
+      const h = 375;
+      if (!w) return;
+      if (cam.autoSpin) { cam.az += 0.008; boardDirty = true; }
+
+      const now = performance.now();
+      const [er, eg, eb] = effectiveRgb();
+      const pwrOn = state.connected || state.demo;
+      const spiOn = now < state.spiFlashUntil || state.mode === 'cw';
+      const bzOn = state.bzActiveHz > 0 && (state.bzContinuous || now < state.bzUntil);
+      const tk = CanSatUI.tokens();
+      const bKey = `${er}${eg}${eb}|${state.led ? 1 : 0}|${pwrOn ? 1 : 0}|${spiOn ? 1 : 0}|${bzOn ? 1 : 0}|${tk.stageBg}`;
+      if (!boardDirty && !bzOn && bKey === lastBoardKey) return;
+      boardDirty = false;
+      lastBoardKey = bKey;
+
+      bCtx.fillStyle = tk.stageBg;
+      bCtx.fillRect(0, 0, w, h);
+
+      const ca = Math.cos(cam.az), sa = Math.sin(cam.az);
+      const ce = Math.cos(cam.el), se = Math.sin(cam.el);
+      const rx = ca, ry = sa;
+      const vx = sa * ce, vy = -ca * ce, vz = se;
+      const ux = -sa * se, uy = ca * se, uz = ce;
+      const topVisible = vz >= 0;
+
+      const scale = Math.min(w, h) * 0.0124 * cam.zoom;
+      const cx0 = w * 0.51;
+      const cy0 = h * (topVisible ? 0.62 : 0.44);
+
+      const rgbLit = Boolean(er || eg || eb);
+      const rgbTint = [er ? 248 : 86, eg ? 240 : 86, eb ? 255 : 96];
+      const rgbGlow = [er ? 255 : 32, eg ? 245 : 32, eb ? 255 : 32];
+
+      const effSubLayer = (side, off, zax, zay, zaz) => {
+        if (side === 0) return off;
+        const vis = (zax * vx + zay * vy + zaz * vz) >= 0 ? 1 : -1;
+        return (side === vis) ? (10.0 + off) : (-10.0 - off);
+      };
+
+      // Ordenar las 21 piezas del montaje según cámara: cara trasera -> PCB -> cara visible
+      const sortedParts = BOARD_MODEL.parts.map((part) => {
+        const bucket = part.face === 0 ? 0 : ((part.face > 0) === topVisible ? 1 : -1);
+        const depth = part.ctr[0] * vx + part.ctr[1] * vy + part.ctr[2] * vz;
+        return { part, bucket, depth };
+      }).sort((a, b) => (a.bucket - b.bucket) || (a.depth - b.depth));
+
+      const pxBuf = new Float32Array(130);
+      const pyBuf = new Float32Array(130);
+
+      const drawGlow = (wx, wy, wz, radiusMm, col, alphaPeak = 0.92, mult = 4.2) => {
+        const sx = cx0 + (wx * rx + wy * ry) * scale;
+        const sy = cy0 - (wx * ux + wy * uy + wz * uz) * scale;
+        const sr = Math.max(3.2, radiusMm * scale);
+        const g = bCtx.createRadialGradient(sx, sy, sr * 0.15, sx, sy, sr * mult);
+        g.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${alphaPeak})`);
+        g.addColorStop(0.35, `rgba(${col[0]},${col[1]},${col[2]},${alphaPeak * 0.42})`);
+        g.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
+        bCtx.fillStyle = g;
+        bCtx.beginPath(); bCtx.arc(sx, sy, sr * mult, 0, Math.PI * 2); bCtx.fill();
+      };
+
+      const itemList = [];
+
+      for (const { part } of sortedParts) {
+        itemList.length = 0;
+
+        // Polígonos de la pieza
+        const polys = part.polys;
+        for (let i = 0; i < polys.length; i++) {
+          const q = polys[i];
+          const ncz = q.nx * vx + q.ny * vy + q.nz * vz;
+          if ((q.flags & 1) && ncz <= 1e-4) continue;
+          const sl = effSubLayer(q.side, q.off, q.zax, q.zay, q.zaz);
+          const dz = q.mx * vx + q.my * vy + q.mz * vz + q.zbias;
+          itemList.push({ k: 0, q, ncz, sl, dz });
+        }
+
+        // Líneas / serigrafía de la pieza
+        const lines = part.lines;
+        for (let i = 0; i < lines.length; i++) {
+          const l = lines[i];
+          const sl = effSubLayer(l.side, l.off, l.zax, l.zay, l.zaz);
+          const dz = l.mx * vx + l.my * vy + l.mz * vz + l.zbias;
+          itemList.push({ k: 1, l, sl, dz });
+        }
+
+        // Texto de serigrafía en perspectiva real
+        const texts = part.texts;
+        for (let i = 0; i < texts.length; i++) {
+          const t = texts[i];
+          if (t.nx * vx + t.ny * vy + t.nz * vz <= 0.08) continue;
+          const sl = effSubLayer(t.side, t.off, t.zax, t.zay, t.zaz);
+          const pts = t.pts;
+          const dz = pts[0] * vx + pts[1] * vy + pts[2] * vz + t.zbias;
+          itemList.push({ k: 2, t, sl, dz });
+        }
+
+        itemList.sort((a, b) => (a.sl - b.sl) || (a.dz - b.dz));
+
+        for (let i = 0; i < itemList.length; i++) {
+          const it = itemList[i];
+          if (it.k === 0) {
+            const q = it.q;
+            const pts = q.pts;
+            const nv = q.nVert;
+            for (let j = 0, p = 0; j < nv; j++, p += 3) {
+              const x = pts[p], y = pts[p + 1], z = pts[p + 2];
+              pxBuf[j] = cx0 + (x * rx + y * ry) * scale;
+              pyBuf[j] = cy0 - (x * ux + y * uy + z * uz) * scale;
+            }
+            const baseCol = (rgbLit && (q.flags & 8)) ? rgbTint : q.col;
+            let rC, gC, bC;
+            if (q.flags & 4) {
+              rC = baseCol[0]; gC = baseCol[1]; bC = baseCol[2];
+            } else {
+              let ncx = q.nx * rx + q.ny * ry;
+              let ncy = q.nx * ux + q.ny * uy + q.nz * uz;
+              let ncz = it.ncz;
+              if (ncz < 0) { ncx = -ncx; ncy = -ncy; ncz = -ncz; }
+              const d1 = Math.max(0, ncx * L1[0] + ncy * L1[1] + ncz * L1[2]);
+              const d2 = Math.max(0, ncx * L2[0] + ncy * L2[1] + ncz * L2[2]);
+              let f = 0.45 + 0.44 * d1 + 0.18 * d2;
+              if (rgbLit && (q.flags & 8)) f = Math.min(1.18, f + 0.25);
+              let spec = 0;
+              if (q.flags & 2) {
+                const hd = Math.max(0, ncx * H1[0] + ncy * H1[1] + ncz * H1[2]);
+                spec = Math.pow(hd, 14) * 98;
+              }
+              rC = Math.min(255, (baseCol[0] * f + spec) | 0);
+              gC = Math.min(255, (baseCol[1] * f + spec) | 0);
+              bC = Math.min(255, (baseCol[2] * f + spec) | 0);
+            }
+            const fill = `rgb(${rC},${gC},${bC})`;
+            bCtx.beginPath();
+            bCtx.moveTo(pxBuf[0], pyBuf[0]);
+            for (let j = 1; j < nv; j++) bCtx.lineTo(pxBuf[j], pyBuf[j]);
+            bCtx.closePath();
+            if (q.op < 0.99) bCtx.globalAlpha = q.op;
+            bCtx.fillStyle = fill;
+            bCtx.fill();
+            if (q.stIdx !== 0) {
+              bCtx.strokeStyle = q.stIdx === 1 ? fill : q.st;
+              bCtx.lineWidth = Math.max(0.35, q.sw * 0.72);
+              bCtx.lineJoin = 'round';
+              bCtx.stroke();
+            }
+            if (q.op < 0.99) bCtx.globalAlpha = 1.0;
+          } else if (it.k === 1) {
+            const l = it.l;
+            const pts = l.pts;
+            const nv = l.nVert;
+            bCtx.beginPath();
+            for (let j = 0, p = 0; j < nv; j++, p += 3) {
+              const sx = cx0 + (pts[p] * rx + pts[p + 1] * ry) * scale;
+              const sy = cy0 - (pts[p] * ux + pts[p + 1] * uy + pts[p + 2] * uz) * scale;
+              if (j === 0) bCtx.moveTo(sx, sy); else bCtx.lineTo(sx, sy);
+            }
+            if (l.mode === 2) bCtx.closePath();
+            bCtx.strokeStyle = l.col;
+            bCtx.lineWidth = Math.max(0.5, l.w * 0.8);
+            bCtx.lineCap = 'round';
+            bCtx.lineJoin = 'round';
+            if (l.mode === 1) bCtx.setLineDash([4, 3]);
+            bCtx.stroke();
+            if (l.mode === 1) bCtx.setLineDash([]);
+          } else {
+            const t = it.t;
+            const pts = t.pts;
+            const x0 = cx0 + (pts[0] * rx + pts[1] * ry) * scale;
+            const y0 = cy0 - (pts[0] * ux + pts[1] * uy + pts[2] * uz) * scale;
+            const xu = cx0 + (pts[3] * rx + pts[4] * ry) * scale;
+            const yu = cy0 - (pts[3] * ux + pts[4] * uy + pts[5] * uz) * scale;
+            const xv = cx0 + (pts[6] * rx + pts[7] * ry) * scale;
+            const yv = cy0 - (pts[6] * ux + pts[7] * uy + pts[8] * uz) * scale;
+            const a = xu - x0, b = yu - y0, c = xv - x0, d = yv - y0;
+            if (Math.hypot(a, b) * t.size < 2.2) continue;
+            bCtx.save();
+            bCtx.transform(a, b, c, d, x0, y0);
+            bCtx.fillStyle = t.col;
+            bCtx.font = `${t.bold ? '700 ' : ''}${t.size}px system-ui, -apple-system, sans-serif`;
+            bCtx.textAlign = t.anchor === 's' ? 'start' : t.anchor === 'e' ? 'end' : 'center';
+            bCtx.textBaseline = 'middle';
+            bCtx.fillText(t.text, 0, 0);
+            bCtx.restore();
+          }
+        }
+
+        // Halos luminosos vivos sobre las piezas reales del montaje
+        if (part.name === 'led_rgb' && rgbLit) {
+          drawGlow(-11.8, -19.7, 9.2, 2.7, rgbGlow, 0.90, 4.4);
+        } else if (part.name === 'promini' && topVisible) {
+          if (pwrOn) drawGlow(-2.8, -14.2, 14.3, 1.1, [245, 58, 58], 0.85, 3.6);
+          if (spiOn) drawGlow(3.0, 5.2, 14.3, 1.1, [48, 232, 118], 0.85, 3.8);
+        } else if (part.name === 'pcb' && topVisible && state.led) {
+          drawGlow(20.02, 10.2, 2.5, 1.8, [196, 112, 255], 0.90, 4.0);
+        } else if (part.name === 'mpu6050' && !topVisible && pwrOn) {
+          drawGlow(15.2, -8.0, -4.4, 1.0, [48, 232, 118], 0.82, 3.6);
+        }
+      }
+
+      // Ondas acústicas del zumbador pasivo BZ1 (+1.2, +0.8)
+      if (bzOn) {
+        const bx = 1.2, by = 0.8, bz = topVisible ? 15.5 : -2.5;
+        const px = cx0 + (bx * rx + by * ry) * scale;
+        const py = cy0 - (bx * ux + by * uy + bz * uz) * scale;
+        for (let k = 0; k < 3; k++) {
+          const phase = ((ts * 0.0026 + k * 0.33) % 1);
+          bCtx.strokeStyle = `rgba(190, 90, 10, ${(1 - phase) * 0.88})`;
+          bCtx.lineWidth = 2.0;
+          bCtx.beginPath(); bCtx.arc(px, py, 10 + phase * 36, 0, Math.PI * 2); bCtx.stroke();
+        }
+      }
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => {
+        if (!state.inConsole) { resizeSpecCanvas(); resizeBoardCanvas(); }
+      }).observe($('shell'));
+    }
+
+    let lastKpiTs = 0;
+    function frameLoop(ts) {
+      drawSimSpectrum(ts);
+      drawBoard3D(ts);
+      if (ts - lastKpiTs > 160) {
+        lastKpiTs = ts;
+        if (state.bzActiveHz > 0 && !state.bzContinuous && performance.now() >= state.bzUntil) state.bzActiveHz = 0;
+        update3dKpis();
+      }
+      requestAnimationFrame(frameLoop);
+    }
+
+    resizeSpecCanvas();
+    resizeBoardCanvas();
+    syncRgbUI(0, 1, 0);
+    updateMetricsRF();
+    update3dKpis();
+    log('# Listo. Conecta el FT232RL (3.3 V, sin DTR) o pulsa "Modo Demo".', 'log-info', 'sys');
+    if (params.get('demo') === '1') { enableDemo(); setModeUI('pkt'); applyRgb(0, 1, 0); }
+    if (params.get('view') === 'bot') $('camBot').click();
+    if (params.get('console') === '1') openConsoleView(true);
+    requestAnimationFrame(frameLoop);
+  </script>
+</body>
+</html>

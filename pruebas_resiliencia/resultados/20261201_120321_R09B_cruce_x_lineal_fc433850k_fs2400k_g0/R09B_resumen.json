@@ -1,0 +1,1078 @@
+{
+  "file": "pruebas_resiliencia/capturas_iq/20261201_120321_R09B_cruce_x_lineal_fc433850k_fs2400k_g0.cf32",
+  "test_id": "R09B",
+  "overall": "PASS",
+  "center_freq_hz": 433850000.0,
+  "sample_rate": 2400000.0,
+  "gain_db": 0.0,
+  "rx_ppm_correction": 0.0,
+  "n_samples": 230400000,
+  "duration_s": 96.0,
+  "file_size_bytes": 1843200000,
+  "nfft": 2048,
+  "row_dt_s": 0.19968,
+  "frames_per_row": 234,
+  "rbw_hz": 1757.8125050828169,
+  "clipping_ratio": 0.00023605911820023147,
+  "time_alignment": {
+    "method": "events.t_iq_s",
+    "offset_s": 0.0,
+    "description": "events.t_iq_s"
+  },
+  "freq_offsets_hz": {
+    "A": -24291.41301357746,
+    "B": -24892.345231562853
+  },
+  "notes": [],
+  "checks": [
+    {
+      "id": "integrity.samples",
+      "check": "Sample count vs expected duration",
+      "status": "PASS",
+      "value": 230400000,
+      "detail": "230,400,000 samples vs 230,400,000 expected (0.000 % deviation)"
+    },
+    {
+      "id": "integrity.dropouts",
+      "check": "No zero-filled dropouts / non-finite samples",
+      "status": "PASS",
+      "value": 0,
+      "detail": "0 exact-zero samples, longest zero run 0 samples (0.00 ms), 0 rows with runs >= 32, 0 non-finite floats"
+    },
+    {
+      "id": "timing.alignment",
+      "check": "Event-to-IQ time alignment",
+      "status": "PASS",
+      "value": 0.0,
+      "detail": "events.t_iq_s"
+    },
+    {
+      "id": "adc.clipping",
+      "check": "ADC linearity (overall clipping ratio)",
+      "status": "PASS",
+      "value": 0.00023605911820023147,
+      "detail": "2.361e-04 of samples with |I| or |Q| > 0.98"
+    },
+    {
+      "id": "adc.clipping.S0",
+      "check": "ADC clipping step S0",
+      "status": "PASS",
+      "value": 0.0,
+      "detail": "0.000e+00"
+    },
+    {
+      "id": "adc.clipping.S1",
+      "check": "ADC clipping step S1",
+      "status": "PASS",
+      "value": 0.00021450988247863248,
+      "detail": "2.145e-04"
+    },
+    {
+      "id": "adc.clipping.S2",
+      "check": "ADC clipping step S2",
+      "status": "PASS",
+      "value": 0.0003960503472222222,
+      "detail": "3.961e-04"
+    },
+    {
+      "id": "adc.clipping.S3",
+      "check": "ADC clipping step S3",
+      "status": "PASS",
+      "value": 0.0005206014808879393,
+      "detail": "5.206e-04"
+    },
+    {
+      "id": "adc.clipping.S4",
+      "check": "ADC clipping step S4",
+      "status": "PASS",
+      "value": 0.0006217818880579297,
+      "detail": "6.218e-04"
+    },
+    {
+      "id": "adc.clipping.S5",
+      "check": "ADC clipping step S5",
+      "status": "PASS",
+      "value": 0.0004013214621655518,
+      "detail": "4.013e-04"
+    },
+    {
+      "id": "adc.clipping.S6",
+      "check": "ADC clipping step S6",
+      "status": "PASS",
+      "value": 0.0001519641571441843,
+      "detail": "1.520e-04"
+    },
+    {
+      "id": "adc.clipping.S7",
+      "check": "ADC clipping step S7",
+      "status": "PASS",
+      "value": 9.063414506688963e-05,
+      "detail": "9.063e-05"
+    },
+    {
+      "id": "adc.clipping.S8",
+      "check": "ADC clipping step S8",
+      "status": "PASS",
+      "value": 8.84567481884058e-06,
+      "detail": "8.846e-06"
+    },
+    {
+      "id": "freq.relative",
+      "check": "Step-to-step relative frequency accuracy (+-15 kHz; wideband scaled)",
+      "status": "PASS",
+      "value": 1349.4738512337208,
+      "detail": "14 measurements, worst +1.35 kHz (S4 TX-B, tol +-15 kHz)"
+    },
+    {
+      "id": "freq.offset.A",
+      "check": "Combined crystal + RTL-SDR offset TX-A",
+      "status": "INFO",
+      "value": -24291.41301357746,
+      "detail": "-24.29 kHz = -56.0 ppm at 433.92 MHz (constant across steps expected)"
+    },
+    {
+      "id": "freq.offset.B",
+      "check": "Combined crystal + RTL-SDR offset TX-B",
+      "status": "INFO",
+      "value": -24892.345231562853,
+      "detail": "-24.89 kHz = -57.4 ppm at 433.92 MHz (constant across steps expected)"
+    },
+    {
+      "id": "R09B.slope.A",
+      "check": "R09B TX-A sweeps upward (+100 kHz/step)",
+      "status": "PASS",
+      "value": 99985.5691918096,
+      "detail": "measured +100.0 kHz/step vs expected +100 (7 non-overlapped steps)"
+    },
+    {
+      "id": "R09B.slope.B",
+      "check": "R09B TX-B sweeps downward (-100 kHz/step)",
+      "status": "PASS",
+      "value": -99859.71882984391,
+      "detail": "measured -99.9 kHz/step vs expected -100 (7 non-overlapped steps)"
+    },
+    {
+      "id": "R09B.collision.S4",
+      "check": "R09B collision on a single channel at S4",
+      "status": "PASS",
+      "value": [
+        433.8487557658889
+      ],
+      "detail": "centroid 433.8965 MHz, blind peak 433.8488 MHz; expected ~433.8954 MHz (433.92 + offset -24.6 kHz)"
+    },
+    {
+      "id": "R09B.resolved",
+      "check": "R09B two signals resolved when >= 400 kHz apart",
+      "status": "PASS",
+      "value": 1.0,
+      "detail": "6/6 steps with 2 blind peaks"
+    }
+  ],
+  "steps": [
+    {
+      "step": "0",
+      "t_start_s": 2.4106,
+      "t_end_s": 12.4027,
+      "window_s": [
+        2.8106,
+        12.102699999999999
+      ],
+      "config": "A: FSK 433.520 BR55.55k/fd50k +0dBm | B: FSK 434.320 BR55.55k/fd50k +0dBm",
+      "tx_params": {
+        "A": {
+          "action": "pkt",
+          "f_khz": 433520,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 0,
+          "ramp": 9,
+          "per": 100,
+          "off": 0,
+          "len": 0,
+          "pat": 0,
+          "hop": 0
+        },
+        "B": {
+          "action": "pkt",
+          "f_khz": 434320,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 0,
+          "ramp": 9,
+          "per": 103,
+          "off": 0,
+          "len": 0,
+          "pat": 0,
+          "hop": 0
+        }
+      },
+      "noise_floor_dbfs": -75.44698623853664,
+      "noise_floor_maxhold_dbfs": -65.5593668675617,
+      "peak_maxhold_dbfs": -8.619601380503623,
+      "peak_maxhold_mhz": 434.2411883051193,
+      "snr_db": 56.93976548705808,
+      "snr_gated_db": 56.326645324457914,
+      "detected": true,
+      "duty": 0.16486229819563153,
+      "gated_used": true,
+      "clip_ratio": 0.0,
+      "clip_status": "PASS",
+      "mean_power_dbfs": -14.039763781445282,
+      "obw99_hz": 975000.0,
+      "obw_lo_hz": -442968.75,
+      "obw_hi_hz": 532031.25,
+      "bw20_hz": 972656.25,
+      "bw20_noise_limited": false,
+      "peak_mhz": 434.2396484375,
+      "centroid_mhz": 433.94171747491686,
+      "burst_power_dbfs": -6.2537719486955945,
+      "peak_offset_hz": 389648.4375,
+      "carson_hz": 155555.0,
+      "n_rows": 45,
+      "tx": {
+        "A": {
+          "expected_mhz": 433.52,
+          "overlap": "clear",
+          "estimator": "tones",
+          "detected": true,
+          "snr_local_db": 54.98771939273139,
+          "measured_mhz": 433.4951671299614,
+          "err_hz": -24832.87003862858,
+          "rel_err_hz": -541.457025051117,
+          "tone_sep_hz": 104646.4836550387
+        },
+        "B": {
+          "expected_mhz": 434.32,
+          "overlap": "clear",
+          "estimator": "tones",
+          "detected": true,
+          "snr_local_db": 56.326645324457914,
+          "measured_mhz": 434.2949801608829,
+          "err_hz": -25019.839117109776,
+          "rel_err_hz": -127.49388554692268,
+          "tone_sep_hz": 107583.71152725228
+        }
+      },
+      "blind_peaks_mhz": [
+        434.2743216081604,
+        433.4429545418501
+      ],
+      "blind_peaks_excess_db": [
+        47.060306963305415,
+        45.84457473735269
+      ],
+      "collision_expected": false
+    },
+    {
+      "step": "1",
+      "t_start_s": 12.4027,
+      "t_end_s": 22.4118,
+      "window_s": [
+        12.8027,
+        22.1118
+      ],
+      "config": "A: FSK 433.620 BR55.55k/fd50k +0dBm | B: FSK 434.220 BR55.55k/fd50k +0dBm",
+      "tx_params": {
+        "B": {
+          "action": "pkt",
+          "f_khz": 434220,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 0,
+          "ramp": 9,
+          "per": 103,
+          "off": 0,
+          "len": 0,
+          "pat": 0,
+          "hop": 0
+        },
+        "A": {
+          "action": "pkt",
+          "f_khz": 433620,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 0,
+          "ramp": 9,
+          "per": 100,
+          "off": 0,
+          "len": 0,
+          "pat": 0,
+          "hop": 0
+        }
+      },
+      "noise_floor_dbfs": -75.45227123667343,
+      "noise_floor_maxhold_dbfs": -65.27232620908468,
+      "peak_maxhold_dbfs": -7.375967634719281,
+      "peak_maxhold_mhz": 433.54284569157227,
+      "snr_db": 57.8963585743654,
+      "snr_gated_db": 55.668300197713556,
+      "detected": true,
+      "duty": 0.16134852801519467,
+      "gated_used": true,
+      "clip_ratio": 0.00021450988247863248,
+      "clip_status": "PASS",
+      "mean_power_dbfs": -13.383782312303891,
+      "obw99_hz": 774609.375,
+      "obw_lo_hz": -343359.375,
+      "obw_hi_hz": 431250.0,
+      "bw20_hz": 778125.0,
+      "bw20_noise_limited": false,
+      "peak_mhz": 433.5400390625,
+      "centroid_mhz": 433.89783610782376,
+      "burst_power_dbfs": -5.511929326307569,
+      "peak_offset_hz": -309960.9375,
+      "carson_hz": 155555.0,
+      "n_rows": 45,
+      "tx": {
+        "A": {
+          "expected_mhz": 433.62,
+          "overlap": "clear",
+          "estimator": "tones",
+          "detected": true,
+          "snr_local_db": 55.668300197713556,
+          "measured_mhz": 433.5960825998138,
+          "err_hz": -23917.40018618107,
+          "rel_err_hz": 374.0128273963928,
+          "tone_sep_hz": 106473.8164831493
+        },
+        "B": {
+          "expected_mhz": 434.22,
+          "overlap": "clear",
+          "estimator": "tones",
+          "detected": true,
+          "snr_local_db": 52.9344804366527,
+          "measured_mhz": 434.19445947811664,
+          "err_hz": -25540.521883368492,
+          "rel_err_hz": -648.1766518056393,
+          "tone_sep_hz": 106059.18717725377
+        }
+      },
+      "blind_peaks_mhz": [
+        433.5326704007892,
+        434.25617447614553
+      ],
+      "blind_peaks_excess_db": [
+        46.41498474030978,
+        44.99135551317535
+      ],
+      "collision_expected": false
+    },
+    {
+      "step": "2",
+      "t_start_s": 22.4118,
+      "t_end_s": 32.406,
+      "window_s": [
+        22.811799999999998,
+        32.106
+      ],
+      "config": "A: FSK 433.720 BR55.55k/fd50k +0dBm | B: FSK 434.120 BR55.55k/fd50k +0dBm",
+      "tx_params": {
+        "B": {
+          "action": "pkt",
+          "f_khz": 434120,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 0,
+          "ramp": 9,
+          "per": 103,
+          "off": 0,
+          "len": 0,
+          "pat": 0,
+          "hop": 0
+        },
+        "A": {
+          "action": "pkt",
+          "f_khz": 433720,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 0,
+          "ramp": 9,
+          "per": 100,
+          "off": 0,
+          "len": 0,
+          "pat": 0,
+          "hop": 0
+        }
+      },
+      "noise_floor_dbfs": -75.46394561231625,
+      "noise_floor_maxhold_dbfs": -64.92228386357807,
+      "peak_maxhold_dbfs": -7.626032322567198,
+      "peak_maxhold_mhz": 433.6426369122371,
+      "snr_db": 57.296251541010875,
+      "snr_gated_db": 54.27852581759167,
+      "detected": true,
+      "duty": 0.16486229819563153,
+      "gated_used": true,
+      "clip_ratio": 0.0003960503472222222,
+      "clip_status": "PASS",
+      "mean_power_dbfs": -12.942917044905009,
+      "obw99_hz": 574218.75,
+      "obw_lo_hz": -243750.0,
+      "obw_hi_hz": 330468.75,
+      "bw20_hz": 571875.0,
+      "bw20_noise_limited": false,
+      "peak_mhz": 434.0397887458309,
+      "centroid_mhz": 433.88965466160386,
+      "burst_power_dbfs": -5.1520355817535615,
+      "peak_offset_hz": 189788.7458308908,
+      "carson_hz": 155555.0,
+      "n_rows": 45,
+      "tx": {
+        "A": {
+          "expected_mhz": 433.72,
+          "overlap": "clear",
+          "estimator": "tones",
+          "detected": true,
+          "snr_local_db": 50.067134262051816,
+          "measured_mhz": 433.6960081216371,
+          "err_hz": -23991.87836289406,
+          "rel_err_hz": 299.534650683403,
+          "tone_sep_hz": 106742.41879995847
+        },
+        "B": {
+          "expected_mhz": 434.12,
+          "overlap": "clear",
+          "estimator": "tones",
+          "detected": true,
+          "snr_local_db": 54.27852581759167,
+          "measured_mhz": 434.09425002242665,
+          "err_hz": -25749.97757333517,
+          "rel_err_hz": -857.6323417723179,
+          "tone_sep_hz": 105175.91856479566
+        }
+      },
+      "blind_peaks_mhz": [
+        434.0168614076442,
+        433.76868339327655
+      ],
+      "blind_peaks_excess_db": [
+        45.432033745300956,
+        42.49145240942185
+      ],
+      "collision_expected": false
+    },
+    {
+      "step": "3",
+      "t_start_s": 32.406,
+      "t_end_s": 42.4153,
+      "window_s": [
+        32.806,
+        42.115300000000005
+      ],
+      "config": "A: FSK 433.820 BR55.55k/fd50k +0dBm | B: FSK 434.020 BR55.55k/fd50k +0dBm",
+      "tx_params": {
+        "B": {
+          "action": "pkt",
+          "f_khz": 434020,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 0,
+          "ramp": 9,
+          "per": 103,
+          "off": 0,
+          "len": 0,
+          "pat": 0,
+          "hop": 0
+        },
+        "A": {
+          "action": "pkt",
+          "f_khz": 433820,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 0,
+          "ramp": 9,
+          "per": 100,
+          "off": 0,
+          "len": 0,
+          "pat": 0,
+          "hop": 0
+        }
+      },
+      "noise_floor_dbfs": -75.44209687531182,
+      "noise_floor_maxhold_dbfs": -65.50492321564998,
+      "peak_maxhold_dbfs": -7.343459434856486,
+      "peak_maxhold_mhz": 433.7431292810554,
+      "snr_db": 58.1614637807935,
+      "snr_gated_db": 57.38347209478491,
+      "detected": true,
+      "duty": 0.16429249762583095,
+      "gated_used": true,
+      "clip_ratio": 0.0005206014808879393,
+      "clip_status": "PASS",
+      "mean_power_dbfs": -12.734914384545382,
+      "obw99_hz": 375000.0,
+      "obw_lo_hz": -144140.625,
+      "obw_hi_hz": 230859.375,
+      "bw20_hz": 371484.375,
+      "bw20_noise_limited": false,
+      "peak_mhz": 433.9398668348531,
+      "centroid_mhz": 433.88819442139663,
+      "burst_power_dbfs": -5.135973755817216,
+      "peak_offset_hz": 89866.83485312345,
+      "carson_hz": 155555.0,
+      "n_rows": 45,
+      "tx": {
+        "A": {
+          "expected_mhz": 433.82,
+          "overlap": "partial",
+          "estimator": "tones",
+          "detected": true,
+          "snr_local_db": 52.899844104232095,
+          "measured_mhz": 433.7896062137275,
+          "err_hz": -30393.786272525787,
+          "rel_err_hz": -6102.373258948326,
+          "tone_sep_hz": 92953.86534420385
+        },
+        "B": {
+          "expected_mhz": 434.02,
+          "overlap": "partial",
+          "estimator": "tones",
+          "detected": true,
+          "snr_local_db": 57.38347209478491,
+          "measured_mhz": 433.99509875513917,
+          "err_hz": -24901.244860827923,
+          "rel_err_hz": -8.899629265069962,
+          "tone_sep_hz": 106121.34463364401
+        }
+      },
+      "blind_peaks_mhz": [
+        433.9395982449597,
+        433.7766228597529
+      ],
+      "blind_peaks_excess_db": [
+        47.90742728626819,
+        45.442854479186025
+      ],
+      "collision_expected": false
+    },
+    {
+      "step": "4",
+      "t_start_s": 42.4153,
+      "t_end_s": 52.4095,
+      "window_s": [
+        42.8153,
+        52.109500000000004
+      ],
+      "config": "A: FSK 433.920 BR55.55k/fd50k +0dBm | B: FSK 433.920 BR55.55k/fd50k +0dBm",
+      "tx_params": {
+        "B": {
+          "action": "pkt",
+          "f_khz": 433920,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 0,
+          "ramp": 9,
+          "per": 103,
+          "off": 0,
+          "len": 0,
+          "pat": 0,
+          "hop": 0
+        },
+        "A": {
+          "action": "pkt",
+          "f_khz": 433920,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 0,
+          "ramp": 9,
+          "per": 100,
+          "off": 0,
+          "len": 0,
+          "pat": 0,
+          "hop": 0
+        }
+      },
+      "noise_floor_dbfs": -75.48933707267443,
+      "noise_floor_maxhold_dbfs": -65.80979523978654,
+      "peak_maxhold_dbfs": -4.937965378425792,
+      "peak_maxhold_mhz": 433.8431356819846,
+      "snr_db": 60.871829861360744,
+      "snr_gated_db": 59.960559641462744,
+      "detected": true,
+      "duty": 0.16096866096866097,
+      "gated_used": true,
+      "clip_ratio": 0.0006217818880579297,
+      "clip_status": "PASS",
+      "mean_power_dbfs": -12.779603498451301,
+      "obw99_hz": 203906.25,
+      "obw_lo_hz": -62109.375,
+      "obw_hi_hz": 141796.875,
+      "bw20_hz": 174609.375,
+      "bw20_noise_limited": false,
+      "peak_mhz": 433.8400534515413,
+      "centroid_mhz": 433.88246640248065,
+      "burst_power_dbfs": -4.897355743647293,
+      "peak_offset_hz": -9946.548458703783,
+      "carson_hz": 155555.0,
+      "n_rows": 45,
+      "tx": {
+        "A": {
+          "expected_mhz": 433.92,
+          "overlap": "cochannel",
+          "estimator": "tones",
+          "detected": true,
+          "snr_local_db": 59.960559641462744,
+          "measured_mhz": 433.89645712861966,
+          "err_hz": -23542.871380329132,
+          "rel_err_hz": 748.5416332483292,
+          "tone_sep_hz": 106642.89327014433
+        },
+        "B": {
+          "expected_mhz": 433.92,
+          "overlap": "cochannel",
+          "estimator": "tones",
+          "detected": true,
+          "snr_local_db": 59.960559641462744,
+          "measured_mhz": 433.89645712861966,
+          "err_hz": -23542.871380329132,
+          "rel_err_hz": 1349.4738512337208,
+          "tone_sep_hz": 106642.89327014433
+        }
+      },
+      "blind_peaks_mhz": [
+        433.8487557658889
+      ],
+      "blind_peaks_excess_db": [
+        50.660025951987535
+      ],
+      "collision_expected": true
+    },
+    {
+      "step": "5",
+      "t_start_s": 52.4095,
+      "t_end_s": 62.418,
+      "window_s": [
+        52.8095,
+        62.118
+      ],
+      "config": "A: FSK 434.020 BR55.55k/fd50k +0dBm | B: FSK 433.820 BR55.55k/fd50k +0dBm",
+      "tx_params": {
+        "B": {
+          "action": "pkt",
+          "f_khz": 433820,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 0,
+          "ramp": 9,
+          "per": 103,
+          "off": 0,
+          "len": 0,
+          "pat": 0,
+          "hop": 0
+        },
+        "A": {
+          "action": "pkt",
+          "f_khz": 434020,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 0,
+          "ramp": 9,
+          "per": 100,
+          "off": 0,
+          "len": 0,
+          "pat": 0,
+          "hop": 0
+        }
+      },
+      "noise_floor_dbfs": -75.48479610612522,
+      "noise_floor_maxhold_dbfs": -65.7399019967349,
+      "peak_maxhold_dbfs": -7.414290758165363,
+      "peak_maxhold_mhz": 433.7418732816681,
+      "snr_db": 58.325611238569536,
+      "snr_gated_db": 56.42906831664918,
+      "detected": true,
+      "duty": 0.16583054626532887,
+      "gated_used": true,
+      "clip_ratio": 0.0004013214621655518,
+      "clip_status": "PASS",
+      "mean_power_dbfs": -12.788291237674027,
+      "obw99_hz": 376171.875,
+      "obw_lo_hz": -146484.375,
+      "obw_hi_hz": 229687.5,
+      "bw20_hz": 373828.125,
+      "bw20_noise_limited": false,
+      "peak_mhz": 433.94033948771596,
+      "centroid_mhz": 433.87195795810084,
+      "burst_power_dbfs": -5.251997345791713,
+      "peak_offset_hz": 90339.4877159646,
+      "carson_hz": 155555.0,
+      "n_rows": 46,
+      "tx": {
+        "A": {
+          "expected_mhz": 434.02,
+          "overlap": "partial",
+          "estimator": "tones",
+          "detected": true,
+          "snr_local_db": 56.42906831664918,
+          "measured_mhz": 433.99568212210903,
+          "err_hz": -24317.87789094448,
+          "rel_err_hz": -26.464877367019653,
+          "tone_sep_hz": 104784.3086563177
+        },
+        "B": {
+          "expected_mhz": 433.82,
+          "overlap": "partial",
+          "estimator": "tones",
+          "detected": true,
+          "snr_local_db": 53.72104065958845,
+          "measured_mhz": 433.7889513019279,
+          "err_hz": -31048.698072075844,
+          "rel_err_hz": -6156.352840512991,
+          "tone_sep_hz": 94156.04051948551
+        }
+      },
+      "blind_peaks_mhz": [
+        433.93964275658135,
+        433.7763110303963
+      ],
+      "blind_peaks_excess_db": [
+        47.1495777221149,
+        46.05859603943951
+      ],
+      "collision_expected": false
+    },
+    {
+      "step": "6",
+      "t_start_s": 62.418,
+      "t_end_s": 72.4106,
+      "window_s": [
+        62.818,
+        72.1106
+      ],
+      "config": "A: FSK 434.120 BR55.55k/fd50k +0dBm | B: FSK 433.720 BR55.55k/fd50k +0dBm",
+      "tx_params": {
+        "B": {
+          "action": "pkt",
+          "f_khz": 433720,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 0,
+          "ramp": 9,
+          "per": 103,
+          "off": 0,
+          "len": 0,
+          "pat": 0,
+          "hop": 0
+        },
+        "A": {
+          "action": "pkt",
+          "f_khz": 434120,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 0,
+          "ramp": 9,
+          "per": 100,
+          "off": 0,
+          "len": 0,
+          "pat": 0,
+          "hop": 0
+        }
+      },
+      "noise_floor_dbfs": -75.48866753785761,
+      "noise_floor_maxhold_dbfs": -65.6406791818375,
+      "peak_maxhold_dbfs": -7.685703047171291,
+      "peak_maxhold_mhz": 434.0432925406583,
+      "snr_db": 57.95497613466621,
+      "snr_gated_db": 52.88657929660398,
+      "detected": true,
+      "duty": 0.16536603493125232,
+      "gated_used": true,
+      "clip_ratio": 0.0001519641571441843,
+      "clip_status": "PASS",
+      "mean_power_dbfs": -13.096400488687953,
+      "obw99_hz": 574218.75,
+      "obw_lo_hz": -244921.875,
+      "obw_hi_hz": 329296.875,
+      "bw20_hz": 576562.5,
+      "bw20_noise_limited": false,
+      "peak_mhz": 434.0403592214585,
+      "centroid_mhz": 433.8537571183326,
+      "burst_power_dbfs": -5.326434200593546,
+      "peak_offset_hz": 190359.22145846527,
+      "carson_hz": 155555.0,
+      "n_rows": 46,
+      "tx": {
+        "A": {
+          "expected_mhz": 434.12,
+          "overlap": "clear",
+          "estimator": "tones",
+          "detected": true,
+          "snr_local_db": 52.88657929660398,
+          "measured_mhz": 434.0965184568112,
+          "err_hz": -23481.543188750744,
+          "rel_err_hz": 809.8698248267174,
+          "tone_sep_hz": 106451.83230586263
+        },
+        "B": {
+          "expected_mhz": 433.72,
+          "overlap": "clear",
+          "estimator": "tones",
+          "detected": true,
+          "snr_local_db": 50.74450097867057,
+          "measured_mhz": 433.6958294771622,
+          "err_hz": -24170.52283781767,
+          "rel_err_hz": 721.822393745184,
+          "tone_sep_hz": 107157.06648190763
+        }
+      },
+      "blind_peaks_mhz": [
+        434.01732046819257,
+        433.7670220976638
+      ],
+      "blind_peaks_excess_db": [
+        44.52168368788082,
+        43.33332401210236
+      ],
+      "collision_expected": false
+    },
+    {
+      "step": "7",
+      "t_start_s": 72.4106,
+      "t_end_s": 82.4191,
+      "window_s": [
+        72.81060000000001,
+        82.1191
+      ],
+      "config": "A: FSK 434.220 BR55.55k/fd50k +0dBm | B: FSK 433.620 BR55.55k/fd50k +0dBm",
+      "tx_params": {
+        "B": {
+          "action": "pkt",
+          "f_khz": 433620,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 0,
+          "ramp": 9,
+          "per": 103,
+          "off": 0,
+          "len": 0,
+          "pat": 0,
+          "hop": 0
+        },
+        "A": {
+          "action": "pkt",
+          "f_khz": 434220,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 0,
+          "ramp": 9,
+          "per": 100,
+          "off": 0,
+          "len": 0,
+          "pat": 0,
+          "hop": 0
+        }
+      },
+      "noise_floor_dbfs": -75.43810570412028,
+      "noise_floor_maxhold_dbfs": -65.29010646225603,
+      "peak_maxhold_dbfs": -8.578930459159642,
+      "peak_maxhold_mhz": 434.1430316334908,
+      "snr_db": 56.71117600309639,
+      "snr_gated_db": 56.63576888468022,
+      "detected": true,
+      "duty": 0.1615570419918246,
+      "gated_used": true,
+      "clip_ratio": 9.063414506688963e-05,
+      "clip_status": "PASS",
+      "mean_power_dbfs": -13.27027955704941,
+      "obw99_hz": 775781.25,
+      "obw_lo_hz": -345703.125,
+      "obw_hi_hz": 430078.125,
+      "bw20_hz": 772265.625,
+      "bw20_noise_limited": false,
+      "peak_mhz": 433.54009733997293,
+      "centroid_mhz": 433.8385584911312,
+      "burst_power_dbfs": -5.399342924821854,
+      "peak_offset_hz": -309902.6600270644,
+      "carson_hz": 155555.0,
+      "n_rows": 46,
+      "tx": {
+        "A": {
+          "expected_mhz": 434.22,
+          "overlap": "clear",
+          "estimator": "tones",
+          "detected": true,
+          "snr_local_db": 52.48931327226133,
+          "measured_mhz": 434.19514081757416,
+          "err_hz": -24859.18242585659,
+          "rel_err_hz": -567.769412279129,
+          "tone_sep_hz": 104218.36816674925
+        },
+        "B": {
+          "expected_mhz": 433.62,
+          "overlap": "clear",
+          "estimator": "tones",
+          "detected": true,
+          "snr_local_db": 56.63576888468022,
+          "measured_mhz": 433.59577862722193,
+          "err_hz": -24221.372778058052,
+          "rel_err_hz": 670.9724535048008,
+          "tone_sep_hz": 106481.49462714902
+        }
+      },
+      "blind_peaks_mhz": [
+        433.5324075507789,
+        434.2563012567545
+      ],
+      "blind_peaks_excess_db": [
+        47.32520023870106,
+        44.33481687793567
+      ],
+      "collision_expected": false
+    },
+    {
+      "step": "8",
+      "t_start_s": 82.4191,
+      "t_end_s": 92.3969,
+      "window_s": [
+        82.8191,
+        92.0969
+      ],
+      "config": "A: FSK 434.320 BR55.55k/fd50k +0dBm | B: FSK 433.520 BR55.55k/fd50k +0dBm",
+      "tx_params": {
+        "B": {
+          "action": "pkt",
+          "f_khz": 433520,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 0,
+          "ramp": 9,
+          "per": 103,
+          "off": 0,
+          "len": 0,
+          "pat": 0,
+          "hop": 0
+        },
+        "A": {
+          "action": "pkt",
+          "f_khz": 434320,
+          "p": 0,
+          "br": 55555,
+          "fd": 50000,
+          "sh": 0,
+          "mod": "fsk",
+          "dc": 0,
+          "ramp": 9,
+          "per": 100,
+          "off": 0,
+          "len": 0,
+          "pat": 0,
+          "hop": 0
+        }
+      },
+      "noise_floor_dbfs": -75.4726465554572,
+      "noise_floor_maxhold_dbfs": -65.46098334334077,
+      "peak_maxhold_dbfs": -8.103377995400002,
+      "peak_maxhold_mhz": 433.44185137426166,
+      "snr_db": 57.35760534794077,
+      "snr_gated_db": 56.75576180534529,
+      "detected": true,
+      "duty": 0.16527313266443702,
+      "gated_used": true,
+      "clip_ratio": 8.84567481884058e-06,
+      "clip_status": "PASS",
+      "mean_power_dbfs": -13.609114089876265,
+      "obw99_hz": 976171.875,
+      "obw_lo_hz": -446484.375,
+      "obw_hi_hz": 529687.5,
+      "bw20_hz": 973828.125,
+      "bw20_noise_limited": false,
+      "peak_mhz": 433.44017795627644,
+      "centroid_mhz": 433.8139112315449,
+      "burst_power_dbfs": -5.839995928861158,
+      "peak_offset_hz": -409822.04372356104,
+      "carson_hz": 155555.0,
+      "n_rows": 46,
+      "tx": {
+        "A": {
+          "expected_mhz": 434.32,
+          "overlap": "clear",
+          "estimator": "tones",
+          "detected": true,
+          "snr_local_db": 55.00632456095167,
+          "measured_mhz": 434.29540905233574,
+          "err_hz": -24590.947664260864,
+          "rel_err_hz": -299.534650683403,
+          "tone_sep_hz": 103776.98616616597
+        },
+        "B": {
+          "expected_mhz": 433.52,
+          "overlap": "clear",
+          "estimator": "tones",
+          "detected": true,
+          "snr_local_db": 56.75576180534529,
+          "measured_mhz": 433.495235148654,
+          "err_hz": -24764.85134601593,
+          "rel_err_hz": 127.49388554692268,
+          "tone_sep_hz": 106767.54878456617
+        }
+      },
+      "blind_peaks_mhz": [
+        433.44342358322143,
+        434.27548495680907
+      ],
+      "blind_peaks_excess_db": [
+        47.59763875840146,
+        45.97014001430795
+      ],
+      "collision_expected": false
+    }
+  ],
+  "hops": null,
+  "figures": {
+    "waterfall": "R09B_waterfall.png",
+    "psd": "R09B_psd_tramos.png",
+    "verification": "R09B_verificacion_trayectoria.png"
+  },
+  "analysis_wall_s": 32.41125319991261
+}

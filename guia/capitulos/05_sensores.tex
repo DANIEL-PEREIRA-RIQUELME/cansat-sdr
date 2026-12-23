@@ -1,0 +1,55 @@
+\chapter{Sensores}\label{ch:sensores}
+
+Los dos sensores del satélite comparten el bus I2C en la pareja interior inferior de \secbox{S3 · SH1} (\pIic{A4 SDA}, \pIic{A5 SCL}) y tienen direcciones distintas. En la placa redonda, tanto \secbox{S7 · J\_BMP280} (cara A) como \secbox{S8 · MPU\_6050} (cara B) llevan el pin~1 (\pAlim{1:VCC}) en el extremo \textbf{inferior} mirando la cara A (\cref{app:placas}). Las resistencias de \emph{pull-up} integradas en ambos módulos (4,7 kΩ en GY-521 y 10 kΩ en GY-BMP280) forman un equivalente combinado de $4{,}7\parallel 10 ≈ \mathbf{3{,}2\text{ kΩ}}$ hacia \pAlim{VCC}.
+
+\figuralandscape{modulos}{1}{Módulos 3D del satélite y FT232RL con el patillaje real y la tensión de trabajo (el \emph{pad} cuadrado marca el pin~1).}{fig:modulos}
+
+\section{GY-BMP280: presión y temperatura}\label{sec:bmp280}
+
+Integra el barómetro Bosch BMP280 \autocite{bmp280} sin regulador en placa \autocite{gybmp280} (alimentación directa a 3,3 V). Incluye resistencias de 10 kΩ de \emph{pull-up} en \pIic{SDA}, \pIic{SCL} y \pLibre{CSB} (modo I2C) y de \emph{pull-down} en \pLibre{SDO} (fija la dirección \texttt{0x76}).
+
+\figura[\textwidth]{kit/bmp280/imagen_modulo_esquema}{GY-BMP280 (modelos 3D anverso y reverso, dirección I2C \texttt{0x76} y resistencias de 10 kΩ \autocite{gybmp280}).}{fig:bmp280}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}c l l L@{}}
+\toprule
+Pin & Señal & Placa redonda & Función \\
+\midrule
+1 & \pAlim{VCC} & \secbox{S7} abajo (cara A) & 1,71–3,6 V \autocite[tabla~2, p.~7]{bmp280}; en el kit, 3,3 V \\
+2 & \pMasa{GND} & plano de masa & masa \\
+3 & \pIic{SCL} & \pIic{A5 SCL} & reloj I2C (\emph{pull-up} 10 kΩ en módulo) \\
+4 & \pIic{SDA} & \pIic{A4 SDA} & datos I2C (\emph{pull-up} 10 kΩ en módulo) \\
+5, 6 & \pLibre{CSB}, \pLibre{SDO} & sin pista en PCB & fijados en módulo: I2C y dirección \texttt{0x76} \autocite[sec.~5.2, p.~28]{bmp280} \\
+\bottomrule
+\end{tabularx}
+\caption{Pines del GY-BMP280. Registro \texttt{id} (\texttt{0xD0}) = \texttt{0x58} \autocite[p.~24]{bmp280}. Prueba: \repo{firmware/pruebas/bmp280_test}.}\label{tab:bmp280}
+\end{table}
+
+La altitud relativa se calcula con la fórmula barométrica internacional ($≈ 12$ Pa/m cerca del suelo):
+\[
+    h = 44\,330 \left[ 1 - \left( P/P_0 \right)^{1/5{,}255} \right]\ \text{m}.
+\]
+
+\section{GY-521 (MPU-6050): acelerómetro y giróscopo}\label{sec:mpu6050}
+
+Integra el InvenSense MPU-6050 de 6 ejes \autocite{mpu6050ps} con regulador interno de 3,3 V, \emph{pull-ups} de 4,7 kΩ en \pIic{SDA}/\pIic{SCL} y \emph{pull-down} en \pLibre{AD0} (dirección \texttt{0x68}) \autocite{gy521}. Se despierta escribiendo \texttt{0x00} en \texttt{PWR\_MGMT\_1} (\texttt{0x6B}) y se leen 14 bytes desde \texttt{0x3B} sin librería externa \autocite[sec.~4.18, p.~30]{mpu6050rm}.
+
+\figura[\textwidth]{kit/mpu6050/imagen_datasheet_ejes}{GY-521 MPU-6050 (modelo 3D con ejes de sensibilidad $+X$, $+Y$, $+Z$; \emph{Z} perpendicular a la placa \autocite{mpu6050ps}).}{fig:mpu6050}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}c l l L@{}}
+\toprule
+Pin & Señal & Placa redonda & Función \\
+\midrule
+1 & \pAlim{VCC} & \secbox{S8} izq. B / abajo A & 3,3–5 V (regulador en módulo; 3,3 V en el kit) \\
+2 & \pMasa{GND} & plano de masa & masa \\
+3, 4 & \pIic{SCL}, \pIic{SDA} & \pIic{A5 SCL}, \pIic{A4 SDA} & bus I2C compartido con GY-BMP280 \\
+5, 6 & \pLibre{XCL}, \pLibre{XDA} & sin pista en PCB & bus I2C auxiliar (orden real de la serigrafía física) \\
+7 & \pLibre{AD0} & sin pista en PCB & a \pMasa{GND} por R6 (4,7 kΩ) en módulo → dirección \texttt{0x68} \\
+8 & \pIic{INT (D2)} & \pIic{D2} & salida \emph{push-pull} de interrupción (en reposo activo: \texttt{LOW}) \\
+\bottomrule
+\end{tabularx}
+\caption{Pines del GY-521. \texttt{WHO\_AM\_I} (\texttt{0x75}) = \texttt{0x68} \autocite[p.~46]{mpu6050rm}. Prueba: \repo{firmware/pruebas/mpu6050_test} ($|a| ≈ 1$ g en reposo).}\label{tab:mpu6050}
+\end{table}

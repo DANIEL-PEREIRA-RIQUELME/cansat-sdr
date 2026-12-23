@@ -1,0 +1,454 @@
+options:
+  parameters:
+    author: GranaSAT / CANSAT_SDR_
+    catch_exceptions: 'True'
+    category: '[GRC Hier Blocks]'
+    cmake_opt: ''
+    comment: Captura pura de muestras IQ en bruto (.cf32) desde RTL-SDR a 2.4 MS/s sin demodular ni decodificar.
+    copyright: ''
+    description: Flowgraph de captura IQ raw (complex64 .cf32) con espectro y waterfall en tiempo real para pruebas de resiliencia RFM69HW.
+    gen_cmake: 'On'
+    gen_linking: dynamic
+    generate_options: qt_gui
+    hier_block_src_path: '.:'
+    id: captura_iq_raw
+    max_nouts: '0'
+    output_language: python
+    placement: (0,0)
+    qt_qss_theme: ''
+    realtime_scheduling: ''
+    run: 'True'
+    run_command: '{python} -u {filename}'
+    run_options: prompt
+    sizing_mode: fixed
+    thread_safe_setters: ''
+    title: CANSAT SDR - Captura IQ Raw (2.4 MS/s, sin demodulacion)
+    window_size: (1280, 900)
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [8, 8]
+    rotation: 0
+    state: enabled
+
+blocks:
+- name: center_freq
+  id: variable_qtgui_entry
+  parameters:
+    comment: '433.82e6 canal fijo (R00-R05,R07,R10-R12); 433.85e6 barridos/FHSS (R06,R09); 433.70e6 IM3 (R08).'
+    entry_signal: editingFinished
+    gui_hint: 0,0,1,1
+    label: Frecuencia central (Hz)
+    type: real
+    value: '433820000'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [304, 12.0]
+    rotation: 0
+    state: enabled
+- name: grabar
+  id: variable_qtgui_check_box
+  parameters:
+    comment: Activar para grabar .cf32 + .grc.json; desactivar para cerrar y volcar inmediatamente el archivo.
+    'false': 'False'
+    gui_hint: 1,1,1,1
+    label: Grabar IQ raw (.cf32)
+    'true': 'True'
+    type: bool
+    value: 'False'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [768, 12.0]
+    rotation: 0
+    state: enabled
+- name: out_dir
+  id: variable
+  parameters:
+    comment: Carpeta local excluida en .gitignore
+    value: '''../capturas_iq'''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [192, 108.0]
+    rotation: 0
+    state: enabled
+- name: output_path
+  id: variable
+  parameters:
+    comment: 'Delega en grc_capture_helper: no parte grabaciones activas y guarda .grc.json con reloj UTC.'
+    value: grc_capture_helper.select_path(grabar, out_dir, test_tag, center_freq, samp_rate, rf_gain, ppm_corr)
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [376, 108.0]
+    rotation: 0
+    state: enabled
+- name: ppm_corr
+  id: variable_qtgui_entry
+  parameters:
+    comment: Correccion PPM del RTL-SDR (0 si se corrige offline)
+    entry_signal: editingFinished
+    gui_hint: 0,1,1,1
+    label: Correccion PPM
+    type: real
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [464, 12.0]
+    rotation: 0
+    state: enabled
+- name: rf_gain
+  id: variable_qtgui_range
+  parameters:
+    comment: Ganancia manual (AGC siempre desactivado para no distorsionar escalones ni efecto captura)
+    gui_hint: 0,2,1,1
+    label: Ganancia RF manual (dB)
+    min_len: '200'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '0'
+    step: '1'
+    stop: '49.6'
+    value: '15'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [608, 12.0]
+    rotation: 0
+    state: enabled
+- name: samp_rate
+  id: variable
+  parameters:
+    comment: Ancho de banda completo del RTL-SDR (2.4 MS/s -> 19.2 MB/s en .cf32)
+    value: '2400000'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [192, 12.0]
+    rotation: 0
+    state: enabled
+- name: test_tag
+  id: variable_qtgui_entry
+  parameters:
+    comment: Cambiar ANTES de activar Grabar (ej. R01_bw_max, R09A_fhss). Ignorado mientras graba.
+    entry_signal: editingFinished
+    gui_hint: 1,0,1,1
+    label: Etiqueta de prueba
+    type: string
+    value: R00_prueba
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [944, 12.0]
+    rotation: 0
+    state: enabled
+- name: variable_qtgui_label_0
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 1,2,1,1
+    label: Archivo activo
+    type: string
+    value: output_path
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [608, 108.0]
+    rotation: 0
+    state: enabled
+- name: blocks_file_sink_0
+  id: blocks_file_sink
+  parameters:
+    affinity: ''
+    alias: ''
+    append: 'False'
+    comment: 'Conectado directo sin Copy: escribir a nul en espera garantiza cierre y volcado inmediato del .cf32 al desmarcar.'
+    file: output_path
+    type: complex
+    unbuffered: 'False'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [512, 428.0]
+    rotation: 0
+    state: enabled
+- name: grc_capture_helper
+  id: epy_module
+  parameters:
+    alias: ''
+    comment: Gestiona nombres UTC, evita partir grabaciones activas y escribe .grc.json
+    source_code: |
+      import json
+      import os
+      import re
+      import time
+      from datetime import datetime, timezone
+      from pathlib import Path
+
+      _active_path = None
+      _active_meta = None
+      _t_start_epoch = None
+
+
+      def _utc_iso():
+          return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+
+      def _safe_tag(tag):
+          clean = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(tag).strip()).strip("._")
+          return clean or "captura"
+
+
+      def _write_meta(cf32_path, meta):
+          try:
+              Path(cf32_path + ".grc.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+          except OSError:
+              pass
+
+
+      def select_path(grabar, out_dir, test_tag, center_freq, samp_rate, rf_gain, ppm_corr):
+          global _active_path, _active_meta, _t_start_epoch
+
+          if grabar:
+              if _active_path is not None:
+                  # Already recording: ignore mid-capture UI edits so the file is never split.
+                  return _active_path
+              os.makedirs(out_dir, exist_ok=True)
+              now_utc = datetime.now(timezone.utc)
+              stamp = now_utc.strftime("%Y%m%d_%H%M%S")
+              tag = _safe_tag(test_tag)
+              fc_k = int(round(float(center_freq) / 1000.0))
+              fs_k = int(round(float(samp_rate) / 1000.0))
+              g_int = int(round(float(rf_gain)))
+              fname = f"{stamp}_{tag}_fc{fc_k}k_fs{fs_k}k_g{g_int}.cf32"
+              full = os.path.join(out_dir, fname)
+              _t_start_epoch = time.time()
+              _active_path = full
+              _active_meta = {
+                  "iq_file": fname,
+                  "format": "complex64 (.cf32)",
+                  "center_freq_hz": float(center_freq),
+                  "sample_rate": float(samp_rate),
+                  "gain_db": float(rf_gain),
+                  "agc": False,
+                  "ppm": float(ppm_corr),
+                  "rx_ppm_correction": 0.0,
+                  "t_start_utc": now_utc.isoformat(timespec="milliseconds"),
+                  "t_start_epoch_s": round(_t_start_epoch, 4),
+                  "t_stop_utc": None,
+                  "t_stop_epoch_s": None,
+                  "duration_wall_s": None,
+              }
+              _write_meta(full, _active_meta)
+              return full
+
+          if _active_path is not None and _active_meta is not None:
+              t_stop = time.time()
+              _active_meta["t_stop_utc"] = _utc_iso()
+              _active_meta["t_stop_epoch_s"] = round(t_stop, 4)
+              if _t_start_epoch is not None:
+                  _active_meta["duration_wall_s"] = round(t_stop - _t_start_epoch, 4)
+              _write_meta(_active_path, _active_meta)
+              _active_path = None
+              _active_meta = None
+              _t_start_epoch = None
+          return os.devnull
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [8, 124.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_freq_sink_x_0
+  id: qtgui_freq_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    average: '0.2'
+    axislabels: 'True'
+    bw: samp_rate
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: Espectro en vivo para verificar SNR y ausencia de saturacion ADC
+    ctrlpanel: 'True'
+    fc: center_freq
+    fftsize: '2048'
+    freqhalf: 'True'
+    grid: 'True'
+    gui_hint: 2,0,3,3
+    label: Nivel relativo
+    label1: IQ Raw (RTL-SDR)
+    label10: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '"Espectro 2.4 MHz (IQ Raw)"'
+    nconnections: '1'
+    norm_window: 'False'
+    showports: 'False'
+    tr_chan: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_tag: '""'
+    type: complex
+    units: dBFS
+    update_time: '0.05'
+    width1: '1'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    wintype: window.WIN_BLACKMAN_hARRIS
+    ymax: '0'
+    ymin: '-110'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [512, 204.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_waterfall_sink_x_0
+  id: qtgui_waterfall_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    axislabels: 'True'
+    bw: samp_rate
+    color1: '0'
+    color10: '0'
+    color2: '0'
+    color3: '0'
+    color4: '0'
+    color5: '0'
+    color6: '0'
+    color7: '0'
+    color8: '0'
+    color9: '0'
+    comment: Waterfall en vivo para observar escalones cada 10 s, FHSS y colisiones
+    fc: center_freq
+    fftsize: '2048'
+    freqhalf: 'True'
+    grid: 'True'
+    gui_hint: 5,0,4,3
+    int_max: '-10'
+    int_min: '-110'
+    label1: ''
+    label10: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '"Waterfall 2.4 MHz (IQ Raw)"'
+    nconnections: '1'
+    showports: 'False'
+    type: complex
+    update_time: '0.05'
+    wintype: window.WIN_BLACKMAN_hARRIS
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [512, 316.0]
+    rotation: 0
+    state: enabled
+- name: soapy_rtlsdr_source_0
+  id: soapy_rtlsdr_source
+  parameters:
+    affinity: ''
+    agc: 'False'
+    alias: ''
+    bias: 'False'
+    bufflen: '262144'
+    center_freq: center_freq
+    comment: 'Fuente RTL-SDR por SoapySDR (driver WinUSB/Zadig). AGC desactivado, buffer 256k.'
+    dev_args: ''
+    freq_correction: ppm_corr
+    gain: rf_gain
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    samp_rate: samp_rate
+    type: fc32
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [160, 292.0]
+    rotation: 0
+    state: enabled
+
+connections:
+- [soapy_rtlsdr_source_0, '0', blocks_file_sink_0, '0']
+- [soapy_rtlsdr_source_0, '0', qtgui_freq_sink_x_0, '0']
+- [soapy_rtlsdr_source_0, '0', qtgui_waterfall_sink_x_0, '0']
+
+metadata:
+  file_format: 1
+  grc_version: 3.10.12.0

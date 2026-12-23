@@ -1,0 +1,32 @@
+\chapter{Caracterización en laboratorio}\label{ch:caracterizar}
+
+Caracterizar consiste en medir la señal real emitida por el RFM69HW y contrastarla con sus registros y el datasheet. Se emplean las placas redonda/cuadrada (\texttt{tx\_node}, \texttt{tx\_resiliencia}, \texttt{rx\_node}), un RTL-SDR (2,4 MS/s) con antena monopolo de 17,3 cm o conexión coaxial atenuada, los scripts de \archivo{pruebas_resiliencia/analisis/} y el banco GNU Radio de \archivo{pruebas_resiliencia/}.
+
+\begin{aviso}[Reglas de medida y saturación]
+    \begin{itemize}
+        \item \textbf{Por cable}: intercalar siempre 40–60 dB de atenuación antes del RTL-SDR.
+        \item \textbf{Al aire en mesa (< 1 m)}: transmitir a 0 dBm y fijar \textbf{AGC apagado y ganancia manual en 0 dB}. Como demuestran las pruebas reales (\archivo{pruebas_resiliencia/informe_resiliencia.pdf}), a 15 dB de ganancia el ADC del RTL-SDR recorta hasta el 85 \% de las muestras y genera réplicas espurias falsas.
+        \item \textbf{Calibración y referencia}: grabar ruido de fondo con los TX apagados y corregir el desvío del cristal del RTL-SDR (\texttt{freq\_drift.py --calibrate}; típicamente ±50–70 ppm).
+    \end{itemize}
+\end{aviso}
+
+\section{Pruebas fundamentales y campaña de resiliencia}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm} L >{\raggedright\arraybackslash}p{3.0cm}@{}}
+\toprule
+Medida & Procedimiento y referencia esperada & Herramientas \\
+\midrule
+Frecuencia y deriva (\label{sec:exp-freq}R00/CW) & Portadora \texttt{cw c} durante 1–5 min; anotar \texttt{temp}. Cristal dentro de ±20 ppm (±8,7 kHz a 433,92 MHz). & \archivo{freq_drift.py}, \archivo{tx_node} \\
+Desviación real $F_{dev}$ & Con \texttt{m 1k2} (paquetes; \texttt{cw hi/lo} no operan sin \pLibre{DIO2} cableado): separación de tonos $= 2F_{dev}$. & \archivo{psd_analysis.py} \\
+Espectro y OBW 99 \% (R01–R04) & Barrer perfiles, \texttt{sh 0..3}, \emph{whitening}/Manchester y \texttt{PaRamp}. GFSK BT 0,5 iguala Carson ($\times 0{,}95$); FSK rectangular ($h \approx 2$) lo supera en 33–39 \%. & \archivo{tx_resiliencia}, \archivo{analizar_resiliencia.py} \\
+Linealidad de potencia (R05) & Por cable con atenuación fija; barrer −2…+17/+20 dBm y verificar pendiente 1 dB/dB y saltos entre modos PA. & \archivo{psd_analysis.py} \\
+Armónicos & Barrido hasta 1,3 GHz: 2.º armónico (867,84 MHz) \textbf{≤ −36 dBm}; 3.º (1301,76 MHz) \textbf{≤ −30 dBm} \parencite[§5.9.2, tabla 19]{etsi300220}. & \archivo{scan_power.sh}, \archivo{plot_rtl_power.py} \\
+RSSI y sensibilidad (\label{sec:exp-rssi}\label{sec:exp-sens}PER) & Atenuación variable hasta 100–120 dB (200 paquetes/nivel) con \texttt{rx\_node}; comparar contra \cref{tab:sens}. & \archivo{serial_logger.py}, \archivo{per_report.py} \\
+FEI frente a SDR & \texttt{tx\_node} en paquetes + \texttt{rx\_node} (\texttt{fei on}): medir sobre el preámbulo (una CW centrada cae en la muesca del DCC). & \archivo{freq_drift.py} \\
+Coexistencia 2 TX (\label{sec:exp-coex}R07–R12) & Dos placas redondas simultáneas: cruce en X (\texttt{R09B}), FHSS pseudoaleatorio (\texttt{R09C}), captura cocanal (\texttt{R07}, pendiente) y víctima estrecha frente a agresor ancho (\texttt{R10}, pendiente). & \archivo{pruebas_resiliencia/}, GNU Radio (\texttt{.cf32}) \\
+\bottomrule
+\end{tabularx}
+\caption{Resumen de medidas de caracterización. Los resultados reales obtenidos con SDR se presentan en el \cref{ch:resultados}.}
+\end{table}

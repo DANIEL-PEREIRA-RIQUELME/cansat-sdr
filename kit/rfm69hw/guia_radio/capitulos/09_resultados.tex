@@ -1,0 +1,88 @@
+\chapter{Resultados experimentales con SDR}\label{ch:resultados}
+
+Este capítulo resume los \textbf{resultados reales} obtenidos sobre banco con dos placas redondas CanSat (\texttt{2250789A-Y8-201103}) emitiendo a \textbf{0 dBm} hacia un receptor RTL-SDR capturando IQ en bruto (\texttt{complex64}, $f_s = 2{,}4$ MS/s, AGC desactivado, GNU Radio 3.10.12). Las cifras coinciden con los JSON generados por \archivo{pruebas_resiliencia/scripts/analizar_resiliencia.py} (0 muestras perdidas y 0 valores no finitos en las cinco capturas).
+
+\section{Inventario de capturas y saturación del ADC}
+
+\begin{table}[H]
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l r r r c L@{}}
+\toprule
+Prueba & Gan. & $f_c$ [MHz] & Dur. & Clipping & Estado & Observación clave \\
+\midrule
+\texttt{R01} lineal & \textbf{0 dB} & 433,820 & 76,0 s & \texttt{0,00e+0} & \textbf{PASS} & OBW 99 \%: 14,1 kHz (\texttt{4k8}) → 1197,7 kHz (\texttt{300k}); SNR 48,1–62,3 dB. \\
+\texttt{R09B} lineal & \textbf{0 dB} & 433,850 & 96,0 s & \texttt{2,36e-4} & \textbf{PASS} & Cruce en X (±100 kHz/paso), colisión en \texttt{S4}; SNR 56,7–60,9 dB. \\
+\texttt{R09C} lineal & \textbf{0 dB} & 433,850 & 46,0 s & \texttt{2,39e-2} & PARCIAL* & 8 canales nítidos (SNR 56,0 dB); grabación 6,47 s tarde (*veredicto autom.: FAIL). \\
+\texttt{R01} sat. & 15 dB & 433,820 & 76,0 s & \texttt{2,82e-1} & SAT. & Recorte 7–82 \%/paso y réplicas espurias (OBW \texttt{1k2}: 198 vs 105,5 kHz). \\
+\texttt{R09C} sat. & 15 dB & 433,850 & 46,0 s & \texttt{7,43e-1} & SAT. & Saturada en amplitud, pero 200/200 saltos LFSR verificados (100 \%). \\
+\bottomrule
+\end{tabularx}
+\caption{Inventario de las cinco capturas reales (1 de diciembre de 2026).}\label{tab:res-inv}
+\end{table}
+
+En las gráficas PSD del analizador se usa una única \textbf{ventana Hann periódica} ($N_{\text{FFT}} = 2048$, $\Delta f = 1{,}172$ kHz, $\text{ENBW} = 1{,}76$ kHz, 0~\% de solape) con cuatro estadísticos temporales: \emph{max-hold} (eleva el suelo $+9{,}7$ a $+14{,}0$ dB), \emph{Welch mean} (diluido por el ciclo de trabajo $D$), \emph{burst-gated mean} (solo tramas activas $> +2$ dB sobre el suelo; estimador principal de OBW 99 \%) y perfil de ruido (percentil 10 suavizado). Cada fila del \emph{waterfall} (199,7 ms) es el \emph{max-hold} de 234 tramas de 0,853 ms (garantizando capturar al menos una trama entera para ráfagas $\ge 1{,}71$ ms).
+
+\figuralandscape{espec3d_r01_real}{0}{Espectrograma 3D reconstruido directamente de la captura real \texttt{R01} a 0 dB lineal (izquierda) y comparativa directa 15 dB saturado frente a 0 dB lineal (derecha). Escala calibrada en dBFS con \archivo{R01_resumen.json}.}{fig:espec3d-r01}
+
+\section{\texttt{R01}: escalera de ancho de banda y regla de Carson}
+
+\begin{table}[H]
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l L r r r r r c r@{}}
+\toprule
+Paso & Perfil & $B_C$ & OBW 99 \% & OBW/$B_C$ & −20 dB & SNR & Duty med. & OBW 15 dB \\
+\midrule
+\texttt{S0} & \texttt{4k8/5k} GFSK BT 0,5 & 14,8 & \textbf{14,1} & \textbf{0,95} & 16,4 & 62,3 & 68,8 \% & 14,1 \\
+\texttt{S1} & \texttt{1k2/50k} FSK & 101,2 & \textbf{105,5} & 1,04 & 107,8 & 62,0 & 82,2 \% & 198,0 \\
+\texttt{S2} & \texttt{55k5/50k} FSK & 155,6 & \textbf{216,8} & 1,39 & 185,2 & 57,3 & 19,3 \% & 256,6 \\
+\texttt{S3} & \texttt{100k/100k} FSK & 300,0 & \textbf{418,4} & 1,39 & 403,1 & 57,8 & 19,1 \% & 441,8 \\
+\texttt{S4} & \texttt{150k/150k} FSK & 450,0 & \textbf{612,9} & 1,36 & 605,9 & 55,0 & 16,4 \% & 665,6 \\
+\texttt{S5} & \texttt{250k/250k} FSK & 750,0 & \textbf{1027,7} & 1,37 & 1005,5 & 49,4 & 11,2 \% & 1128,5 \\
+\texttt{S6} & \texttt{300k/300k} FSK & 900,0 & \textbf{1197,7} & 1,33 & 1203,5 & 48,1 & 10,0 \% & 1292,6 \\
+\bottomrule
+\end{tabularx}
+\caption{Métricas por escalón de \texttt{R01} a 0 dB (anchos en kHz, SNR en dB, \texttt{clip = 0,000}) y OBW a 15 dB.}\label{tab:res-r01}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{res_r01_carson}
+    \caption{Resultados reales de \texttt{R01}: OBW 99 \% frente a Carson y saturación a 15 dB (izquierda), y SNR junto al ciclo de trabajo por escalón (derecha).}\label{fig:res-r01}
+\end{figure}
+
+\begin{itemize}
+    \item \textbf{GFSK frente a FSK rectangular:} en \texttt{S0} (\texttt{4k8} GFSK BT 0,5) el OBW real (\textbf{14,1 kHz}) coincide con Carson (14,8 kHz, razón \textbf{0,95}). En \texttt{S2}–\texttt{S6} (FSK sin filtrar, $h \approx 2$), los lóbulos laterales superan Carson en un \textbf{33–39 \%}: el perfil por defecto \texttt{55k} ocupa en realidad \textbf{216,8 kHz}.
+    \item \textbf{Desvío combinado:} en \texttt{S0}–\texttt{S2} el error cristal+SDR vale ≈ \textbf{−27,4 kHz} (−63 ppm). En \texttt{S5}/\texttt{S6} el centroide se desplaza adicionalmente a −42,5/−45,5 kHz (la posible pendiente del sintonizador R820T es una hipótesis no demostrada con los JSON).
+\end{itemize}
+
+\section{\texttt{R09B}: cruce frontal de dos transmisores (\texttt{55k}, 0 dB)}
+
+Placa A barre de 433,52 a 434,32 MHz ($+100$ kHz/paso) y Placa B en sentido contrario ($-100$ kHz/paso), cruzándose en \texttt{S4} (433,92 MHz). Las separaciones ensayadas son 800, 600, 400, 200 y 0 kHz.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{res_r09b_cruce}
+    \caption{Resultados reales de \texttt{R09B} (0 dB, \texttt{clip = 2,36e-4}): trayectorias medidas frente a nominales y contracción simétrica del OBW conjunto en \texttt{S4}.}\label{fig:res-r09b}
+\end{figure}
+
+Pendientes medidas: \textbf{+100,0 kHz/paso} (TX-A) y \textbf{−99,9 kHz/paso} (TX-B), error relativo máximo \textbf{0,86 kHz} en pasos sin solape (1,35 kHz en \texttt{S4}, medida compartida por ambos TX). Los dos transmisores se resuelven limpiamente como picos independientes a \textbf{≥ 400 kHz} (solape parcial a 200 kHz; 300 kHz no fue ensayado).
+
+\section{\texttt{R09C}: \emph{frequency hopping} pseudoaleatorio (\texttt{4k8} GFSK)}
+
+TX-A permanece fijo en 433,92 MHz mientras TX-B salta cada 200 ms (LFSR de Galois de 16 bits, semilla \texttt{0xACE1}, máscara \texttt{0xB400}) por 8 canales separados 100 kHz (433,52–434,22 MHz). En la captura lineal (0 dB) los 8 canales (14,1 kHz) se distinguen nítidos dentro de 710,2 kHz (SNR 56,0 dB), aunque arrancó 6,47 s tarde (167/200 saltos) y presentó desfase de marcas \texttt{HOP} —conviene repetirla para descartar cualquier anomalía—. En la captura de 15 dB se verificaron los \textbf{200/200 saltos}: \textbf{100 \% de acierto} en los 166 sin colisión y exactamente \textbf{34/200 colisiones (17,0 \%)} en el canal 4 (433,92 MHz) frente al 12,5 \% asintótico ($+1{,}9\sigma$).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{res_r09c_fhss}
+    \caption{Secuencia real de saltos LFSR en \texttt{R09C} (200 saltos verificados) y distribución de ocupación por canal.}\label{fig:res-r09c}
+\end{figure}
+
+\figuralandscape{espec3d_r09_real}{0}{Espectrogramas 3D reconstruidos de capturas reales RTL-SDR (2,4 MS/s, 0 dB, AGC OFF): cruce en X de \texttt{R09B} (izquierda) y TX-A fijo + 8 canales FHSS de \texttt{R09C} (derecha).}{fig:espec3d-r09}
+
+\section{Conclusiones para el diseño del enlace CanSat}
+
+\begin{enumerate}
+    \item \textbf{Selección de perfil (requisito R12 / guía ESA T11):} \texttt{55k} FSK rectangular (OBW real \textbf{216,8 kHz}) muestra solape parcial a 200 kHz y solo se separa limpiamente a ≥ 400 kHz. Para coexistir en canales de 100 kHz, el perfil recomendado es \textbf{\texttt{4k8} GFSK BT = 0,5} (OBW real \textbf{14,1 kHz}).
+    \item \textbf{Normativa SRD (ETSI EN 300 220-1 / CEPT 70-03):} a +10 dBm PRA, limitar el ciclo a ≤ 10~\% por hora. Para el régimen de 1 mW PRA sin límite de ciclo, los modos $> 250$ kHz (\texttt{S3}–\texttt{S6}) están sujetos además al límite de \textbf{−13 dBm/10 kHz}: \emph{su cumplimiento no ha sido demostrado aún} y requiere una medida de PSD calibrada o reducir potencia.
+    \item \textbf{Buenas prácticas de captura:} desactivar siempre el AGC, usar \textbf{0 dB de ganancia manual} en mesa (o bajar TX a −2 dBm / separar antenas 2–3 m en pruebas duales como \texttt{R09C}), y arrancar la grabación SDR 2–3 s antes que \texttt{orquestador\_tx.py}.
+\end{enumerate}

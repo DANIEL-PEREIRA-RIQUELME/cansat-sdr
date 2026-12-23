@@ -1,0 +1,208 @@
+\documentclass[10pt,a4paper,landscape]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[a4paper,landscape,margin=0cm]{geometry}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{calc,arrows.meta}
+\usepackage[most]{tcolorbox}
+
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\DeclareUnicodeCharacter{25A1}{\ensuremath{\square}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+\DeclareUnicodeCharacter{00F8}{\o}
+\DeclareUnicodeCharacter{00D8}{\O}
+\DeclareUnicodeCharacter{03A9}{\ensuremath{\Omega}}
+\DeclareUnicodeCharacter{2717}{\ensuremath{\times}}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+% === Paleta LEGO minimalista ===
+\definecolor{LegoBg}{HTML}{EDF5FC}
+\definecolor{LegoPanel}{HTML}{DCECFB}
+\definecolor{LegoBlue}{HTML}{006CB7}
+\definecolor{LegoNavy}{HTML}{102A4C}
+\definecolor{LegoRed}{HTML}{D11013}
+\definecolor{LegoYellow}{HTML}{FFCF00}
+\definecolor{LegoGreen}{HTML}{1B8A4B}
+\definecolor{LegoOrange}{HTML}{E06D10}
+\definecolor{LegoInk}{HTML}{1A2433}
+\definecolor{LegoMuted}{HTML}{6B7C93}
+\definecolor{PinSpi}{HTML}{0D7878}
+\definecolor{PinExp}{HTML}{734BA0}
+
+% === Icono individual de pieza ===
+\newcommand{\legopart}[3]{%
+  \begin{minipage}[t]{2.55cm}\centering
+    \includegraphics[width=2.35cm,height=1.65cm,keepaspectratio]{renders/montaje/#1}\\[1pt]
+    {\fontsize{11pt}{11.5pt}\selectfont\bfseries\color{LegoNavy}#2}\\[-1pt]
+    {\fontsize{7.4pt}{8.2pt}\selectfont\color{LegoInk}#3}
+  \end{minipage}%
+}
+
+% === Indicador minimalista de progreso (18 puntos) ===
+\newcommand{\legodots}[1]{%
+  \begin{tikzpicture}[baseline=-2pt]
+    \foreach \k in {1,...,18}{%
+      \ifnum\k=#1
+        \fill[LegoRed] (\k*0.29, 0) circle (0.105cm);
+      \else
+        \ifnum\k<#1
+          \fill[LegoBlue] (\k*0.29, 0) circle (0.075cm);
+        \else
+          \fill[LegoBlue!28] (\k*0.29, 0) circle (0.070cm);
+        \fi
+      \fi
+    }
+  \end{tikzpicture}%
+}
+
+% === Insignia circular "Voltear 180°" ===
+\newcommand{\drawflipbadge}[1]{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \coordinate (fb) at ($(current page.north east)+(-2.2cm, -3.1cm)$);
+    \fill[LegoYellow, draw=LegoNavy, line width=1.6pt] (fb) circle (1.08cm);
+    \draw[LegoNavy, line width=2.1pt, -{Stealth[length=5.5pt]}]
+      ($(fb)+(140:0.78cm)$) arc (140:-140:0.78cm);
+    \node[anchor=center, font=\sffamily\bfseries\fontsize{8pt}{9.2pt}\selectfont, text=LegoNavy, align=center]
+      at (fb) {180°\\#1};
+  \end{tikzpicture}%
+}
+
+% === Página de paso ultraminimalista: SOLO piezas + animación 3D ===
+\newcommand{\legostep}[7]{%
+\newpage
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[LegoBg] (current page.south west) rectangle (current page.north east);
+  \fill[white, rounded corners=14pt, draw=LegoBlue!22, line width=1.1pt]
+    ($(current page.south west)+(0.65cm, 0.65cm)$) rectangle ($(current page.north east)+(-0.65cm, -0.65cm)$);
+
+  % Animación 3D protagonista
+  \node[anchor=center] at ($(current page.center)+(2.85cm, -0.15cm)$) {%
+    \includegraphics[width=21.8cm, height=18.2cm, keepaspectratio]{renders/montaje/#7}%
+  };
+
+  % Caja de piezas (arriba-izquierda)
+  \node[anchor=north west] (partsbox) at ($(current page.north west)+(1.15cm, -1.10cm)$) {%
+    \begin{tcolorbox}[enhanced, width=6.15cm, colback=LegoPanel, colframe=LegoBlue, boxrule=1.6pt,
+      arc=9pt, left=5pt, right=5pt, top=8pt, bottom=8pt]
+      \centering #6
+    \end{tcolorbox}%
+  };
+
+  % Número de paso gigante
+  \node[anchor=north west, font=\sffamily\bfseries\fontsize{60pt}{60pt}\selectfont, text=LegoNavy]
+    at ($(partsbox.south west)+(0.15cm, -0.30cm)$) {#1};
+
+  % Pastillas discretas arriba-derecha (Cara + Acción)
+  \node[anchor=north east] (facepill) at ($(current page.north east)+(-1.15cm, -1.10cm)$) {%
+    \begin{tcolorbox}[hbox, colback=#3, colframe=#3, arc=5pt, left=7pt, right=7pt, top=3pt, bottom=3pt, boxsep=0pt]
+      {\sffamily\bfseries\fontsize{8.5pt}{9pt}\selectfont\color{white}#2}
+    \end{tcolorbox}%
+  };
+  \node[anchor=east] at ($(facepill.west)+(-0.20cm, 0cm)$) {%
+    \begin{tcolorbox}[hbox, colback=#5, colframe=#5, arc=5pt, left=7pt, right=7pt, top=3pt, bottom=3pt, boxsep=0pt]
+      {\sffamily\bfseries\fontsize{8.5pt}{9pt}\selectfont\color{white}#4}
+    \end{tcolorbox}%
+  };
+
+  % Progreso minimalista en esquina inferior izquierda
+  \node[anchor=south west] at ($(current page.south west)+(1.15cm, 1.05cm)$) {\legodots{#1}};
+\end{tikzpicture}%
+\null
+}
+
+\begin{document}
+
+% ===========================================================================
+% PORTADA ULTRAMINIMALISTA
+% ===========================================================================
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[LegoBg] (current page.south west) rectangle (current page.north east);
+  \fill[white, rounded corners=16pt, draw=LegoBlue!22, line width=1.2pt]
+    ($(current page.south west)+(0.8cm, 0.8cm)$) rectangle ($(current page.north east)+(-0.8cm, -0.8cm)$);
+
+  % Gran render 3D del satélite 100 % montado (todas las piezas visibles incl. LED RGB, R1–R3, antena 17,5 cm)
+  \node[anchor=center] at ($(current page.center)+(2.6cm, -0.1cm)$) {%
+    \includegraphics[width=21.2cm, height=17.4cm, keepaspectratio]{renders/montaje/hero_completo.png}%
+  };
+
+  \node[anchor=north west] (logo) at ($(current page.north west)+(1.5cm, -1.55cm)$) {%
+    \begin{tcolorbox}[hbox, colback=LegoRed, colframe=LegoRed, arc=5pt, left=9pt, right=9pt, top=4pt, bottom=4pt, boxsep=0pt]
+      {\sffamily\bfseries\fontsize{13pt}{13pt}\selectfont\color{white}CANSAT}
+    \end{tcolorbox}%
+  };
+  \node[anchor=north west, font=\sffamily\bfseries\fontsize{28pt}{31pt}\selectfont, text=LegoNavy, align=left]
+    (ttl) at ($(logo.south west)+(0cm, -0.45cm)$) {MONTAJE\\SATÉLITE};
+  \node[anchor=north west, font=\sffamily\fontsize{10.5pt}{13pt}\selectfont, text=LegoMuted, align=left]
+    at ($(ttl.south west)+(0cm, -0.30cm)$) {\texttt{2250789A-Y8-201103}\\3,3 V · 433 MHz · 18 pasos};
+
+  \node[anchor=south west, font=\sffamily\bfseries\fontsize{9pt}{10pt}\selectfont, text=LegoBlue]
+    at ($(current page.south west)+(1.5cm, 1.35cm)$) {ESERO ESPAÑA};
+\end{tikzpicture}
+\null
+
+% ===========================================================================
+% LOS 18 PASOS DE MONTAJE
+% ===========================================================================
+\legostep{1}{CARA A}{LegoBlue}{SOLDAR}{LegoOrange}{\legopart{icon_pcb_redonda.png}{1×}{Placa redonda}\hspace{4pt}\legopart{icon_buzzer.png}{1×}{Zumbador}}{paso_01.png}
+\legostep{2}{CARA A}{LegoBlue}{SOLDAR}{LegoOrange}{\legopart{icon_res_100.png}{3×}{R 100 Ω}}{paso_02.png}
+\legostep{3}{CARA A}{LegoBlue}{SOLDAR}{LegoOrange}{\legopart{icon_led_rgb.png}{1×}{LED RGB 4p}}{paso_03.png}
+\legostep{4}{CARA A}{LegoBlue}{SOLDAR}{LegoOrange}{\legopart{icon_sw1.png}{1×}{Interruptor}}{paso_04.png}
+\legostep{5}{CARA A}{LegoBlue}{SOLDAR}{LegoOrange}{\legopart{icon_macho_2p.png}{1×}{Macho 2p}}{paso_05.png}
+\legostep{6}{CARA A}{LegoBlue}{SOLDAR}{LegoOrange}{\legopart{icon_hembra_12p.png}{2×}{Hembra 12p}}{paso_06.png}
+\legostep{7}{CARA A}{LegoBlue}{SOLDAR}{LegoOrange}{\legopart{icon_hembra_6p.png}{1×}{Hembra 6p}\hspace{4pt}\legopart{icon_hembra_2p.png}{1×}{Hembra 2p}}{paso_07.png}
+\legostep{8}{CARA A}{LegoBlue}{SOLDAR}{LegoOrange}{\legopart{icon_hembra_6p.png}{1×}{Hembra 6p}}{paso_08.png}
+\legostep{9}{CARA A}{LegoBlue}{SOLDAR}{LegoOrange}{\legopart{icon_hembra_6p.png}{1×}{Hembra 6p}}{paso_09.png}
+\legostep{10}{SUB-MONTAJE}{PinExp}{SOLDAR}{LegoOrange}{\legopart{icon_promini.png}{1×}{Pro Mini}\hspace{4pt}\legopart{icon_macho_12p.png}{2×}{Macho 12p}\\[6pt]\legopart{icon_macho_6p.png}{1×}{Macho 6p}\hspace{4pt}\legopart{icon_macho_2p_i2c.png}{1×}{Macho 2p}}{paso_10.png}
+\legostep{11}{CARA A}{LegoBlue}{ENCAJAR}{LegoGreen}{\legopart{icon_promini_pines.png}{1×}{Pro Mini}}{paso_11.png}
+\legostep{12}{SUB-MONTAJE}{PinExp}{SOLDAR}{LegoOrange}{\legopart{icon_bmp280.png}{1×}{GY-BMP280}\hspace{4pt}\legopart{icon_macho_6p.png}{1×}{Macho 6p}}{paso_12.png}
+\legostep{13}{CARA A}{LegoBlue}{ENCAJAR}{LegoGreen}{\legopart{icon_bmp280_pines.png}{1×}{GY-BMP280}}{paso_13.png}
+\legostep{14}{CARA A}{LegoBlue}{SOLDAR}{LegoOrange}{\legopart{icon_hw125.png}{1×}{HW-125 SD}}{paso_14.png}
+\legostep{15}{CARA B}{PinSpi}{SOLDAR SMD}{LegoOrange}{\legopart{icon_rfm69.png}{1×}{RFM69HW}}{paso_15.png}
+\drawflipbadge{CARA B}
+\legostep{16}{CARA B}{PinSpi}{SOLDAR}{LegoOrange}{\legopart{icon_mpu6050.png}{1×}{GY-521 MPU}\hspace{4pt}\legopart{icon_macho_8p.png}{1×}{Macho 8p}}{paso_16.png}
+\legostep{17}{CARA A}{LegoBlue}{SOLDAR}{LegoOrange}{\legopart{icon_antena_175.png}{1×}{Cable 17,5 cm}}{paso_17.png}
+\drawflipbadge{CARA A}
+\legostep{18}{CARA A}{LegoBlue}{ENCAJAR}{LegoGreen}{\legopart{icon_hembra_6p.png}{1×}{Hembra 6p}\hspace{4pt}\legopart{icon_ft232.png}{1×}{FT232RL 3,3V}}{paso_18.png}
+
+
+% ===========================================================================
+% PÁGINA FINAL: RESULTADO COMPLETO (CARA A + CARA B)
+% ===========================================================================
+\newpage
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[LegoBg] (current page.south west) rectangle (current page.north east);
+  \fill[white, rounded corners=14pt, draw=LegoBlue!22, line width=1.1pt]
+    ($(current page.south west)+(0.65cm, 0.65cm)$) rectangle ($(current page.north east)+(-0.65cm, -0.65cm)$);
+
+  \node[anchor=north] at ($(current page.north)+(-7.0cm, -1.25cm)$) {%
+    \begin{tcolorbox}[hbox, colback=LegoBlue, colframe=LegoBlue, arc=5pt, left=10pt, right=10pt, top=3.5pt, bottom=3.5pt, boxsep=0pt]
+      {\sffamily\bfseries\fontsize{10pt}{10.5pt}\selectfont\color{white}CARA A}
+    \end{tcolorbox}%
+  };
+  \node[anchor=center] at ($(current page.center)+(-7.0cm, -0.55cm)$) {%
+    \includegraphics[width=13.2cm, height=15.4cm, keepaspectratio]{renders/montaje/final_cara_a.png}%
+  };
+
+  \draw[LegoBlue!25, line width=1pt] ($(current page.north)+(0, -1.6cm)$) -- ($(current page.south)+(0, 1.6cm)$);
+
+  \node[anchor=north] at ($(current page.north)+(+7.0cm, -1.25cm)$) {%
+    \begin{tcolorbox}[hbox, colback=PinSpi, colframe=PinSpi, arc=5pt, left=10pt, right=10pt, top=3.5pt, bottom=3.5pt, boxsep=0pt]
+      {\sffamily\bfseries\fontsize{10pt}{10.5pt}\selectfont\color{white}CARA B}
+    \end{tcolorbox}%
+  };
+  \node[anchor=center] at ($(current page.center)+(+7.0cm, -0.55cm)$) {%
+    \includegraphics[width=13.2cm, height=15.4cm, keepaspectratio]{renders/montaje/final_cara_b.png}%
+  };
+\end{tikzpicture}
+\null
+
+\end{document}

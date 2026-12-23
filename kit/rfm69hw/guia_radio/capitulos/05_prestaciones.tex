@@ -1,0 +1,51 @@
+\chapter{Prestaciones: sensibilidad, selectividad y alcance}\label{ch:prestaciones}
+
+\section{Sensibilidad y selectividad}
+
+La sensibilidad (BER 0,1 \%) viene fijada por el ruido integrado en el filtro de canal:
+\[ S \approx -174\ \text{dBm/Hz} + 10\log_{10}(B_{ruido}) + NF + \text{SNR}_{min}. \]
+Duplicar \texttt{RxBw} empeora la sensibilidad ≈ 3 dB.
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l l l L@{}}
+\toprule
+Condición (datasheet) & Sensibilidad & Perfil afín & Comportamiento en el firmware \\
+\midrule
+FSK 1,2 kbit/s, $F_{dev}$ 5 kHz, RxBw 10 kHz (+ \emph{boost}) & −118 (−120) dBm & -- & requiere perfil estrecho propio (\cref{sec:ideas}) \\
+FSK 4,8 kbit/s, $F_{dev}$ 5 kHz & −114 dBm & \texttt{m 4k8} & \texttt{4k8} usa GFSK BT 0,5 y RxBw 41,7 kHz (≈ 5–6 dB menos) \\
+FSK 38,4 kbit/s, $F_{dev}$ 40 kHz & −105 dBm & \texttt{m 55k} & algo peor por mayor $BR$ y RxBw 125 kHz \\
+OOK 4,8 kbit/s & −112 dBm & -- & definido en \texttt{R02}/\texttt{R11} (pendiente de captura) \\
+\bottomrule
+\end{tabularx}
+\caption{Sensibilidad de referencia \parencite{rfm69hw}.}\label{tab:sens}
+\end{table}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l l L@{}}
+\toprule
+Parámetro & Valor típico & Significado \\
+\midrule
+Rechazo cocanal (CCR) & −10 dB & un interferente dentro del filtro debe llegar 10 dB más bajo \\
+Rechazo canal adyacente (ACR) & 42 dB (±25/±50 kHz) & con RxBw 10 kHz, un canal vecino puede ser 42 dB más fuerte \\
+Bloqueo / IIP3 (G1) & 66–79 dB (1–10 MHz) / −18 dBm & inmunidad a señales fuertes lejanas y punto de intermodulación \\
+Rango RSSI / Ruido de fase TX & −115…0 dBm / −99 dBc/Hz (50 kHz) & ventana útil de medida y ruido de fase del VCO \\
+Potencia canal adyacente & −37 dBm (±25 kHz, BT 0,5) & energía residual en canal contiguo \\
+\bottomrule
+\end{tabularx}
+\caption{Selectividad y linealidad (datasheet \parencite{rfm69hw}, RxBw = 10 kHz).}
+\end{table}
+
+Con dos equipos separados 100 kHz en \texttt{m 55k} (RxBw = ±125 kHz), el interferente cae \textbf{dentro} del filtro y domina el rechazo cocanal (−10 dB). Con \texttt{m 4k8} y filtro ajustado pasa a ser canal adyacente (≈ 40 dB de rechazo).
+
+\section{Balance de enlace y alcance}
+
+\[ P_{rx} = P_{tx} + G_{tx} + G_{rx} - L_{fs} - L_{otras}, \qquad L_{fs} = 32{,}44 + 20\log_{10} f_{MHz} + 20\log_{10} d_{km} \]
+A 433,92 MHz ($\lambda = 69{,}1$ cm), $L_{fs} = 25{,}2$ dB a 1 m y 85,2 dB a 1 km (+6 dB por cada duplicación de distancia). En espacio libre con antenas de 0 dBi y 20 dB de margen, 0 dBm alcanza ≈ 1 km a −105 dBm y ≈ 2,8 km a −114 dBm; en campo real, la orientación del monopolo, el terreno y el cuerpo restan 20–30 dB. El cálculo completo está automatizado en \archivo{pruebas_resiliencia/analisis/link_budget.py}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.78\textwidth]{alcance}
+    \caption{Alcance teórico en espacio libre según potencia y sensibilidad.}\label{fig:alcance}
+\end{figure}

@@ -1,0 +1,69 @@
+\chapter{Firmware}\label{ch:firmware}
+
+El código está en \repo{firmware/} (comentarios en inglés) y usa los pines verificados de \repo{firmware/libraries/Rfm69Lite/src/CansatBoard.h}.
+
+\section{Controlador \texttt{Rfm69Lite}}\label{sec:rfm69lite}
+
+\repo{firmware/libraries/Rfm69Lite} controla el RFM69HW por instancia (sin variables estáticas globales) mediante \emph{polling} por SPI a 4 MHz, sin usar \pLibre{DIO0}. Su trama es compatible con LowPowerLab \autocite{lowpowerlab} sin cifrado:
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l l L@{}}
+\toprule
+Campo & Bytes & Contenido \\
+\midrule
+Preámbulo / Sync & 3 + 2 & \texttt{0xAA × 3} · \texttt{0x2D}, \texttt{NETWORK\_ID} (100 = \texttt{0x64}) \\
+Longitud + cabecera & 1 + 3 & longitud $N + 3$ · destino (\texttt{1} estación), origen (\texttt{2} satélite), control \\
+Datos + CRC-16 & $N ≤ 61$ + 2 & carga útil ASCII + CRC-16 CCITT verificado por hardware \\
+\bottomrule
+\end{tabularx}
+\caption{Trama de \texttt{Rfm69Lite}. Con $N = 32$ B son 43 B en aire (6,2 ms a 55,5 kbit/s; ciclo 0,6 \% a 1 pkt/s).}\label{tab:trama}
+\end{table}
+
+\texttt{begin()} pulsa \pRadio{D3 RESET} en alto (200 µs + 10 ms), verifica \texttt{RegVersion = 0x24}, fija 433,92 MHz (\texttt{0x6C7AE1}, paso 61,035 Hz), perfil \texttt{55k} y 0 dBm. API principal: \texttt{applyPreset()}, \texttt{setFrequency(hz)}, \texttt{setPowerDbm(dbm)} (−2…+20), \texttt{sendPacket()}, \texttt{startRx()}, \texttt{readPacket()}, \texttt{lastRssi()}, \texttt{startCw(CW\_CENTER)}, \texttt{stopCw()}, \texttt{sleep()} y \texttt{standby()}.
+
+\section{Programa de vuelo: \texttt{cansat\_mision}}\label{sec:mision}
+
+\repo{firmware/cansat_mision/cansat_mision.ino} integra todos los subsistemas del satélite. Al arrancar sube \pRadio{D10 NSS} y \pSat{D4 CS}, inicializa BMP280 ($P_0$ = media de 8 lecturas), MPU-6050 (±16 g, ±1\,000 °/s), microSD (\texttt{LOGnn.CSV}) y radio, y emite en \pSat{+ D6} 1 pitido agudo (2048 Hz) + LED verde si BMP280, MPU-6050 y radio responden, o 2 pitidos graves (800/600 Hz) + LED rojo si alguno falla (la microSD no interviene en este chequeo). Cada segundo (\texttt{PERIOD\_MS = 1000}): lee sensores, actualiza la máquina de estados (rampa → vuelo > 5 m → aterrizado tras superar 30 m, bajar de 30 m y variar < 0,5 m en 10 muestras), guarda en microSD (\texttt{flush()} cada 10 líneas), transmite por radio y, tras aterrizar, activa la baliza (3 pitidos cada 2 s).
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l L@{}}
+\toprule
+Destino & Formato \\
+\midrule
+microSD (\texttt{LOGnn.CSV}) & \archivo{ms,P_Pa,T_cC,alt_dm,ax_mg,ay_mg,az_mg,gx_dds,gy_dds,gz_dds,state,flags} \\
+radio (≤ 61 B) & \archivo{CS,S,<seq>,<ms>,<P_Pa>,<T_cC>,<alt_dm>,<ax_mg>,<ay_mg>,<az_mg>,<flags>} \\
+\texttt{flags} (máscara) & b0 BMP280 · b1 MPU-6050 · b2 microSD · b3 radio · b4 TX activa (\texttt{31} = todo activo) \\
+\bottomrule
+\end{tabularx}
+\caption{Telemetría de \texttt{cansat\_mision}. El bit 4 lee \texttt{SWITCH\_PIN = D7} (\texttt{INPUT\_PULLUP}, libre en la placa redonda → permanece a 1 salvo que se lleve \pExp{D7} a \pMasa{GND}; el corte general físico lo hace \secbox{S9 · SW1}).}\label{tab:datos-mision}
+\end{table}
+
+La frecuencia asignada (R10) se ajusta con \texttt{\#define DEFAULT\_FREQ\_HZ}. Los registros se grafican con \repo{pruebas_resiliencia/analisis/plot_mision.py} (\texttt{python pruebas_resiliencia/analisis/plot\_mision.py LOG03.CSV --out vuelo.png}):
+
+\figura[\textwidth]{plot_mision}{Ejemplo de \texttt{plot\_mision.py} con datos sintéticos de vuelo y aterrizaje.}{fig:plot-mision}
+
+\section{Estación (\texttt{rx\_node}) y transmisores de laboratorio}\label{sec:rxnode}\label{sec:txnode}
+
+\repo{firmware/rx_node/rx_node.ino} recibe en la placa cuadrada (\secbox{C1 · U1}) paquetes de \texttt{A}–\texttt{D} y \texttt{S}, contabiliza pérdidas por secuencia y emite CSV a 38\,400 baudios:
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l L@{}}
+\toprule
+Línea CSV & Campos \\
+\midrule
+\texttt{RX} & \archivo{RX,<ms>,<from>,<to>,<len>,<rssi>,<id>,<seq>,<gap>,<payload>} \\
+\texttt{STAT} & \texttt{STAT,<ms>,<id>,<rx>,<lost>,<PER\%>} \\
+\texttt{FEI} & \archivo{FEI,<ms>,<fei_hz>,<rssi>} \\
+\bottomrule
+\end{tabularx}
+\caption{Salida serie de \texttt{rx\_node}. Órdenes: \texttt{?}, \texttt{help}, \texttt{f <Hz>}, \texttt{m 1k2|55k|4k8}, \texttt{br}, \texttt{fd}, \texttt{bw <hex>}, \texttt{net <id>}, \texttt{boost on|off}, \texttt{fei on|off}, \texttt{stat <s>}, \texttt{reset}, \texttt{dump}.}\label{tab:rxnode}
+\end{table}
+
+Para medidas RF existen dos transmisores de consola (38\,400 baudios, arranque en 0 dBm y TX apagado):
+\begin{itemize}
+    \item \repo{firmware/tx_node/tx_node.ino}: \texttt{m 1k2|55k|4k8}, \texttt{f <Hz>}, \texttt{p <dBm>} (−2…+20), \texttt{br}, \texttt{fd}, \texttt{sh 0..3}, \texttt{per}, \texttt{len}, \texttt{tx on|off}, \texttt{v on|off}, \texttt{cw c|off}, \texttt{temp}, \texttt{dump}. \textbf{Nota:} como \pLibre{DIO2} no está cableado en ninguna PCB del kit (\texttt{0xFF}), \texttt{cw hi} y \texttt{cw lo} emiten la portadora central $f_0$ igual que \texttt{cw c}.
+    \item \repo{pruebas_resiliencia/firmware/tx_resiliencia/tx_resiliencia.ino}: añade \texttt{SoftBoot}, \emph{whitening}, Manchester, OOK, \texttt{PaRamp}, saltos FHSS, bloqueo > +13 dBm (\texttt{unlock}) y secuencias automatizadas \texttt{run R00}–\texttt{R12}.
+\end{itemize}

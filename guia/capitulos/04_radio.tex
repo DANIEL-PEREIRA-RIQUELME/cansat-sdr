@@ -1,0 +1,53 @@
+\chapter{Radio}\label{ch:radio}
+
+\section{Módulo RFM69HW}\label{sec:rfm69}
+
+El RFM69HW de HopeRF \autocite{rfm69hw} es un transceptor de 433 MHz basado en el chip Semtech SX1231H \autocite{sx1231h} (FIFO de 66 B, sintetizador PLL fraccional-N a partir de un cristal de 32 MHz con paso $F_{XOSC}/2^{19} ≈ 61{,}035$ Hz, etapa \pAnt{PA\_BOOST} de alta potencia). El kit trae ocho unidades marcadas \texttt{69H} y \texttt{433MHz}. Para el detalle interno completo, consultar \repo{kit/rfm69hw/guia_radio/guia_radio.pdf}.
+
+\figura[0.72\textwidth]{kit/rfm69hw/foto}{RFM69HW (modelo 3D, cara de componentes: RF69 y cristal de 32 MHz).}{fig:rfm69}
+\figura[\textwidth]{kit/rfm69hw/imagen_datasheet_patillaje}{Patillaje superior 3D del RFM69HW (16 \emph{pads} SMD a paso de 2 mm; equivalente a la tabla~1 del datasheet \autocite{rfm69hw}).}{fig:rfm69-top}
+\figura[\textwidth]{radio_pines}{Reverso 3D del RFM69HW (cara que apoya sobre \secbox{S13 · U1} en redonda y \secbox{C1 · U1} en cuadrada).}{fig:radio-pines}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l L@{}}
+\toprule
+Parámetro & Valor \\
+\midrule
+Alimentación & 2,4–3,6 V (SX1231H \autocite[tabla~2, p.~11]{rfm69hw}); máximo absoluto 3,9 V \\
+Potencia de salida (\pAnt{PA\_BOOST}) & \textbf{−2 a +20 dBm} en pasos de 1 dB \autocite[tablas~7 y 10, pp.~14, 21]{rfm69hw}; a +20 dBm, ciclo ≤ 1 \% y ROE ≤ 3:1 \autocite[p.~11]{rfm69hw} \\
+Consumo & TX 95 mA (+17 dBm), 130 mA (+20 dBm) · RX 16 mA · \emph{standby} 1,25 mA · \emph{sleep} 0,1 µA \autocite[tabla~4, p.~12]{rfm69hw} \\
+Sensibilidad & −118 dBm (FSK, 1,2 kbit/s, $F_{dev}$ 5 kHz, RxBw 10 kHz \autocite[tabla~6, p.~13]{rfm69hw}) \\
+Paso de frecuencia / ID & 61,035 Hz \autocite[tabla~5, p.~13]{rfm69hw} · \texttt{RegVersion} (\texttt{0x10}) = \texttt{0x24} \autocite[p.~65]{rfm69hw} \\
+\bottomrule
+\end{tabularx}
+\caption{Datos del RFM69HW.}\label{tab:rfm69}
+\end{table}
+
+\paragraph{Conexión en ambas PCB.} La radio se suelda directamente sobre \secbox{S13 · U1} (cara B de la redonda) o \secbox{C1 · U1} (cara A de la cuadrada): \pAlim{a1 / l8 3,3V}, \pMasa{b1,b3 / r6,r8 GND}, \pSpi{b4 / r5 SCK · D13}, \pSpi{b5 / r4 MISO · D12}, \pSpi{b6 / r3 MOSI · D11}, \pRadio{b7 / r2 NSS · D10}, \pRadio{a8 / l1 RESET · D3} (activo en alto) y \pAnt{b2 / r7 ANT}. Las patillas \pLibre{DIO0–DIO5} no tienen pista (\texttt{Rfm69Lite} trabaja por \emph{polling}) y \pAviso{D5 (¡RST!)} está unido al reset del microcontrolador (\cref{app:placas}). \repo{firmware/rfm69_register_dump} verifica \texttt{RegVersion = 0x24} sin emitir RF.
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l r r l r L@{}}
+\toprule
+Perfil & $BR$ & $F_{dev}$ & Modulación & Carson & OBW 99 \% real (\texttt{R01}) y uso \\
+\midrule
+\texttt{PRESET\_1K2} & 1,2 kbit/s & 50 kHz & FSK & 101,2 kHz & 105,5 kHz: dos tonos discretos a ±50 kHz \\
+\texttt{PRESET\_55K} & 55,5 kbit/s & 50 kHz & FSK & 155,6 kHz & 216,8 kHz: por defecto, compatible LowPowerLab \autocite{lowpowerlab} \\
+\texttt{PRESET\_4K8} & 4,8 kbit/s & 5 kHz & GFSK BT 0,5 & 14,8 kHz & 14,1 kHz: canal estrecho limpio para vuelos simultáneos \\
+\bottomrule
+\end{tabularx}
+\caption{Perfiles de modulación (\repo{firmware/libraries/Rfm69Lite/src/Rfm69Lite.h}) y anchos reales medidos en \repo{pruebas_resiliencia/informe_resiliencia.pdf}.}\label{tab:perfiles}
+\end{table}
+
+\begin{aviso}
+    \pAnt{ANT} es una salida de 50 Ω: nunca transmitir sin antena o carga de 50 Ω conectada.
+\end{aviso}
+
+\section{Antena}\label{sec:antena}
+
+En ambas placas se usa un monopolo $\lambda/4$ de hilo rígido: a 433,92 MHz, $\lambda = 69{,}1$ cm y $\lambda/4 ≈ \mathbf{17{,}3\text{ cm}}$. Se suelda al \emph{pad} SMD central \pAnt{ANT (→U1 b2)} de \secbox{S1 · ANT1} (redonda, cara A) o de \secbox{C13 · J\_ANT1} (cuadrada, cara B); los \emph{pads} laterales son \pMasa{GND} (o soportan un conector SMA de borde).
+
+Por efecto pelicular (≈ 3 µm en cobre a 433 MHz), sirve hilo de cobre desnudo o plateado; al no tener taladro, conviene doblarlo 90° antes de soldarlo tumbado 3–5 mm sobre el \emph{pad} y fijarlo con silicona caliente o epoxi. Con VNA se puede ajustar recortando desde 17,5 cm con \repo{pruebas_resiliencia/analisis/vna_s1p_plot.py}. Las bases ESERO \autocite[R1, p.~7]{bases} exigen que la antena salga solo por la cara superior o inferior (nunca lateralmente) y sobresalga como máximo \textbf{45 mm} antes del despliegue (un hilo de 17,3 cm debe alojarse parcialmente en el interior o plegarse de forma elástica).
+
+\figura[0.95\textwidth]{antena_ant1}{Detalle 3D de \secbox{S1 · ANT1} en cara A de la placa redonda: \emph{pad} central \pAnt{ANT (→U1 b2)} entre dos \emph{pads} de \pMasa{GND}.}{fig:antena-ant1}

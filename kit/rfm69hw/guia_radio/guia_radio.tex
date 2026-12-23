@@ -1,0 +1,39 @@
+%% Guia de la radio RFM69HW del kit CanSat de ESERO Espana
+%% Plantilla: TeXtured 1.5.0 (https://github.com/jdujava/TeXtured), licencia en LICENSE
+%% Compilar:  python figuras.py && latexmk guia_radio.tex
+\newcommand*{\TeXturedVERSION}{1.5.0}
+
+\DocumentMetadata{lang=es, pdfversion=1.7, pdfstandard=A-2u}
+\input{preamble/pdfA-compliance/glyphtounicode}
+
+\documentclass[9pt,a4paper]{extreport}
+
+\input{preamble/toggles}
+\WIPfalse
+
+\input{preamble/main}
+
+\begin{document}
+
+\frontmatter
+\include{capitulos/titulo}
+\contentsandlists
+
+\mainmatter
+\include{capitulos/01_vistazo}
+\include{capitulos/02_dentro}
+\include{capitulos/02b_transmisor}
+\include{capitulos/02c_receptor}
+\include{capitulos/03_modulacion}
+\include{capitulos/04_paquete}
+\include{capitulos/05_prestaciones}
+\include{capitulos/06_codigo}
+\include{capitulos/07_cambiar}
+\include{capitulos/08_caracterizar}
+\include{capitulos/09_resultados}
+
+\backmatter
+\nocite{*}
+\references
+
+\end{document}

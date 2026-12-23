@@ -1,0 +1,725 @@
+%% Nota técnica: receptor SX1231H reproducido en software (panel_web/sx1231_sw.py)
+%% Plantilla: TeXtured 1.5.0 (preámbulo compartido con decodificacion_sdr.tex)
+%% Compilar:  make sx1231
+\newcommand*{\TeXturedVERSION}{1.5.0}
+
+\DocumentMetadata{lang=es, pdfversion=1.7, pdfstandard=A-2u}
+\input{preamble/pdfA-compliance/glyphtounicode}
+
+\documentclass[9pt,a4paper]{extreport}
+
+\newcommand*{\ThesisType}{nota técnica}
+\newcommand*{\ThesisTitle}{El receptor del SX1231H reproducido en software}
+\newcommand*{\ThesisTitlePlaintext}{El receptor del SX1231H reproducido en software}
+\newcommand*{\ThesisAuthor}{Proyecto CANSAT SDR · GranaSAT (UGR)}
+\newcommand*{\ThesisAuthorPlaintext}{Proyecto CANSAT SDR - GranaSAT (UGR)}
+\newcommand*{\YearSubmitted}{2026}
+\newcommand*{\Subject}{Modelo bloque a bloque de la cadena de recepcion del SX1231H (RFM69HW) sobre muestras IQ de un RTL-SDR.}
+\newcommand*{\Keywords}{SX1231H, RFM69HW, SDR, FSK, OOK, CORDIC, AFC, DPLL, CRC}
+\newcommand*{\KeywordsPlaintext}{SX1231H, RFM69HW, SDR, FSK, OOK, CORDIC, AFC, DPLL, CRC}
+
+\input{preamble/toggles}
+\WIPfalse
+
+\input{preamble/main}
+
+\newcommand*{\reg}[1]{\texttt{#1}}
+\newcommand*{\ds}[2]{\parencite[§#1, p.~#2]{sx1231h}}
+
+\begin{document}
+\setlength{\emergencystretch}{2em}
+
+%% ===========================================================================
+\pdfbookmark{Portada}{portada}
+\thispagestyle{empty}
+\begin{center}
+    \vspace*{-1.5cm}
+    {\sffamily\large\color{Gray40} GranaSAT · Universidad de Granada · Proyecto CANSAT SDR\par}
+    \vspace{2.0cm}
+
+    {\sffamily\bfseries\fontsize{26pt}{32pt}\selectfont El receptor del SX1231H\\[0.2em] reproducido en software\par}
+    \vspace{0.8em}
+    {\sffamily\Large\color{Gray40} modelo bloque a bloque del RFM69HW\\ sobre las muestras IQ del RTL-SDR\par}
+
+    \vspace{1.4cm}
+    \resizebox{0.96\textwidth}{!}{%
+    \begin{tikzpicture}[font=\sffamily\scriptsize, >=Stealth,
+        b/.style={draw, rounded corners=2pt, align=center, minimum height=0.95cm, minimum width=1.55cm, inner sep=2pt, fill=blue!6},
+        p/.style={b, fill=green!6}, o/.style={b, fill=orange!10}, a/.style={->, thick}]
+        \node[o] (sdr) at (0,0) {RTL-SDR\\IQ $f_s$};
+        \node[b] (dec) at (2.2,0) {diezmado\\$f_d \geq 4\,$RxBw};
+        \node[b] (nco) at (4.4,0) {NCO\\(AFC)};
+        \node[b] (fir) at (6.6,0) {FIR de canal\\RxBw};
+        \node[b] (dcc) at (8.8,0) {DCC\\$f_c$ = \% RxBw};
+        \node[b] (cor) at (11.0,0) {CORDIC\\$|z|$, $\angle z$};
+        \node[p] (fsk) at (13.4,0.75) {demod.\\FSK};
+        \node[p] (ook) at (13.4,-0.75) {demod.\\OOK};
+        \node[p] (bs) at (15.7,0) {BitSync\\DPLL};
+        \node[p] (pk) at (18.0,0) {motor de\\paquetes};
+        \node[b, fill=black!5] (rs) at (11.0,-1.8) {RSSI y\\secuenciador};
+        \node[b, fill=black!5] (fei) at (6.6,-1.8) {FEI};
+        \draw[a] (sdr) -- (dec); \draw[a] (dec) -- (nco); \draw[a] (nco) -- (fir); \draw[a] (fir) -- (dcc); \draw[a] (dcc) -- (cor);
+        \draw[a] (cor) -- (fsk); \draw[a] (cor) -- (ook); \draw[a] (fsk) -- (bs); \draw[a] (ook) -- (bs); \draw[a] (bs) -- (pk);
+        \draw[a] (cor) -- (rs); \draw[a] (rs) -- (fei); \draw[a] (fei) -| (nco);
+    \end{tikzpicture}}
+
+    \vfill
+    \begin{tabular}{>{\sffamily\color{Gray40}}r @{\hspace{1em}} l}
+        Chip modelado & Semtech SX1231H (módulo HopeRF RFM69HW), receptor digital §3.4\\
+        Código & \archivo{panel_web/sx1231_sw.py} · \archivo{panel_web/sdr_receiver_gr.py}\\
+        Registros & los de \archivo{firmware/libraries/Rfm69Lite} (RxBw \reg{0x42}/\reg{0x53}, sync \reg{0x2D 0x64})\\
+        Complemento de & \archivo{panel_web/decodificacion_sdr.pdf} (demodulador por ráfagas)\\
+    \end{tabular}
+
+    \vspace{1.0cm}
+    {\sffamily Nota técnica del panel web · versión del \today\par}
+\end{center}
+\newpage
+
+{\hypersetup{hidelinks}\tableofcontents}
+
+%% ===========================================================================
+\chapter{Objetivo y alcance}\label{ch:objetivo}
+
+\section{Por qué imitar al chip}
+
+El panel web tenía un único demodulador (descrito en \archivo{panel_web/decodificacion_sdr.pdf}) que trabaja «a posteriori»: aísla cada ráfaga de energía, estima su frecuencia central y su desviación con estadísticos robustos, busca la mejor fase de muestreo y solo entonces decide los bits. Es un buen decodificador de laboratorio, pero no reproduce lo que hace el RFM69HW de la estación de tierra. Esto deja dos preguntas sin respuesta:
+\begin{itemize}
+    \item ¿Una trama que el SDR decodifica la habría recibido también el chip con los registros de \archivo{Rfm69Lite}?
+    \item ¿Qué registro (ancho de canal, DCC, umbral RSSI, AFC, tolerancia del sync…) explica una pérdida concreta en las pruebas \texttt{R00}–\texttt{R12}?
+\end{itemize}
+Para contestarlas, el nuevo demodulador \texttt{sx1231} sigue la cadena de recepción del datasheet bloque a bloque, con los mismos parámetros y sus mismas limitaciones: si el chip no puede, el modelo tampoco.
+
+\section{Qué se puede reproducir}
+
+El SX1231H es un receptor digital: tras el LNA y el mezclador en cuadratura, dos ADC sigma-delta de 1 bit digitalizan I y Q, y todo lo demás (diezmado, filtrado, cancelación de continua, CORDIC, demodulación, AGC digital, sincronismo de bit y gestión de paquetes) se hace en lógica \ds{3.4}{24}. Esa parte digital es la que se reproduce. La analógica se sustituye por el RTL-SDR (\cref{tab:equivalencias}).
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{4.2cm} X@{}}
+\toprule
+Bloque del SX1231H & En el modelo & Fidelidad \\
+\midrule
+LNA y AGC analógico (6 ganancias, 48 dB) & ganancia del RTL-SDR; aritmética en coma flotante & no hace falta: no hay saturación ni ruido de cuantificación en el modelo \\
+Mezclador IQ y ADC $\Sigma\Delta$ & sintonizador del RTL-SDR, LO desplazado 200 kHz y rotador digital & equivalente; el RTL-SDR tiene peor NF y añade su propio error de frecuencia \\
+Decimadores & FIR Kaiser polifásico hasta $f_d \geq 4\,$RxBw & equivalente \\
+Filtro de canal (FIR 16 coef.) & FIR de 16 coeficientes a $4\,$RxBw (más largo si $f_d > 4\,$RxBw) & misma longitud temporal y ancho; los coeficientes de Semtech no son públicos \\
+DCC & paso alto de 1.\textsuperscript{er} orden, $f_c$ = DccFreq & mismo corte; orden no documentado \\
+Filtro complejo OOK & paso bajo trasladado a $+F_{IF} = 0{,}5\,$RxBw & mismo principio \\
+CORDIC & vectorización de 16 iteraciones & mismo algoritmo; número de iteraciones no documentado \\
+RSSI, umbral y secuenciador & ventana $T_{rssi}$, pasos de 0,5 dB, dos muestras sobre el umbral, tiempos de §4.2.3 & fiel; el umbral se fija sobre el suelo medido (no en dBm) \\
+FEI y AFC & 4 bits de preámbulo con RxBwAfc, corrección por NCO & fiel; el estimador concreto no está documentado \\
+Demodulador FSK & derivada de fase, recorte y filtro de ¼ de bit, integra y descarga & mismo principio \\
+Demodulador OOK & pico $-6$ dB con decaimiento, fijo o media & fiel a RegOokPeak/Avg/Fix \\
+Sincronizador de bit & DPLL de 2.\textsuperscript{o} orden sobre la salida bruta & mismas condiciones de uso; lazo concreto no documentado \\
+Motor de paquetes & sync por registro de desplazamiento con SyncTol, longitud variable, DC-free, CRC & bit a bit idéntico \\
+\bottomrule
+\end{tabularx}
+\caption{Correspondencia entre los bloques del SX1231H y el modelo en software.}\label{tab:equivalencias}
+\end{table}
+
+La columna de fidelidad es importante: Semtech documenta \emph{qué} hace cada bloque y sus parámetros, pero no los coeficientes, el orden de los filtros ni los lazos internos. Donde el datasheet calla, el modelo usa la solución de libro más sencilla compatible con lo documentado, y esta nota lo indica en cada caso.
+
+\section{Notación}
+
+$F_{XOSC} = 32$ MHz es el cristal del chip; $F_{STEP} = F_{XOSC}/2^{19} ≈ 61{,}04$ Hz es la resolución de su sintetizador. $BR$ es la velocidad binaria real (tras cuantificar $F_{XOSC}/\operatorname{round}(F_{XOSC}/BR)$), $T_b = 1/BR$, $F_{dev}$ la desviación y $\beta = 2F_{dev}/BR$ el índice de modulación. $f_s$ es la frecuencia de muestreo del SDR (1,024 MS/s) y $f_d = f_s/D$ la de trabajo del modelo tras diezmar por $D$. $\mathit{sps} = f_d/BR$ son muestras por bit. RxBw es siempre el ancho \emph{de un lado} del filtro de canal, como en el datasheet; el ruido entra en $2\,$RxBw.
+
+%% ===========================================================================
+\chapter{De la antena a las muestras}\label{ch:frontend}
+
+\section{La cadena analógica del chip}
+
+El SX1231H es un receptor de conversión directa (IF cero) en FSK y de IF baja en OOK \ds{3.4}{24}. El LNA, en puerta común, tiene una ganancia programable en 48 dB que gobierna el AGC en seis escalones; a máxima ganancia la figura de ruido es de 7 dB y el punto de compresión, $-37$ dBm \ds{3.4.3}{26}. Tras el mezclador en cuadratura, dos ADC sigma-delta continuos de 5.º orden producen 1 bit por canal; los decimadores reducen la frecuencia para ahorrar área y consumo \ds{3.4.5}{27}. A partir de aquí todo es digital.
+
+\section{El RTL-SDR como sustituto}
+
+El RTL-SDR entrega muestras complejas de 8 bits a $f_s = 1{,}024$ MS/s, sintonizado $\Delta = 200$ kHz por debajo del canal para apartar su pico de continua:
+\[
+    x[n] = s(nT_s)\,e^{\,j2\pi(\Delta+\varepsilon)n/f_s} + d + w[n].
+\]
+GNU Radio aplica un rotador $e^{-j2\pi\Delta n/f_s}$ que centra el canal en 0 Hz; el modelo recibe por tanto $s(nT_s)\,e^{j2\pi\varepsilon n/f_s} + d\,e^{-j2\pi\Delta n/f_s} + w'[n]$: la señal con su error de frecuencia $\varepsilon$, y la continua del sintonizador convertida en un tono en $-200$ kHz que el filtro de canal elimina.
+
+El error $\varepsilon$ suma el del cristal del RFM69HW transmisor y el del SDR. Un RTL-SDR con TCXO de 1 ppm aporta 0,4 kHz a 433,92 MHz; uno con cristal normal (25–50 ppm), entre 11 y 22 kHz. El chip real nunca ve este segundo término porque su receptor es otro RFM69HW con un cristal parecido al del transmisor. Por eso el modelo activa por defecto el AFC del propio chip (\cref{ch:afc}): es la herramienta que el SX1231H ofrece para este problema.
+
+La diferencia de prestaciones también es real: el RTL-SDR tiene una figura de ruido de 6–8 dB con su LNA interno y solo 8 bits; a igual potencia en antena, su relación señal-ruido es comparable a la del chip solo si se añade un LNA externo. Los resultados de este documento se expresan en SNR dentro del canal, no en dBm, para que sean independientes del front-end.
+
+\section{Diezmado hasta la frecuencia de trabajo}
+
+El datasheet no publica la frecuencia de muestreo interna, pero sí los retardos de grupo del filtro de canal y del DCC, expresados en múltiplos de $1/(4\,\mathrm{RxBw})$ \ds{4.2.3}{38}. Esto indica que el filtro de canal trabaja a $4\,$RxBw. El modelo diezma por el mayor entero
+\[
+    D = \Big\lfloor \frac{f_s}{4\,\max(\mathrm{RxBw},\ \mathrm{RxBw_{AFC}})} \Big\rfloor
+\]
+con un FIR de Kaiser de 60 dB de rechazo cuya banda de paso llega a $1{,}25\,$RxBw y cuya banda eliminada empieza en $f_d - 1{,}25\,$RxBw, de modo que nada que se pliegue cae dentro del canal. El diezmado es polifásico y conserva la fase entre bloques: el modelo recibe bloques de longitud arbitraria desde GNU Radio y su salida es idéntica a la de procesar la captura completa de una vez.
+
+Con el AFC activo manda RxBwAfc = 250 kHz y $D = 1$ en todos los perfiles; sin AFC, \texttt{4k8} (RxBw = 41,7 kHz) diezma por 6 y trabaja a 170,7 kS/s (\cref{tab:perfiles}).
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l r r l r r r r X@{}}
+\toprule
+Perfil & $BR$ & $F_{dev}$ & RegRxBw & RxBw & DCC & $f_d$ & $\mathit{sps}$ & AFC (preámbulo usado) \\
+\midrule
+\texttt{1k2}  & 1\,200   & 50 kHz  & \reg{0x42} & 125 kHz & 5 kHz  & 1,024 MS/s & 853 & sí (19,9 bits) \\
+\texttt{4k8}  & 4\,800   & 5 kHz   & \reg{0x53} & 41,7 kHz & 1,67 kHz & 1,024 MS/s & 213 & sí (19,4 bits) \\
+\texttt{55k}  & 55\,556  & 50 kHz  & \reg{0x42} & 125 kHz & 5 kHz  & 1,024 MS/s & 18,4 & sí (21,5 bits) \\
+\texttt{100k} & 100\,000 & 100 kHz & \reg{0x49} & 200 kHz & 8 kHz  & 1,024 MS/s & 10,2 & sí (23,6 bits) \\
+\texttt{150k} & 150\,235 & 150 kHz & \reg{0x41} & 250 kHz & 10 kHz & 1,024 MS/s & 6,8 & no (25,8 bits > 24) \\
+\texttt{250k} & 250\,000 & 250 kHz & \reg{0x48} & 400 kHz & 16 kHz & 2,4 MS/s & 9,6 & no (29,1 bits) \\
+\texttt{300k} & 299\,065 & 300 kHz & \reg{0x40} & 500 kHz & 20 kHz & 2,4 MS/s & 8,0 & no (30,2 bits) \\
+\bottomrule
+\end{tabularx}
+\caption{Registros y frecuencias del modelo por perfil del panel. \texttt{1k2}, \texttt{4k8} y \texttt{55k} usan el RegRxBw de \archivo{Rfm69Lite}; el resto, el menor RxBw de la tabla 14 que cubre $F_{dev} + BR/2 + 20$ kHz. La última columna se explica en la \cref{sec:arranque}.}\label{tab:perfiles}
+\end{table}
+
+%% ===========================================================================
+\chapter{Filtro de canal}\label{ch:canal}
+
+\section{Ancho de banda programable}
+
+El filtro de canal elimina el ruido y las interferencias fuera del canal. En el SX1231H es un FIR de 16 coeficientes \ds{3.4.6}{27}, y su ancho de un lado se programa con dos campos de RegRxBw:
+\[
+    \mathrm{RxBw} = \frac{F_{XOSC}}{\mathrm{RxBwMant}\cdot 2^{\,\mathrm{RxBwExp}+2}}\ \ \text{(FSK)},
+    \qquad
+    \mathrm{RxBw} = \frac{F_{XOSC}}{\mathrm{RxBwMant}\cdot 2^{\,\mathrm{RxBwExp}+3}}\ \ \text{(OOK)},
+\]
+con $\mathrm{RxBwMant} \in \{16, 20, 24\}$ (códigos \texttt{00}, \texttt{01}, \texttt{10}) y $\mathrm{RxBwExp} \in \{0,\dots,7\}$. Resultan 24 anchos, de 2,6 a 500 kHz en FSK (tabla 14 del datasheet, pp.~27–28). El byte completo es
+\[
+    \text{RegRxBw} = \underbrace{b_7 b_6 b_5}_{\text{DccFreq}}\ \underbrace{b_4 b_3}_{\text{Mant}}\ \underbrace{b_2 b_1 b_0}_{\text{Exp}},
+\]
+de modo que \reg{0x42} = \texttt{010 00 010} da DCC al 4~\%, mantisa 16 y exponente 2: $32\,\text{MHz}/(16\cdot 2^4) = 125$ kHz. \reg{0x53} = \texttt{010 10 011} da $32\,\text{MHz}/(24\cdot 2^5) = 41{,}7$ kHz.
+
+\section{Qué ancho necesita la señal}
+
+Una FSK de fase continua tiene un ancho aproximado de Carson $B_C ≈ 2(F_{dev} + BR/2)$, que es justo el «ancho a 20 dB» que el datasheet usa para el FEI \ds{3.4.14}{33}. A ello hay que sumar el error de frecuencia $|\varepsilon|$ que el receptor no haya corregido. La condición de diseño es
+\[
+    \mathrm{RxBw} \;\geq\; F_{dev} + \frac{BR}{2} + |\varepsilon|,
+\]
+y además, por las reglas de sobremuestreo de la cadena de diezmado, $BR < 2\,\mathrm{RxBw}$ \ds{3.4.6}{27}. Con \texttt{55k}, $F_{dev} + BR/2 = 77{,}8$ kHz y RxBw = 125 kHz deja ±47 kHz de margen; con \texttt{4k8}, $F_{dev} + BR/2 = 7{,}4$ kHz y RxBw = 41,7 kHz deja ±34 kHz. Cuando el panel recibe una configuración que no es un perfil de \archivo{Rfm69Lite}, el modelo elige el menor RxBw de la tabla 14 que cumple la condición con $|\varepsilon| = 20$ kHz.
+
+Un RxBw mayor del necesario no rompe nada, pero cuesta sensibilidad: el ruido crece con $10\log_{10}(2\,\mathrm{RxBw})$. Es el término que aparece en la referencia del AGC del datasheet \ds{3.4.3.2}{26}:
+\[
+    P_{ref} = -174 + \mathrm{NF} + \mathrm{DemodSnr} + 10\log_{10}(2\,\mathrm{RxBw}) + \mathrm{FadingMargin}\ \ \text{dBm},
+\]
+con NF = 7 dB, DemodSnr = 8 dB y FadingMargin = 5 dB. Para \reg{0x42}, $P_{ref} = -174 + 7 + 8 + 54 + 5 = -100$ dBm; para \reg{0x53}, $-105$ dBm.
+
+\section{Realización en el modelo}
+
+El FIR de canal se diseña por ventana de Hamming con corte en RxBw. A $f_d = 4\,$RxBw tiene exactamente 16 coeficientes, como el del chip; si $f_d$ es mayor (porque el diezmado es entero o porque manda RxBwAfc), la longitud crece en proporción, $N = \operatorname{round}(16 f_d / 4\,\mathrm{RxBw})$, para conservar la misma respuesta en frecuencia y el mismo retardo de grupo en segundos. La \cref{fig:filtros} muestra las dos configuraciones de \archivo{Rfm69Lite}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{sx_filtros}
+    \caption{Respuesta del FIR de canal y del DCC con la PSD de la señal recibida. Izquierda: \texttt{55k} con \reg{0x42} a 512 kS/s (sin AFC). Derecha: \texttt{4k8} con \reg{0x53} a 170,7 kS/s. Un FIR de 16 coeficientes tiene una transición ancha: la atenuación a $2\,$RxBw es de unos 40 dB.}\label{fig:filtros}
+\end{figure}
+
+La transición del filtro de 16 coeficientes ocupa casi todo un RxBw. Es la razón de que el datasheet no ofrezca anchos intermedios: el rechazo de canal adyacente lo da la combinación de este FIR y los decimadores previos, no un filtro abrupto.
+
+%% ===========================================================================
+\chapter{Cancelación de continua}\label{ch:dcc}
+
+\section{Por qué hace falta}
+
+En un receptor de IF cero, cualquier fuga del oscilador local hacia la entrada del mezclador («autorrecepción») y los desequilibrios de los ADC aparecen como un término constante en I y Q, justo en el centro del canal. El SX1231H lo elimina con un cancelador de continua (DCC) cuya frecuencia de corte es un porcentaje de RxBw \ds{3.4.7}{28}:
+\[
+    f_c = \frac{p}{100}\,\mathrm{RxBw},\qquad p \in \{16,\ 8,\ 4,\ 2,\ 1,\ 0{,}5,\ 0{,}25,\ 0{,}125\},
+\]
+seleccionado por DccFreq (\texttt{000}–\texttt{111}); el valor por defecto, \texttt{010}, es el 4~\%. El mismo campo existe en RegAfcBw (DccFreqAfc) para la fase de AFC.
+
+\section{Modelo}
+
+El datasheet no da el orden del filtro. El modelo usa el paso alto de primer orden más sencillo:
+\[
+    H_{dcc}(z) = a\,\frac{1 - z^{-1}}{1 - a z^{-1}},\qquad a = e^{-2\pi f_c/f_d},
+\]
+que tiene un cero en $z = 1$ (continua eliminada por completo) y una constante de tiempo $\tau = 1/(2\pi f_c)$. Con \reg{0x42}, $f_c = 5$ kHz y $\tau = 32$ µs (1,8 bits a 55k); con \reg{0x53}, $f_c = 1{,}67$ kHz y $\tau = 95$ µs (0,46 bits a 4k8).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{sx_dcc}
+    \caption{Izquierda: respuesta del DCC para los ocho valores de DccFreq con RxBw = 125 kHz; en azul, el valor por defecto (4~\%, 5 kHz). Derecha: un tono de 2 kHz que aparece en $t = 0{,}2$ ms queda atenuado según la relación entre su frecuencia y $f_c$.}\label{fig:dcc}
+\end{figure}
+
+\section{Efecto sobre la señal}
+
+En FSK con $\beta \geq 1$, la energía de la señal está en $\pm F_{dev}$, lejos de $f_c$, y el DCC no la afecta. El problema aparece en dos casos:
+\begin{itemize}
+    \item \textbf{Índice de modulación bajo.} Si $F_{dev}$ se acerca a $f_c$, el DCC atenúa los tonos. Es el motivo del modo AfcLowBeta del datasheet, que desplaza el LO para que la señal no quede centrada en el DCC \ds{3.4.16}{34}.
+    \item \textbf{Error de frecuencia durante el AFC.} Con un error $\varepsilon$, uno de los tonos cae en $\varepsilon - F_{dev}$, que puede estar cerca de 0 Hz. Si $f_c$ es grande, ese tono se atenúa y el FEI se sesga hacia el otro. Con \texttt{4k8}, \reg{0x41} en RegAfcBw (DccFreqAfc al 4~\%, 10 kHz) produce exactamente este error; \reg{0x81} (1~\%, 2,5 kHz; elección del modelo, el defecto del datasheet es \reg{0x8B} a 50 kHz) lo evita (\cref{fig:afc}).
+\end{itemize}
+
+En OOK no hay problema porque el filtro complejo desplaza la señal a $F_{IF} = 0{,}5\,$RxBw, muy por encima de $f_c$. Las rachas largas de bits iguales tampoco afectan a la FSK: lo que el DCC elimina es la componente a 0 Hz de la envolvente compleja, y una racha de unos es un tono en $+F_{dev}$, no una continua.
+
+%% ===========================================================================
+\chapter{CORDIC: módulo y fase}\label{ch:cordic}
+
+\section{Función en el chip}
+
+El CORDIC extrae del vector $I + jQ$ su fase y su módulo instantáneos. La fase alimenta el demodulador FSK y el AFC; el módulo alimenta el RSSI, el AGC y el demodulador OOK \ds{3.4.10}{29}. No hay multiplicadores: solo sumas, desplazamientos y una tabla de arcotangentes, algo ideal para un circuito de bajo consumo \parencite{volder}.
+
+\section{Algoritmo de vectorización}
+
+Sea $z_0 = x_0 + jy_0$. Primero se lleva el vector al semiplano derecho con un giro de $\pm 90^\circ$, que es exacto (intercambiar y cambiar de signo):
+\[
+    (x, y, \theta) \leftarrow
+    \begin{cases}
+        (y_0,\ -x_0,\ +\pi/2) & x_0 < 0,\ y_0 \geq 0,\\
+        (-y_0,\ x_0,\ -\pi/2) & x_0 < 0,\ y_0 < 0,\\
+        (x_0,\ y_0,\ 0) & \text{en otro caso.}
+    \end{cases}
+\]
+Después, en cada iteración $i = 0, 1, \dots, N-1$, se gira el vector un ángulo $\pm\arctan 2^{-i}$ en el sentido que acerca $y$ a cero:
+\[
+    d_i = \operatorname{sgn}(y_i),\qquad
+    x_{i+1} = x_i + d_i\, 2^{-i} y_i,\qquad
+    y_{i+1} = y_i - d_i\, 2^{-i} x_i,\qquad
+    \theta_{i+1} = \theta_i + d_i \arctan 2^{-i}.
+\]
+Cada paso es una pseudorrotación que gira $\arctan 2^{-i}$ y alarga el vector por $\sqrt{1 + 2^{-2i}}$. Tras $N$ pasos, $y_N ≈ 0$, $\theta_N ≈ \angle z_0$ y
+\[
+    x_N ≈ K_N^{-1}\,|z_0|,\qquad K_N = \prod_{i=0}^{N-1}\frac{1}{\sqrt{1 + 2^{-2i}}} \xrightarrow[N\to\infty]{} 0{,}607\,253.
+\]
+El rango de convergencia es $\sum_i \arctan 2^{-i} ≈ 99{,}9^\circ$, de ahí el giro previo. El error angular tras $N$ iteraciones está acotado por el último ángulo, $\arctan 2^{-(N-1)}$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{sx_cordic}
+    \caption{Izquierda: trayectoria de un vector a 140° (0: original, 1: tras el giro previo de $-90^\circ$, 2…: iteraciones). Derecha: errores máximos de fase y de módulo sobre 20\,000 vectores gaussianos frente al número de iteraciones. El modelo usa 16 (línea roja): error de fase $< 10^{-3}$ grados.}\label{fig:cordic}
+\end{figure}
+
+\section{Por qué el modelo no usa \texttt{atan2}}
+
+Con 16 iteraciones el CORDIC es indistinguible de \texttt{atan2} y \texttt{abs} en coma flotante (\cref{fig:cordic}). Se mantiene por fidelidad estructural: el número de iteraciones es un parámetro (\texttt{CORDIC\_ITERS}) y basta reducirlo para estudiar el efecto de un CORDIC corto, por ejemplo 8 iteraciones (error de 0,45°), sobre la sensibilidad del demodulador.
+
+%% ===========================================================================
+\chapter{RSSI, AGC y secuenciador de recepción}\label{ch:rssi}
+
+\section{El RSSI}
+
+El bloque RSSI mide la energía dentro del ancho del canal, con resolución de 0,5 dB y un tiempo de adquisición de 2 bits \ds{3.4.9}{28}. El tiempo exacto de una muestra es \ds{4.2.3}{38}
+\[
+    T_{rssi} = \frac{2\cdot\operatorname{int}(4\,\mathrm{RxBw}\cdot T_b)}{4\,\mathrm{RxBw}},
+\]
+es decir, $2T_b$ redondeado hacia abajo a un número entero de muestras a $4\,$RxBw. El modelo promedia $|z|^2$ (el cuadrado del módulo del CORDIC) en ventanas consecutivas de $T_{rssi}$ y cuantifica:
+\[
+    \mathrm{RSSI}_m = \tfrac12\operatorname{round}\!\Big( 2\cdot 10\log_{10}\frac{1}{L}\sum_{n \in \text{ventana } m} |z[n]|^2 \Big) + C,
+\]
+donde $L = T_{rssi} f_d$ y $C$ es una calibración opcional de dBFS a dBm del SDR (\texttt{rssi\_cal\_db}). El chip devuelve $\mathrm{RssiValue} = -2\,\mathrm{RSSI}$ en dBm; el modelo informa en dB relativos al fondo de escala.
+
+\section{El umbral y el estado de espera}
+
+Al habilitar el receptor, el chip permanece en espera (WAIT) hasta que el RSSI supera RssiThreshold en \emph{dos muestras consecutivas} \ds{3.4.3}{25}. RssiThreshold debe programarse en la sensibilidad del receptor \ds{3.4.3.1}{26}; \archivo{Rfm69Lite} escribe 220, es decir $-110$ dBm.
+
+Un umbral absoluto en dBm no tiene sentido en el SDR, cuya ganancia es arbitraria. El modelo lo sustituye por un umbral relativo al suelo de ruido $\hat N$:
+\[
+    \mathrm{umbral} = \hat N + \gamma,\qquad
+    \hat N \leftarrow \hat N + 0{,}02\,(\mathrm{RSSI}_m - \hat N)\ \text{ si } \mathrm{RSSI}_m \leq \mathrm{umbral},
+\]
+con $\gamma$ = \texttt{--thresh-db} (10 dB por defecto). El suelo solo se actualiza con muestras por debajo del umbral, así que una trama no lo arrastra. Esta es la única adaptación conceptual del modelo respecto al chip, y equivale a programar RssiThreshold $\gamma$ dB por encima del ruido del receptor.
+
+La probabilidad de disparo depende de la SNR en el canal: el RSSI con señal vale $10\log_{10}(1 + \mathrm{SNR})$ dB sobre el suelo, y con $\gamma = 10$ dB hace falta $\mathrm{SNR} \gtrsim 9{,}5$ dB, más un margen por la varianza de la estimación. La \cref{fig:per} (derecha) lo confirma: el umbral RSSI, no el demodulador, es lo que limita la sensibilidad con $\gamma = 10$ dB. Bajarlo a 4 dB gana unos 6 dB a cambio de más disparos con ruido.
+
+\section{AGC analógico y DAGC}
+
+Al superar el umbral, el chip elige la ganancia del LNA según el RSSI y la congela durante toda la trama \ds{3.4.3}{25}; sus seis escalones van de máxima sensibilidad (G1, NF 7 dB) a máxima linealidad (G6, NF 44 dB) \ds{3.4.3}{26}. Además, el DAGC ajusta la ganancia digital cada 2 bits \ds{3.4.4}{26} (\archivo{Rfm69Lite} lo activa con RegTestDagc = \reg{0x30}).
+
+En el modelo, ambos son innecesarios: trabaja en coma flotante, sin saturación ni ruido de cuantificación, y el demodulador FSK solo usa la fase. Lo que sí se reproduce es su \emph{coste en tiempo}: tras el disparo, el chip espera a que el filtro de canal, el DCC y una nueva muestra RSSI se asienten con la ganancia nueva antes de demodular.
+
+\section{Secuencia de arranque y presupuesto de preámbulo}\label{sec:arranque}
+
+El datasheet da las duraciones de cada fase \ds{4.2.3}{38}:
+\[
+    T_{ana} = 20\ \mu\text{s},\quad
+    T_{cf} = \frac{21}{4\,\mathrm{RxBw}}\ \text{(FSK)}\ \ \text{o}\ \ \frac{34}{4\,\mathrm{RxBw}}\ \text{(OOK)},\quad
+    T_{dcc} = \frac{\max\!\big(8,\ 2^{\operatorname{round}(\log_2(8\,\mathrm{RxBw}\,T_b) + 1)}\big)}{4\,\mathrm{RxBw}},
+\]
+\[
+    T_{afc} = 4T_b,\qquad T_{pllafc} = \frac{5}{300\ \text{kHz}} ≈ 16{,}7\ \mu\text{s},
+\]
+y la secuencia completa con AGC y AFC (figura 20 del datasheet, p.~38):
+\[
+    T_{ana} + T_{cf} + T_{dcc} + \underbrace{2T_{rssi}}_{\text{WAIT}}
+    + \underbrace{T_{cf} + T_{dcc} + T_{rssi}}_{\text{AGC}}
+    + \underbrace{T_{afc}}_{\text{FEI}}
+    + \underbrace{T_{pllafc} + T_{cf} + T_{dcc}}_{\text{AFC aplicado}}.
+\]
+Las dos primeras fases ocurren una sola vez al encender el receptor. Para cada trama solo cuenta lo que sigue al instante en que el RSSI empieza a subir: dos muestras de RSSI, el AGC y, si está activo, el AFC. Todo ello debe caber en el preámbulo, y además deben quedar bits para que el sincronizador de bit se enganche antes del sync. El modelo recorre exactamente estos estados (WAIT → AGC → AFC → SETTLE → RX) y descarta las muestras de cada fase.
+
+Como validación, las fórmulas reproducen el orden de magnitud de los tiempos tabulados en la especificación eléctrica \parencite[p.~14]{sx1231h} (\cref{tab:ts}). Salen algo por encima, como cabe esperar: el datasheet advierte que son tiempos de asentamiento \emph{máximos} \ds{4.2.3}{38}.
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l r r r X@{}}
+\toprule
+Condición & $T_{S\_RE}$ & $T_{S\_RE\_AGC}$ & $T_{S\_RE\_AGC\&AFC}$ & Fuente \\
+\midrule
+RxBw = 10 kHz, $BR$ = 4,8 kb/s & 1,7 ms & 3,0 ms & 4,8 ms & especificación, p.~14 (típico) \\
+ & 2,1 ms & 3,9 ms & 6,0 ms & fórmulas de §4.2.3 (máximo) \\
+RxBw = 200 kHz, $BR$ = 100 kb/s & 96 µs & 163 µs & 265 µs & especificación, p.~14 (típico) \\
+ & 126 µs & 213 µs & 335 µs & fórmulas de §4.2.3 (máximo) \\
+\bottomrule
+\end{tabularx}
+\caption{Tiempos de arranque del receptor: valores típicos medidos por Semtech y valores máximos calculados con las fórmulas que usa el modelo.}\label{tab:ts}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{sx_arranque}
+    \caption{Bits de preámbulo consumidos tras superar el umbral, por perfil, sin y con AFC. \texttt{tx\_resiliencia} transmite 3 bytes de preámbulo (línea roja). Con AFC, RSSI y AGC trabajan con RxBwAfc = 250 kHz, más rápido que con un RxBw estrecho.}\label{fig:arranque}
+\end{figure}
+
+La \cref{fig:arranque} explica una decisión del panel: con el preámbulo de 3 bytes de \archivo{tx_resiliencia}, el AFC solo cabe hasta \texttt{100k}. A partir de \texttt{150k}, $T_{pllafc}$ (fijo en 16,7 µs = 2,5 bits a 150 kbit/s, 5 bits a 300 kbit/s) y los retardos de los filtros superan los 24 bits, y el panel desactiva el AFC automáticamente. Con el chip real pasaría lo mismo: con AFC a 300 kbit/s, el sync llegaría antes de que el receptor estuviese listo. La solución en el firmware sería alargar el preámbulo (\texttt{RegPreamble}).
+
+Cuando el AFC está activo, WAIT, AGC y FEI usan RxBwAfc en lugar de RxBw \ds{3.4.3.1}{26}. El datasheet avisa de que esto reduce la sensibilidad y obliga a reajustar RssiThreshold: con RxBwAfc = 250 kHz y RxBw = 41,7 kHz (\texttt{4k8}), el ruido en espera es $10\log_{10}(250/41{,}7) = 7{,}8$ dB mayor, y el umbral relativo del modelo exige 7,8 dB más de SNR en el canal para disparar. Es el precio del AFC; con un RTL-SDR con TCXO conviene desactivarlo (\texttt{--no-afc}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{sx_secuencia}
+    \caption{Secuencia real del modelo en una trama \texttt{4k8} con 6 kHz de error y AFC: dos muestras de RSSI sobre el umbral disparan el AGC (naranja), el FEI mide 4 bits (morado), el NCO se corrige y los filtros se asientan (gris). La recepción (verde) empieza antes de acabar el preámbulo.}\label{fig:secuencia}
+\end{figure}
+
+\section{Fin de trama y tiempos de espera}
+
+El chip vuelve a WAIT cuando el motor de paquetes termina (con AutoRxRestartOn) o al escribir RestartRx \ds{3.4.3}{25}. Tiene además dos temporizadores opcionales: TimeoutRxStart·16·$T_b$ sin superar el umbral y TimeoutRssiThresh·16·$T_b$ tras superarlo sin recibir la trama \ds{3.4.18}{35}. El modelo vuelve a WAIT:
+\begin{itemize}
+    \item al completar la trama (CRC correcto o no) o al descartarla por longitud;
+    \item si, antes del sync, el RSSI de 16 bits seguidos queda por debajo del umbral (la señal ha desaparecido);
+    \item tras 512 bits sin sync (equivalente a TimeoutRssiThresh = 32). En ese caso bloquea nuevos disparos hasta que el RSSI baje: una portadora continua (modo \texttt{cw on} del transmisor) no genera un disparo tras otro.
+\end{itemize}
+
+%% ===========================================================================
+\chapter{FEI y corrección automática de frecuencia}\label{ch:afc}
+
+\section{Qué mide el FEI}
+
+El indicador de error de frecuencia (FEI) estima la diferencia entre la portadora recibida y el oscilador local. Se evalúa en 4 periodos de bit y deja el resultado en FeiValue, en complemento a dos y en pasos de $F_{STEP}$: $\mathrm{FEI} = F_{STEP}\cdot\mathrm{FeiValue}$ \ds{3.4.14}{33}. Tiene dos condiciones:
+\begin{enumerate}
+    \item debe medirse durante el preámbulo;
+    \item la suma del error y del ancho a 20 dB de la señal, $\mathrm{BW_{20dB}} = 2(F_{dev} + BR/2)$, debe caber en el filtro.
+\end{enumerate}
+La primera tiene una razón matemática. Con un preámbulo \texttt{1010…}, la frecuencia instantánea alterna entre $\varepsilon + F_{dev}$ y $\varepsilon - F_{dev}$ con el mismo tiempo en cada valor, y su media sobre un número entero de periodos de bit es exactamente $\varepsilon$. Sobre datos arbitrarios, la media incluye el desequilibrio entre unos y ceros, multiplicado por $F_{dev}$.
+
+\section{Estimador}
+
+Semtech no publica cómo calcula el FEI. Lo inmediato sería promediar la frecuencia instantánea del CORDIC:
+\[
+    \hat\varepsilon_1 = \frac{1}{M}\sum_{n=1}^{M} \frac{f_d}{2\pi}\,\operatorname{wrap}\big(\theta[n] - \theta[n-1]\big),\qquad M = 4T_b f_d.
+\]
+Pero con poca SNR en el ancho de AFC (250 kHz), la fase sufre saltos de $\pm 2\pi$ («clics», \parencite{rice}): cada clic aporta un error de $\pm f_d/M = \pm 1/(4T_b)$, es decir $\pm 1{,}2$ kHz a 4k8. En las primeras versiones del modelo, este estimador dio errores de hasta 20 kHz en tramas aisladas. El modelo usa en su lugar la autocorrelación compleja de retardo uno \parencite{kay}:
+\[
+    r[n] = z[n]\,z^*[n-1],\qquad
+    \hat\varepsilon = \frac{f_d}{2\pi}\arg\sum_{n=1}^{M} r[n].
+\]
+Promediar en el plano complejo y tomar el argumento al final hace que una muestra con poco módulo (donde se producen los clics) pese poco. Para FSK con preámbulo equilibrado,
+\[
+    \mathbb{E}\Big[\sum r[n]\Big] \propto \tfrac{M}{2}A^2\Big(e^{j2\pi(\varepsilon + F_{dev})/f_d} + e^{j2\pi(\varepsilon - F_{dev})/f_d}\Big)
+    = M A^2 \cos\!\Big(\frac{2\pi F_{dev}}{f_d}\Big)\,e^{j2\pi\varepsilon/f_d},
+\]
+cuyo argumento es exactamente $2\pi\varepsilon/f_d$ mientras $F_{dev} < f_d/4$. El resultado se cuantifica a múltiplos de $F_{STEP}$, como FeiValue.
+
+\section{AFC}
+
+El AFC resta el FEI medido a la frecuencia del sintetizador, FRF \ds{3.4.15}{33}. Con AfcAutoOn se lanza en cada arranque del receptor, y con AfcAutoclearOn cada medida parte de FRF sin corregir. RxBwAfc permite usar un filtro más ancho durante la medida para captar errores grandes, a costa de sensibilidad \ds{3.4.15}{34}.
+
+En el modelo, FRF es un oscilador numérico (NCO) previo al filtro de canal:
+\[
+    z'[n] = z[n]\,e^{-j(\phi_0 + 2\pi \hat\varepsilon n/f_d)}.
+\]
+Tras la corrección, el modelo vuelve a filtrar las muestras afectadas con el NCO nuevo, igual que el chip deja asentar el PLL y los filtros ($T_{pllafc} + T_{cf} + T_{dcc}$). Con AfcAutoclearOn, el NCO se pone a cero al terminar cada trama, y el modelo vuelve a filtrar desde ese instante. Una versión anterior lo hacía a mitad de bloque sin volver a filtrar, y cada FEI quedaba contaminado por la corrección de la trama anterior: los errores alternaban de signo y crecían.
+
+El panel usa RegAfcBw = \reg{0x81}: RxBwAfc = 250 kHz (mantisa 16, exponente 1) con DccFreqAfc = \texttt{100} (1~\%, 2,5 kHz; elección del modelo, mientras que el valor por defecto del datasheet es \reg{0x8B}, 50 kHz). \archivo{Rfm69Lite} escribe \reg{0x41} (DCC al 4~\%, 10 kHz), pero no activa el AFC, así que en el chip real ese valor no tiene efecto.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{sx_afc}
+    \caption{\texttt{4k8} con SNR de 16 dB en el canal, umbral RSSI de 4 dB y errores de $-30$ a $+30$ kHz. Izquierda: fracción de tramas correctas. Sin AFC, solo funciona dentro de $\pm F_{dev}$ (verde). Con AFC y DCC al 4~\% (\reg{0x41}), fallan sobre todo los errores pequeños (ninguna trama a 0 Hz): uno o ambos tonos caen cerca del DCC de 10 kHz y la SNR de la medida se hunde. Con DCC al 1~\% (\reg{0x81}) se reciben todas hasta $\pm 20$ kHz. Más allá, ambos pierden tramas: con 16 dB en 83 kHz, la SNR en los 500 kHz de RxBwAfc es de solo 8 dB y el FEI se vuelve ruidoso. Derecha: mediana de la corrección aplicada, que con esta SNR subestima ligeramente los errores grandes.}\label{fig:afc}
+\end{figure}
+
+La \cref{fig:afc} muestra el límite del demodulador FSK sin AFC. El umbral de decisión está en 0 Hz (\cref{ch:fsk}), y con $|\varepsilon| > F_{dev}$ los dos tonos quedan del mismo lado: todos los bits salen iguales. Para \texttt{55k} ($F_{dev}$ = 50 kHz) esto no ocurre con ningún RTL-SDR razonable; para \texttt{4k8} ($F_{dev}$ = 5 kHz), basta un SDR sin TCXO.
+
+%% ===========================================================================
+\chapter{Demodulador FSK}\label{ch:fsk}
+
+\section{Principio}
+
+La frecuencia instantánea es la derivada de la fase, y el CORDIC ya la proporciona. El demodulador del SX1231H trabaja con FSK, GFSK, MSK y GMSK, y es más eficiente con $0{,}5 \leq \beta \leq 10$ \ds{3.4.11}{30}. En tiempo discreto, la frecuencia instantánea es
+\[
+    \hat f[n] = \frac{f_d}{2\pi}\,\operatorname{wrap}_{(-\pi,\pi]}\big(\theta[n] - \theta[n-1]\big),
+\]
+que, sin ruido y con el error de frecuencia corregido, vale $\pm F_{dev}$ (FSK) o una versión suavizada por el filtro gaussiano (GFSK con BT = 0,5 en \texttt{4k8}). Es el clásico discriminador con limitador: el módulo se descarta y una señal fuerte y una débil dan la misma salida, como hace el chip con su CORDIC.
+
+El intervalo útil de $\beta$ tiene una explicación sencilla. Con $\beta < 0{,}5$, los tonos están a menos de $BR/4$ del centro y el ruido de fase, con densidad que crece con $f^2$ a la salida del discriminador, los tapa (por eso existe el modo AfcLowBeta). Con $\beta > 10$, el ancho de Carson es mucho mayor que $BR$ y se desperdicia la mayor parte del ancho de canal.
+
+\section{Postfiltrado y decisión}
+
+La salida del discriminador tiene ruido blanco de fase realzado en alta frecuencia y clics esporádicos de amplitud $f_d$. El modelo aplica tres operaciones:
+\begin{enumerate}
+    \item \textbf{Recorte} a $\pm 2\max(F_{dev}, BR/2)$: un clic deja de valer $\pm f_d/2$ y pasa a valer como mucho un par de desviaciones.
+    \item \textbf{Filtro de media móvil de ¼ de bit}, $k = \lfloor \mathit{sps}/4 \rfloor$ muestras: elimina el ruido por encima de $\approx 2BR$ sin cerrar el ojo.
+    \item \textbf{Integración y descarga} sobre el periodo de bit que marca el sincronizador:
+\[
+    \hat b_k = \mathbb{1}\Big[ \sum_{n = n_k}^{n_{k+1}-1} \tilde f[n] > 0 \Big].
+\]
+\end{enumerate}
+La integración es el filtro adaptado al pulso rectangular de la FSK. En una versión anterior del modelo, decidir por mayoría de signos dentro del bit costaba 2–3 dB en \texttt{4k8}. El umbral es 0 Hz: el modelo, como el chip, no estima la frecuencia central sobre la marcha. Esa tarea la hace el AFC; si está apagado, el error residual debe ser menor que $F_{dev}$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{sx_demod_fsk}
+    \caption{Inicio de una trama \texttt{4k8} (GFSK, $F_{dev}$ = 5 kHz, SNR de 20 dB en 83 kHz): frecuencia instantánea bruta del CORDIC (gris), salida recortada y filtrada (azul) y umbral de decisión. Antes de la trama, el discriminador produce ruido con clics que llenan todo el eje.}\label{fig:demod}
+\end{figure}
+
+\section{Sensibilidad teórica}
+
+Para FSK binaria con detección no coherente óptima y tonos ortogonales \parencite{proakis},
+\[
+    P_b = \tfrac12\,e^{-E_b/2N_0},\qquad \frac{E_b}{N_0} = \mathrm{SNR}\cdot\frac{2\,\mathrm{RxBw}}{BR}.
+\]
+Con \texttt{55k} y \reg{0x42}, $2\,\mathrm{RxBw}/BR = 4{,}5$ (6,5 dB), y $P_b = 10^{-3}$ exige una SNR en el canal de unos 4,4 dB. El discriminador con limitador no alcanza este límite por el umbral de FM \parencite{rice}, como se cuantifica en la \cref{sec:sensibilidad}. El datasheet da una sensibilidad de $-105$ dBm para 38,4 kb/s y $F_{dev}$ = 40 kHz y de $-114$ dBm para 4,8 kb/s y 5 kHz \parencite[p.~13]{sx1231h}: los 9 dB de diferencia son casi exactamente $10\log_{10}(38{,}4/4{,}8) = 9{,}0$ dB, como predice el escalado con $E_b/N_0$.
+
+%% ===========================================================================
+\chapter{Demodulador OOK}\label{ch:ook}
+
+\section{Arquitectura de IF baja}
+
+En OOK el chip pasa a IF baja: el oscilador local se desplaza $F_{IF} = 0{,}5\,$RxBw y un filtro complejo atenúa la frecuencia imagen unos 30 dB; en FSK ese filtro se puentea \ds{3.4.8}{28}. RxBw se calcula con un exponente una unidad mayor (la mitad que en FSK) \ds{3.4.6}{27}. Con IF baja, la señal OOK, que tiene una portadora real y por tanto una continua fuerte, no cae en el DCC.
+
+El modelo reproduce los dos elementos: el NCO añade $-F_{IF}$ y el FIR de canal se traslada a $+F_{IF}$,
+\[
+    h_{OOK}[n] = h[n]\,e^{\,j2\pi F_{IF}\,n/f_d},
+\]
+lo que lo convierte en un filtro complejo que deja pasar $[0, 2F_{IF}]$ y rechaza la banda simétrica negativa.
+
+\section{Umbrales}
+
+El demodulador OOK compara el RSSI con un umbral, en tres modos seleccionados por OokThreshType en RegOokPeak \ds{3.4.12}{30}. El modelo calcula un RSSI instantáneo promediando $|z|^2$ en ¼ de bit, en dB y saturado en el suelo de ruido (el RSSI del chip no baja de su ruido propio).
+
+\textbf{Pico} (recomendado y por defecto). El umbral es el pico del RSSI menos 6 dB; en ausencia de señal o durante un «0», el pico decrece OokPeakThreshStep cada OokPeakThreshDec, sin bajar de OokFixedThresh:
+\[
+    P_k = \max\!\big(P_{k-1} - \delta\cdot r,\ \max_{n\in\text{bit }k} \mathrm{RSSI}[n]\big),\qquad
+    \mathrm{umbral}_k = \max(P_k - 6\ \text{dB},\ \mathrm{OokFixedThresh}),
+\]
+donde $\delta \in \{0{,}5;\ 1;\ 1{,}5;\ 2;\ 3;\ 4;\ 5;\ 6\}$ dB (OokPeakThreshStep) y $r \in \{1;\ \tfrac12;\ \tfrac14;\ \tfrac18;\ 2;\ 4;\ 8;\ 16\}$ decrementos por chip (OokPeakThreshDec) (RegOokPeak, p.~69). Los valores por defecto (\reg{0x40}) son 0,5 dB una vez por chip.
+
+\textbf{Fijo}. El umbral es OokFixedThresh, 6 dB por defecto (RegOokFix, p.~69). El datasheet propone ajustarlo de forma empírica: subirlo sin señal hasta que desaparecen los falsos unos en la salida \ds{3.4.12.1}{31}.
+
+\textbf{Media}. El umbral es el RSSI filtrado por un paso bajo de frecuencia de corte $BR/(32\pi)$, $BR/(8\pi)$, $BR/(4\pi)$ (por defecto) o $BR/(2\pi)$, según OokAverageThreshFilt (RegOokAvg, p.~69). Solo debe usarse con datos DC-free \ds{3.4.12.3}{31}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{sx_ook}
+    \caption{Trama OOK a 4,8 kbit/s con SNR de 18 dB: RSSI instantáneo y los tres umbrales. El umbral de pico (rojo) sube con el primer «1» y baja 0,5 dB por bit en las rachas de ceros; la media (azul) sigue la proporción de unos y se hunde en las rachas.}\label{fig:ook}
+\end{figure}
+
+\section{Comportamiento observado}
+
+El banco de pruebas confirma las recomendaciones del datasheet:
+\begin{itemize}
+    \item \textbf{Pico}: 10/10 tramas en todos los casos probados (4,8 y 19,2 kbit/s, con y sin whitening).
+    \item \textbf{Fijo a 6 dB}: 0/10 con 20 dB de SNR. El ruido en los ceros supera a menudo 6 dB sobre su media (la potencia de ruido promediada en ¼ de bit fluctúa varios dB). Con 15 dB funciona: es el ajuste empírico que propone el datasheet.
+    \item \textbf{Media}: 10/10 con Manchester; con whitening, 2–4/10 con el filtro por defecto. El whitening es DC-free solo en promedio largo y deja rachas de hasta 8–9 bits iguales, que arrastran un filtro de corte $BR/4\pi$ (constante de tiempo ≈ 2 bits). Con el filtro más lento, $BR/32\pi$, se recuperan 8/10.
+\end{itemize}
+
+%% ===========================================================================
+\chapter{Sincronizador de bit}\label{ch:bitsync}
+
+\section{Requisitos del datasheet}
+
+El sincronizador de bit limpia la salida del demodulador y genera el reloj de datos; en modo paquete está siempre activo y su velocidad es la de RegBitrate \ds{3.4.13}{32}. Para funcionar necesita:
+\begin{itemize}
+    \item 12 bits de preámbulo (\texttt{0x55} o \texttt{0xAA}) desde RxReady;
+    \item al menos una transición cada 16 bits en los datos;
+    \item un error de velocidad entre transmisor y receptor menor del 6,5~\%.
+\end{itemize}
+El datasheet añade que, con un 1~\% de error de velocidad, el sincronizador tolera unos 6 bytes seguidos sin transiciones. Este número se entiende con un modelo de deriva: si el reloj local acumula un error de $\Delta$ (en fracción de bit) por bit, tras $L$ bits sin transiciones el instante de decisión se ha desplazado $L\Delta$ bits, y falla cuando llega a medio bit: $L_{max} ≈ 1/(2\Delta) = 50$ bits ≈ 6 bytes.
+
+\section{DPLL de segundo orden}
+
+El datasheet no describe el lazo. El modelo usa un DPLL de segundo orden \parencite{gardner}, el mínimo que cumple los tres requisitos (un lazo de primer orden solo corrige la fase y, con un error de velocidad, acumula un error de fase permanente).
+
+Sea $n_k$ el inicio estimado del bit $k$ y $\hat S_k$ el periodo estimado, en muestras. Cada cruce por cero de la salida del demodulador dentro del bit (interpolado linealmente entre muestras) da un error de temporización
+\[
+    e = t_{cruce} - n_k,\qquad
+    e \leftarrow e - \hat S_k\ \text{ si } e > \hat S_k/2,
+\]
+es decir, el desplazamiento respecto a la frontera de bit más cercana. Con $\bar e_k$, la media de los errores del bit (cero si no hay transiciones),
+\[
+    n_{k+1} = n_k + \hat S_k + k_p\,\bar e_k,\qquad
+    \hat S_{k+1} = \operatorname{clip}_{[0{,}92\,S,\ 1{,}08\,S]}\big(\hat S_k + k_i\,\bar e_k\big).
+\]
+El término proporcional corrige la fase; el integral, la frecuencia de bit. Hay dos juegos de ganancias: $(k_p, k_i) = (0{,}5;\ 0{,}05)$ durante las 12 primeras transiciones (adquisición rápida en el preámbulo) y $(0{,}2;\ 0{,}02)$ después (seguimiento con poco ruido de temporización). El factor de amortiguamiento de este lazo discreto es aproximadamente
+\[
+    \zeta ≈ \frac{k_p}{2\sqrt{k_i}} = 1{,}1\ \text{(adquisición)},\qquad 0{,}71\ \text{(seguimiento)},
+\]
+y el error de frecuencia en régimen permanente es nulo, como en cualquier lazo de tipo 2. La saturación de $\hat S$ en ±8~\% cubre el 6,5~\% del datasheet con margen.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{sx_bitsync}
+    \caption{Error de velocidad estimado por el DPLL ($S/\hat S - 1$) en tres tramas \texttt{55k} para cada error del transmisor (0, +3 y $-5$~\%). El lazo converge en unos 30 bits, casi todo durante el preámbulo y el sync, y las 12 tramas se reciben con CRC correcto. Un lazo de solo fase perdía todas las tramas con +3~\%.}\label{fig:bitsync}
+\end{figure}
+
+\section{Detector de transiciones y presupuesto de preámbulo}
+
+La salida que usa el DPLL es la del demodulador antes de la decisión: el FSK filtrado de ¼ de bit, o el RSSI menos el umbral en OOK. Con el AFC, el arranque consume de 19 a 24 bits de los 24 del preámbulo (\cref{fig:arranque}), así que el sincronizador apenas tiene preámbulo para engancharse. El sync aporta 16 bits más con 8 transiciones (\texttt{0x2D 0x64} = \texttt{0010\,1101\,0110\,0100}), suficientes para la adquisición: el modelo recibe las tramas aunque el chip, que pide 12 bits, podría no hacerlo con ese preámbulo. Es una de las pocas situaciones en que el modelo es algo más permisivo que el chip.
+
+%% ===========================================================================
+\chapter{Motor de paquetes}\label{ch:paquetes}
+
+\section{Formato de la trama}
+
+\archivo{Rfm69Lite} usa el formato de longitud variable de LowPowerLab \parencite{lowpowerlab}:
+\[
+    \underbrace{\texttt{AA AA AA}}_{\text{preámbulo}}\
+    \underbrace{\texttt{2D 64}}_{\text{sync}}\
+    \underbrace{L}_{\text{longitud}}\
+    \underbrace{\mathit{to}\ \mathit{from}\ \mathit{ctl}\ \text{payload}}_{L\ \text{bytes}}\
+    \underbrace{\mathrm{CRC_{hi}}\ \mathrm{CRC_{lo}}}_{\text{CRC-16}}
+\]
+con $L$ = longitud de la carga útil + 3 y el segundo byte del sync igual al identificador de red (100 = \reg{0x64}). El receptor elimina preámbulo y sync, decodifica el DC-free si está activo, comprueba la dirección (opcional) y el CRC \ds{5.5.4}{55}.
+
+\section{Detección del sync}
+
+El detector de sync es un registro de desplazamiento que compara continuamente los bits entrantes con SyncValue y activa SyncAddressMatch al coincidir \ds{5.2.3}{47}. Con SyncSize + 1 = 2 bytes y una tolerancia SyncTol, la condición en el bit $k$ es
+\[
+    d_H\big(\mathbf{r}_k,\ \mathbf{s}\big) = \sum_{i=0}^{15} r_{k-15+i} \oplus s_i \;\leq\; \mathrm{SyncTol},
+\]
+donde $\mathbf{r}_k$ son los 16 últimos bits decididos y $\mathbf{s}$ = \texttt{0x2D64}. \archivo{Rfm69Lite} escribe RegSyncConfig = \reg{0x88}: sync activo, 2 bytes, tolerancia 0.
+
+La tolerancia tiene un coste. Con ruido, cada bit es una moneda al aire y la probabilidad de un falso sync en una posición dada es
+\[
+    P_{fa} = 2^{-16}\sum_{j=0}^{T}\binom{16}{j},
+\]
+mientras que la probabilidad de \emph{no} detectar un sync real con una tasa de error de bit $p$ es
+\[
+    P_{md} = 1 - \sum_{j=0}^{T}\binom{16}{j} p^j (1-p)^{16-j}.
+\]
+Cada falso sync tiene que dispararse primero por RSSI, así que no todos llegan al detector; aun así, la \cref{fig:sync} muestra el compromiso. Con $T = 0$, un sync se pierde con $P_{md} ≈ 16p$; con $T = 1$, $P_{md} ≈ 120p^2$, a cambio de multiplicar por 17 los falsos syncs.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{sx_sync}
+    \caption{Izquierda: falsos syncs por hora si el detector recibe ruido continuamente, según SyncTol y la velocidad. Derecha: probabilidad de no detectar un sync real frente a la BER del canal.}\label{fig:sync}
+\end{figure}
+
+\section{Longitud, DC-free y CRC}
+
+\textbf{Longitud.} El primer byte tras el sync es $L$. Si supera PayloadLength, la trama se descarta \ds{5.5.4}{55}; \archivo{Rfm69Lite} programa 66. El modelo también descarta $L = 0$ y lo cuenta como \texttt{len\_drop}.
+
+\textbf{Manchester} (DcFree = \texttt{01}). Cada bit se transmite como dos chips: «1» → \texttt{10}, «0» → \texttt{01} \ds{5.5.8.1}{59}. El preámbulo y el sync no se codifican. La velocidad nominal es la de chip, así que la de datos es la mitad. El modelo toma el primer chip de cada par, que es lo mismo que decidir sobre la diferencia de los dos chips cuando el demodulador es lineal.
+
+\textbf{Whitening} (DcFree = \texttt{10}). La carga útil (desde $L$) y el CRC se combinan por XOR con una secuencia PN9 de polinomio $x^9 + x^5 + 1$ \ds{5.5.8.2}{60}:
+\[
+    \mathrm{lfsr} \leftarrow \big(\mathrm{lfsr} \gg 1\big)\ \big|\ \big((\mathrm{lfsr}_0 \oplus \mathrm{lfsr}_5) \ll 8\big),
+    \qquad \mathrm{lfsr}_{inicial} = \texttt{0x1FF},
+\]
+tomando los 8 bits bajos como byte de máscara antes de avanzar 8 pasos. El chip calcula el CRC antes del whitening, y el receptor lo comprueba después de deshacerlo.
+
+\textbf{CRC.} Es el CRC-16 CCITT, $x^{16} + x^{12} + x^5 + 1$ \ds{5.5.7.4}{58}, sobre $L$, las direcciones, el control y la carga útil. Valor inicial \reg{0x1D0F} y resultado invertido (XOR \reg{0xFFFF}), lo que detecta también ceros iniciales y finales. Con CrcAutoClearOff = 0 (\archivo{Rfm69Lite}), el chip vacía la FIFO y descarta las tramas con CRC erróneo. El modelo las entrega igualmente al panel, marcadas como \texttt{CRC\_ERROR}, porque en las pruebas de resiliencia interesa contarlas.
+
+%% ===========================================================================
+\chapter{Integración en el panel y validación}\label{ch:validacion}
+
+\section{Dónde se conecta}
+
+El flujo de GNU Radio de \archivo{panel_web/sdr_receiver_gr.py} tiene ahora tres ramas desde la fuente: la FFT del espectro, la traslación con FIR del demodulador por ráfagas y una tercera con un rotador $e^{-j2\pi\Delta n/f_s}$ que entrega el IQ, sin filtrar ni diezmar, a un bloque sumidero. Este bloque copia cada vector a una cola, y un hilo aparte lo pasa al modelo (\archivo{panel_web/sx1231_sw.py}), que mantiene todo su estado entre bloques. Si el hilo no da abasto, los bloques se descartan y se cuentan como \texttt{overflows} (equivale a un desbordamiento del SDR). Solo se ejecuta el demodulador seleccionado: el otro descarta sus muestras sin procesarlas.
+
+Las tramas del modelo llegan a \archivo{sdr.html} con el mismo formato que las del otro demodulador, más los campos \texttt{demod} = \texttt{sx1231}, \texttt{fei\_hz}, \texttt{afc\_hz}, \texttt{floor\_db} y \texttt{sync\_errs}. Cada estadística incluye además el estado del modelo (WAIT/AGC/AFC/RX, RxBw, RSSI, umbral, FEI, contadores), que el panel muestra bajo el selector de demodulador.
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l l l X@{}}
+\toprule
+Registro / campo & CLI & WebSocket \texttt{set\_config} & Valor por defecto \\
+\midrule
+demodulador & \texttt{--demod} & \texttt{demod} & \texttt{sx1231} (o \texttt{rafagas}) \\
+ModulationType & \texttt{--mod} & \texttt{mod} & \texttt{fsk}; \texttt{ook} sigue al transmisor con «Seguir TX» \\
+RegRxBw & \texttt{--rxbw} & \texttt{rxbw\_reg} & \texttt{auto}: el de \archivo{Rfm69Lite} o el mínimo suficiente \\
+AfcAutoOn & \texttt{--no-afc} & \texttt{afc} & activo si cabe en el preámbulo (\cref{sec:arranque}) \\
+RegAfcBw & — & — & \reg{0x81} (250 kHz, DCC 1~\%) \\
+RssiThreshold & \texttt{--thresh-db} & \texttt{thresh\_db} & suelo + 10 dB \\
+SyncValue & \texttt{--network-id} & \texttt{network\_id} & \texttt{2D 64} \\
+SyncTol & — & \texttt{sync\_tol} & 0 \\
+DcFree & — & \texttt{dc\_free} & 0 (sigue al TX) \\
+OokThreshType / OokFixedThresh & — & \texttt{ook\_thresh\_type}, \texttt{ook\_fixed\_db} & pico / 6 dB \\
+RegBitrate, $F_{dev}$ & \texttt{--preset} & \texttt{preset}, \texttt{bitrate}, \texttt{fdev} & \texttt{55k} \\
+\bottomrule
+\end{tabularx}
+\caption{Parámetros del modelo y cómo se cambian. Cualquier cambio reconstruye el modelo en el siguiente bloque de muestras.}\label{tab:config}
+\end{table}
+
+\section{Banco de pruebas}
+
+Las pruebas usan las mismas funciones de trama y modulación que el transmisor simulado del panel (\texttt{build\_lpl\_frame}, \texttt{modulate\_fsk}), con contenido \texttt{tx\_resiliencia}, y dos niveles:
+\begin{itemize}
+    \item \textbf{Modelo aislado}: tramas con ruido gaussiano a una SNR conocida y procesadas en bloques de 8192 muestras, como llegan de GNU Radio.
+    \item \textbf{Receptor completo}: capturas \texttt{.cf32} reproducidas por GNU Radio (\texttt{--source file}), con 12 kHz de error de frecuencia y continua de RTL-SDR, leídas por WebSocket como lo hace el panel. Incluye el simulador interno y una prueba en Chrome sin interfaz que mueve \archivo{index.html} y \archivo{sdr.html} a la vez.
+\end{itemize}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.2cm} l X@{}}
+\toprule
+Caso & Resultado & Observación \\
+\midrule
+\texttt{55k}, 20 tramas, sin y con 20 kHz de error & 20/20, 20/20 & error dentro de RxBw y $< F_{dev}$ \\
+\texttt{4k8} (\reg{0x53}), 10 tramas & 10/10 & \\
+\texttt{4k8} con 6 kHz de error, sin AFC & 0/10 & $|\varepsilon| > F_{dev}$: comportamiento del chip \\
+\texttt{4k8} con 6 kHz de error, con AFC & 10/10 & FEI medio 5,98 kHz \\
+\texttt{1k2} & 5/5 & 853 muestras por bit \\
+38,4 kbit/s con whitening / con Manchester & 20/20 / 15/15 & \\
+OOK 4,8 kbit/s, umbral de pico & 10/10 & \\
+OOK 19,2 kbit/s, media + whitening & 2–4/10 & desaconsejado por el datasheet \\
+\texttt{300k} a 1,2 MS/s & 20/20 & AFC desactivado por el arranque \\
+Captura \texttt{55k}, \texttt{4k8}, \texttt{1k2}, whitening, Manchester, \texttt{300k} vía GNU Radio & 0 CRC erróneos & 12 kHz de error, AFC activo \\
+Portadora continua (\texttt{cw on}) entre tramas & sin falsos disparos & bloqueo por tiempo de espera \\
+\bottomrule
+\end{tabularx}
+\caption{Resumen del banco de pruebas del modelo.}\label{tab:banco}
+\end{table}
+
+\section{Sensibilidad}\label{sec:sensibilidad}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{sx_per}
+    \caption{Izquierda: fracción de tramas con CRC correcto frente a la SNR en $2\,$RxBw, con umbral RSSI de 4 dB (continua) y 10 dB (discontinua), y la curva teórica de FSK no coherente (punteada). Derecha: probabilidad de que el RSSI dispare la recepción.}\label{fig:per}
+\end{figure}
+
+La \cref{fig:per} separa los dos límites del receptor. Con umbral de 10 dB, el disparo RSSI exige 10–12 dB de SNR, y el demodulador recibe todas las tramas que llegan a dispararse. Con umbral de 4 dB, el límite pasa al demodulador: \texttt{55k} recibe la mitad de las tramas con unos 7 dB y \texttt{4k8} con unos 9 dB.
+
+La teoría no coherente predice mucho más: unos 2,5 dB para \texttt{55k}, y menos de 0 dB para \texttt{4k8}, cuya curva queda fuera de la gráfica. La razón es el umbral de FM \parencite{rice}. Un discriminador con limitador solo convierte la ganancia $2\,\mathrm{RxBw}/BR$ en $E_b/N_0$ si la SNR \emph{antes} de demodular, medida en todo RxBw, supera unos 8–10 dB. Por debajo de ese valor, los clics dominan y el postfiltrado no los elimina. Con \texttt{55k}, $2\,\mathrm{RxBw}/BR = 4{,}5$ (6,5 dB) y la pérdida es de unos 4,5 dB; con \texttt{4k8} y \reg{0x53}, $2\,\mathrm{RxBw}/BR = 17$ (12,4 dB) y casi toda esa ganancia se pierde.
+
+La consecuencia práctica es que \reg{0x53} es demasiado ancho para \texttt{4k8}: la señal ocupa $F_{dev} + BR/2 = 7{,}4$ kHz y el filtro deja pasar 41,7. Con el mismo ruido absoluto, el modelo recibe la mitad de las tramas con estas SNR (referidas a 83 kHz):
+\begin{center}
+\small
+\begin{tabular}{@{}l r r@{}}
+\toprule
+RegRxBw & RxBw & SNR para el 50~\% de tramas \\
+\midrule
+\reg{0x53} (\archivo{Rfm69Lite}) & 41,7 kHz & ≈ 8,5 dB \\
+\reg{0x55} & 10,4 kHz & ≈ 1,5 dB \\
+\bottomrule
+\end{tabular}
+\end{center}
+Son unos 7 dB, casi exactamente $10\log_{10}(41{,}7/10{,}4) = 6$ dB más el efecto del umbral de FM. El precio es la tolerancia de frecuencia: con 10,4 kHz solo quedan ±3 kHz de margen, y hace falta el AFC (en el SDR) o cristales de pocas ppm (en el chip). Es un cambio que convendría probar en \archivo{Rfm69Lite} antes de las pruebas de alcance.
+
+El umbral de 10 dB del panel es conservador: evita disparos con ruido, que en un SDR de banda ancha pueden ser frecuentes. Si se busca sensibilidad, un umbral de 5–6 dB es razonable, y el contador \texttt{triggers} frente a \texttt{syncs} del panel indica si se dispara demasiado.
+
+\section{Carga de proceso}
+
+Con NumPy y SciPy, el modelo procesa 1 s de señal en 0,1–0,25 s con el SDR a 1,024 MS/s y sin AFC, y en unos 0,4 s con AFC (dos filtros de canal a $f_d$ = 1,024 MS/s). A 2,4 MS/s (\texttt{250k}, \texttt{300k}), sin AFC, en unos 0,45–0,65 s. En todos los casos hay margen para tiempo real en un PC normal; en una Raspberry Pi, \texttt{300k} puede producir \texttt{overflows}.
+
+\section{Diferencias que quedan con el chip}
+
+\begin{itemize}
+    \item \textbf{Coeficientes y lazos internos.} Los coeficientes del FIR de canal, el orden del DCC, el estimador del FEI y el lazo del sincronizador de bit no están publicados. El modelo usa soluciones de libro con los mismos parámetros documentados; las cifras de sensibilidad pueden diferir en 1–2 dB de las del chip.
+    \item \textbf{Umbral RSSI relativo.} RssiThreshold se interpreta respecto al suelo medido, no en dBm. Para comparar con el chip en dBm hay que calibrar el SDR (\texttt{rssi\_cal\_db}) con un generador o con el propio RFM69HW.
+    \item \textbf{Front-end.} El RTL-SDR tiene peor figura de ruido que el LNA del SX1231H, 8 bits y su propio error de frecuencia. Las curvas de este documento están en SNR dentro del canal y no dicen nada de la sensibilidad en dBm.
+    \item \textbf{Sin AGC analógico ni saturación.} Señales muy fuertes no comprimen el modelo, pero sí el RTL-SDR (el panel muestra el porcentaje de recorte).
+    \item \textbf{Preámbulo.} El modelo engancha el sincronizador de bit con menos de 12 bits de preámbulo si el sync tiene transiciones suficientes; el chip real puede ser más exigente con el AFC activo y 3 bytes de preámbulo.
+    \item \textbf{CRC erróneo.} El chip descarta la trama; el modelo la entrega marcada para contarla.
+\end{itemize}
+
+\references
+
+\end{document}

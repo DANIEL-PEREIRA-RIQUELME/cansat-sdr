@@ -1,0 +1,133 @@
+\chapter{El transmisor}\label{ch:tx}
+
+\section{Modulación directa en el PLL}
+
+En FSK/GFSK la modulación ocurre en el sintetizador (\cref{fig:pll}): el modulador $\Sigma\Delta$ suma o resta \texttt{Fdev} (resolución $F_{STEP} = 61{,}035$ Hz, mínimo 600 Hz) al divisor fraccional según cada bit, tras un filtro gaussiano opcional. Como la envolvente tiene \textbf{amplitud constante}, el amplificador trabaja en clase no lineal de alta eficiencia. En \textbf{OOK} la frecuencia permanece fija y se enciende/apaga el PA con rampa controlada.
+
+\section{Amplificadores y salidas RF}\label{sec:pa-estructura}
+
+El SX1231H integra tres amplificadores (PA0, PA1, PA2) repartidos entre \pAnt{RFIO} (pin 21) y \pAnt{PA\_BOOST} (pin 23):
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\sffamily\scriptsize, >=Stealth,
+    b/.style={draw, rounded corners=2pt, align=center, minimum height=0.8cm, minimum width=1.3cm},
+    amp/.style={draw, isosceles triangle, isosceles triangle apex angle=60, minimum width=0.8cm, inner sep=1pt, fill=red!8, font=\sffamily\tiny},
+    a/.style={->, thick}, pin/.style={draw, fill=white, minimum width=0.35cm, minimum height=0.35cm, inner sep=0pt}]
+    \draw[rounded corners=4pt, fill=black!3] (-0.7,-3.0) rectangle (7.0,2.4);
+    \node[anchor=north west, font=\sffamily\scriptsize\bfseries] at (-0.6,2.35) {SX1231H};
+    \node[b, fill=orange!10] (lo) at (0.4,-0.6) {LO\\(PLL)};
+    \node[amp] (pa0) at (3.2,0.6) {PA0};
+    \node[amp] (pa1) at (3.2,-0.9) {PA1};
+    \node[amp] (pa2) at (3.2,-2.2) {PA2};
+    \node[amp, fill=blue!8, shape border rotate=180] (lna) at (4.5,1.6) {LNA};
+    \node[anchor=east, align=right] (rxc) at (2.9,1.6) {a cadena RX};
+    \draw[thick] (lo.east) -- (1.7,-0.6);
+    \draw[a] (1.7,-0.6) |- (pa0.west);
+    \draw[a] (1.7,-0.6) |- (pa1.west);
+    \draw[a] (1.7,-0.6) |- (pa2.west);
+    \fill (1.7,-0.6) circle (1.5pt);
+    \node[pin, draw=PinAnt] (rfio) at (7.0,0.6) {};
+    \node[pin, draw=PinAnt] (boost) at (7.0,-1.55) {};
+    \node[anchor=north east, inner sep=2pt, text=PinAnt, font=\sffamily\scriptsize\bfseries] at (rfio.south west) {RFIO (pin 21)};
+    \node[anchor=south east, inner sep=2pt, text=PinAnt, font=\sffamily\scriptsize\bfseries] at (boost.north west) {PA\_BOOST (pin 23)};
+    \coordinate (j0) at (5.9,0.6);
+    \draw[thick] (pa0.east) -- (j0) -- (rfio.west); \fill (j0) circle (1.5pt);
+    \draw[a] (j0) |- (lna.east); \draw[a] (lna.west) -- (rxc.east);
+    \coordinate (j1) at (5.9,-1.55);
+    \draw[thick] (pa1.east) -- (4.3,-0.9) |- (j1);
+    \draw[thick] (pa2.east) -- (4.3,-2.2) |- (j1);
+    \draw[thick] (j1) -- (boost.west); \fill (4.3,-1.55) circle (1.5pt);
+    \draw[rounded corners=3pt, dashed, fill=green!5] (8.3,-2.4) rectangle (11.0,1.4);
+    \node[align=center, font=\sffamily\scriptsize] at (9.65,-0.45) {red de\\adaptación\\y filtro\\(RFM69HW)};
+    \draw[thick, PinAnt] (rfio.east) -- (8.3,0.6);
+    \draw[thick, PinAnt] (boost.east) -- (8.3,-1.55);
+    \draw[thick, PinAnt] (11.0,-0.45) -- (12.0,-0.45) coordinate (ant) -- ++(0,1.0) coordinate (t);
+    \draw[thick, PinAnt] (t) -- ++(-0.25,0.3) (t) -- ++(0.25,0.3);
+    \node[below, align=center, text=PinAnt, font=\sffamily\scriptsize\bfseries] at (11.5,-0.5) {ANT\\50 Ω};
+\end{tikzpicture}}
+\caption{Salida RF (datasheet, fig. 5). En el \textbf{RFM69HW} se transmite por \pAnt{PA\_BOOST} (PA1/PA2) y se recibe por \pAnt{RFIO}; activar PA0 en un HW apenas radia potencia en \pAnt{ANT}.}\label{fig:pa-estructura}
+\end{figure}
+
+\section{Modos de potencia y modo de alta potencia}\label{sec:pa}\label{sec:alta-potencia}
+
+\texttt{RegPaLevel} (\texttt{0x11}) selecciona los PA (bits 7–5) y el nivel \texttt{OutputPower} (bits 4–0, rango 0–31):
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.1cm} c l l L@{}}
+\toprule
+Modo (salida) & PA0/1/2 & Rango & Fórmula & \texttt{RegPaLevel} para $P$ dBm \\
+\midrule
+PA0 (\pAnt{RFIO}) & 1/0/0 & −18…+13 dBm & $-18 + \mathit{OP}$ & \texttt{0x80 | (P+18)}; \textbf{no sirve en el HW} \\
+PA1 (\pAnt{PA\_BOOST}) & 0/1/0 & −2…+13 dBm & $-18 + \mathit{OP}$ & \texttt{0x40 | (P+18)}; 0 dBm = \texttt{0x52} \\
+PA1+PA2 (\pAnt{PA\_BOOST}) & 0/1/1 & +2…+17 dBm & $-14 + \mathit{OP}$ & \texttt{0x60 | (P+14)}; +17 dBm = \texttt{0x7F} \\
+PA1+PA2 +20 dBm & 0/1/1 & +5…+20 dBm & $-11 + \mathit{OP}$ & \texttt{0x60 | (P+11)} + \cref{tab:alta-potencia} \\
+\bottomrule
+\end{tabularx}
+\caption{Modos del PA (datasheet, tabla 10). \texttt{setPowerDbm()} usa PA1 hasta +13 dBm, PA1+PA2 de +14 a +17 dBm y alta potencia de +18 a +20 dBm.}\label{tab:pa}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{potencia}
+    \caption{Potencia frente a \texttt{OutputPower} y consumo TX del datasheet. Los puntos de 0 a +13 dBm corresponden a PA0 (\pAnt{RFIO}), que el HW no usa; el consumo real de PA1 debe medirse en banco.}\label{fig:potencia}
+\end{figure}
+
+Para superar +17 dBm (hasta +20 dBm), el datasheet exige desactivar la protección OCP (\texttt{RegOcp}) y modificar temporalmente los registros \texttt{RegTestPa1/2} \textbf{solo durante TX} (dejarlos activados en RX degrada severamente la sensibilidad):
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l c c c L@{}}
+\toprule
+Registro & Dir. & +18…+20 dBm (TX) & Normal (RX o ≤ +17 dBm) & Función \\
+\midrule
+\texttt{RegOcp} & \texttt{0x13} & \texttt{0x0F} (apagada) & \texttt{0x1A} (95 mA) & límite de corriente: $I_{max} = 45 + 5\cdot\mathit{OcpTrim}$ mA \\
+\texttt{RegTestPa1} & \texttt{0x5A} & \texttt{0x5D} & \texttt{0x55} & polarización alta potencia PA1 \\
+\texttt{RegTestPa2} & \texttt{0x5C} & \texttt{0x7C} & \texttt{0x70} & polarización alta potencia PA2 \\
+\bottomrule
+\end{tabularx}
+\caption{Registros del modo +20 dBm (\texttt{Rfm69Lite::setHighPowerRegs()}).}\label{tab:alta-potencia}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize, >=Stealth, node distance=0.35cm,
+    p/.style={draw, rounded corners=3pt, align=center, minimum height=0.8cm, text width=2.3cm, fill=black!3},
+    r/.style={p, fill=red!8}, v/.style={p, fill=green!8}]
+    \node[p] (s1) {\texttt{setPowerDbm(20)}\\\texttt{RegPaLevel}=\texttt{0x7F}\\\texttt{RegOcp}=\texttt{0x0F}};
+    \node[r, right=of s1] (s2) {al pasar a TX:\\\texttt{RegTestPa1}=\texttt{0x5D}\\\texttt{RegTestPa2}=\texttt{0x7C}};
+    \node[p, right=of s2] (s3) {\texttt{RegOpMode}=TX\\esperar\\\texttt{ModeReady}};
+    \node[r, right=of s3] (s4) {paquete en el aire\\130 mA\\≤ 1 \% del tiempo};
+    \node[v, right=of s4] (s5) {al salir de TX:\\\texttt{0x55} y \texttt{0x70}\\(\textbf{antes} de RX)};
+    \foreach \x/\y in {s1/s2, s2/s3, s3/s4, s4/s5} \draw[->, thick] (\x) -- (\y);
+\end{tikzpicture}
+\caption{Secuencia automática de \texttt{Rfm69Lite} en alta potencia.}\label{fig:alta-potencia}
+\end{figure}
+
+\paragraph{Límite real de alimentación en las PCB del kit.} En las dos placas del kit, \pLibre{RAW} no está conectado y el regulador interno MIC5205 del Pro Mini queda puenteado: la tensión entra directamente a \pAlim{VCC} (\secbox{F3}). Por USB desde \secbox{P1}, el regulador interno del FT232RL solo entrega \textbf{≈ 50 mA} (cae ya por encima de +10…+13 dBm); por batería en \secbox{J1}, el interruptor \secbox{SW1} admite \textbf{100 mA} máx. Por tanto, cualquier prueba a > +10 dBm requiere fuente externa de 3,3 V directa.
+
+\section{Rampa de potencia y emisiones espurias}\label{sec:paramp}
+
+\texttt{RegPaRamp} (\texttt{0x12}) controla el tiempo de subida/bajada del PA al iniciar y cerrar cada ráfaga, evitando salpicaduras espectrales (\emph{key clicks}). El firmware usa el valor de fábrica \texttt{0x09} (\textbf{40 µs}):
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l *{8}{c}@{}}
+\toprule
+\texttt{PaRamp} & 0000 & 0001 & 0010 & 0011 & 0100 & 0101 & 0110 & 0111 \\
+Tiempo & 3,4 ms & 2 ms & 1 ms & 500 µs & 250 µs & 125 µs & 100 µs & 62 µs \\
+\midrule
+\texttt{PaRamp} & 1000 & \textbf{1001} & 1010 & 1011 & 1100 & 1101 & 1110 & 1111 \\
+Tiempo & 50 µs & \textbf{40 µs} & 31 µs & 25 µs & 20 µs & 15 µs & 12 µs & 10 µs \\
+\bottomrule
+\end{tabularx}
+\caption{Rampa del PA (\texttt{RegPaRamp}). Alarga $T_{S\_TR}$ en $1{,}25\cdot\mathit{PaRamp}$.}\label{tab:paramp}
+\end{table}
+
+Un PA saturado genera \textbf{armónicos} en $2f_0$ (867,84 MHz) y $3f_0$ (1301,76 MHz), atenuados por el filtro paso-bajo del módulo, y el VCO añade \textbf{ruido de fase} (−99 dBc/Hz a 50 kHz). En \emph{standby} el PLL y el PA están apagados.
+
+\begin{aviso}
+    En la banda SRD de 433,05–434,79 MHz el límite legal es \textbf{+10 dBm (10 mW) PRA/\emph{e.r.p.} con ciclo ≤ 10 \% en una hora}, o \textbf{0 dBm (1 mW) PRA sin límite de ciclo} (con densidad máxima de −13 dBm/10 kHz si el ancho supera 250 kHz) \parencite{cept7003,etsi300220}. La \textbf{PRA} incluye la ganancia de antena y las pérdidas: el nivel programado en \texttt{RegPaLevel} puede diferir unos dB de la potencia radiada real. En banco al aire, usar 0 dBm; potencias > +10 dBm solo por cable con atenuadores (40–60 dB).
+\end{aviso}

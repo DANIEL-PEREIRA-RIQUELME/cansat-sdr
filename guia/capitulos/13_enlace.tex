@@ -1,0 +1,44 @@
+\chapter{Enlace y medidas con SDR}\label{ch:enlace}
+
+El enlace completo se valida entre la placa redonda (\texttt{cansat\_mision} o \texttt{tx\_node}) y la cuadrada (\texttt{rx\_node}), y la señal RF se caracteriza con un receptor RTL-SDR \autocite{rtlsdr} (2,4 MS/s). Los scripts clásicos están en \repo{pruebas_resiliencia/analisis/} y el banco avanzado de pruebas con GNU Radio en \repo{pruebas_resiliencia/}.
+
+\section{Enlace satélite–estación y herramientas de análisis}\label{sec:enlace}\label{sec:sdr}
+
+Con el satélite a 0 dBm y la estación conectada al PC (crear antes la carpeta \texttt{resultados/}):
+\begin{consola}
+pip install -r pruebas_resiliencia/analisis/requirements.txt
+mkdir -p resultados
+python pruebas_resiliencia/analisis/serial_logger.py COM5 resultados/enlace_5m.log --seconds 300
+python pruebas_resiliencia/analisis/per_report.py resultados/enlace_5m.log
+\end{consola}
+
+\begin{table}[H]
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{6.2cm} L@{}}
+\toprule
+Script & Función \\
+\midrule
+\repo{pruebas_resiliencia/analisis/capture_iq.sh} \newline \repo{pruebas_resiliencia/analisis/psd_analysis.py} & captura IQ (\texttt{.cu8}) y espectro (OBW 99 \%, desviación FSK, error ppm) \\
+\repo{pruebas_resiliencia/analisis/freq_drift.py} & deriva de portadora CW y calibración del RTL-SDR (\texttt{--calibrate}) \\
+\repo{pruebas_resiliencia/analisis/scan_power.sh} \newline \repo{pruebas_resiliencia/analisis/plot_rtl_power.py} & barrido de banda ancha y medida de armónicos \\
+\repo{pruebas_resiliencia/analisis/fsk_demod.py} \newline \repo{pruebas_resiliencia/analisis/vna_s1p_plot.py} & demodulación FSK offline y adaptación de antena $S_{11}$ \\
+\repo{pruebas_resiliencia/analisis/serial_logger.py} \newline \repo{pruebas_resiliencia/analisis/per_report.py} \newline \repo{pruebas_resiliencia/analisis/link_budget.py} & registro de \texttt{rx\_node}, cálculo de PER/RSSI y balance de enlace \\
+\repo{pruebas_resiliencia/scripts/orquestador_tx.py} \newline \repo{pruebas_resiliencia/scripts/analizar_resiliencia.py} & control dual-TX sincronizado y análisis verificado de capturas GNU Radio (\texttt{.cf32}) \\
+\bottomrule
+\end{tabularx}
+\caption{Herramientas de análisis RF y telemetría.}\label{tab:analisis}
+\end{table}
+
+\section{Medidas de laboratorio y resultados de resiliencia}\label{sec:medidas}\label{sec:t07}
+
+En mesa (< 1 m a 0 dBm) debe desactivarse siempre el AGC del RTL-SDR y fijar \textbf{ganancia manual en 0 dB} (con 15 dB el ADC recorta hasta el 85 \% y crea réplicas falsas); por cable, intercalar 40–60 dB de atenuación. Las medidas principales son:
+\begin{enumerate}
+    \item \textbf{Calibración, frecuencia y deriva:} corregir el error del RTL-SDR (\texttt{freq\_drift.py --calibrate}) y medir la portadora \texttt{cw c} (cristal de 32 MHz dentro de ±20 ppm = ±8,7 kHz a 433,92 MHz).
+    \item \textbf{Espectro y ancho ocupado (\texttt{R01}):} a ganancia 0 dB se verificó que \texttt{4k8} GFSK BT 0,5 ocupa \textbf{14,1 kHz} (Carson 14,8 kHz), mientras que \texttt{55k} FSK rectangular ocupa \textbf{216,8 kHz} (Carson 155,6 kHz) y el extremo \texttt{300k/300k} alcanza \textbf{1,20 MHz}.
+    \item \textbf{Coexistencia de dos transmisores (\texttt{R09B}, \texttt{R09C}):} la guía de ESA separa equipos ≥ 100 kHz \autocite{t11}. El cruce frontal \texttt{R09B} confirmó que con \texttt{55k} dos transmisores presentan solape parcial a 200 kHz y se resuelven limpiamente a ≥ 400 kHz (300 kHz no se ensayó). En \texttt{R09C} (\texttt{4k8} GFSK, 8 canales a 100 kHz) los canales de 14,1 kHz se distinguen nítidos, con 34/200 colisiones cocanal previstas sobre el TX fijo (la captura de 0 dB arrancó 6,47 s tarde y conviene repetirla). Detalle completo en \repo{pruebas_resiliencia/informe_resiliencia.pdf}.
+    \item \textbf{Armónicos:} barrido hasta 1,3 GHz; según ETSI EN 300 220-1 \autocite[sec.~5.9.2, tabla~19, p.~38]{etsi300220}, el límite de espurios es \textbf{≤ −36 dBm} por debajo de 1 GHz (2.º armónico, 867,84 MHz) y \textbf{≤ −30 dBm} por encima de 1 GHz (3.º, 1\,301,76 MHz).
+\end{enumerate}
+
+\section{Normativa}\label{sec:normativa}
+
+En la banda libre SRD de \textbf{433,05–434,79 MHz} se permite transmitir hasta \textbf{+10 dBm (10 mW) PRA/\emph{e.r.p.} con ciclo de trabajo ≤ 10 \% en una hora}, o \textbf{0 dBm (1 mW) PRA sin límite de ciclo} \autocite[anexo, entradas 44a y 44b, p.~33]{cept85}. En banco al aire se trabaja a 0 dBm y en vuelo a ≤ +10 dBm.

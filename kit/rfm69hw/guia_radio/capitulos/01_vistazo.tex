@@ -1,0 +1,97 @@
+\chapter{La radio de un vistazo}\label{ch:vistazo}
+
+El RFM69HW es un \textbf{transceptor} semidúplex de 433 MHz basado en el chip Semtech SX1231H \parencite{sx1231h}: genera la portadora, modula, amplifica, recibe, demodula y gestiona los paquetes por hardware. El microcontrolador lo controla por SPI leyendo/escribiendo registros y la cola FIFO de 66 bytes.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.48\textwidth}\centering
+        \includegraphics[width=\linewidth]{rfm_3d_anverso}\par{\footnotesize\sffamily Modelo 3D: cara de componentes (SX1231H + cristal 32 MHz)}
+    \end{minipage}\hfill
+    \begin{minipage}{0.48\textwidth}\centering
+        \includegraphics[width=\linewidth]{rfm_3d_reverso}\par{\footnotesize\sffamily Modelo 3D: reverso (\texttt{69H}, \texttt{433MHz})}
+    \end{minipage}
+    \caption{Módulo RFM69HW del kit (16 \emph{pads} SMD de paso 2 mm). Se suelda directamente en \secbox{S13 · U1} (cara B de la placa redonda) y en \secbox{C1 · U1} (cara A de la placa cuadrada).}\label{fig:modulo}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{rfm_3d_reverso_pines}
+    \caption{Patillaje 3D superior del RFM69HW con la paleta oficial de pines del proyecto.}\label{fig:modulo-pines}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{rfm_3d_placas}
+    \caption{Ubicación real de la huella \secbox{U1} sobre los modelos 3D de la placa redonda (cara B) y la placa cuadrada (cara A).}\label{fig:modulo-placas}
+\end{figure}
+
+\section{Arquitectura física del módulo}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{rfm_3d_arquitectura}
+    \caption{Interior 3D del RFM69HW \parencite{rfm69hw}: chip SX1231H, cristal de 32 MHz, red de adaptación de 50 Ω y desacoplo. En la versión \textbf{HW} (\emph{high power}), la transmisión sale por \pAnt{PA\_BOOST} (hasta +20 dBm) en lugar de \pAnt{RFIO}; por eso \texttt{RADIO\_HIGH\_POWER = true} en \archivo{CansatBoard.h}.}
+\end{figure}
+
+\section{Ficha técnica}\label{sec:ficha}
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l L l@{}}
+\toprule
+Parámetro & Valor (datasheet, 25 °C, 3,3 V) & Referencia \\
+\midrule
+Banda del módulo & 424–510 MHz (banda libre SRD: 433,05–434,79 MHz; proyecto: 433,92 MHz) & \cref{sec:pll} \\
+Paso de frecuencia & $F_{STEP} = 32\ \text{MHz}/2^{19} = 61{,}035$ Hz & \cref{sec:pll} \\
+Modulaciones & FSK, GFSK (BT 1,0 / 0,5 / 0,3), MSK, GMSK, OOK & \cref{ch:modulacion} \\
+Velocidad / Desviación & FSK 1,2–300 kbit/s; OOK 1,2–32,768 kbit/s · $F_{dev}$ 0,6–300 kHz ($F_{dev} + BR/2 \le 500$ kHz) & \cref{ch:modulacion} \\
+Filtro de canal (un lado) & 2,6–500 kHz (FSK); mitad en OOK & \cref{sec:rx} \\
+Potencia (\pAnt{PA\_BOOST}) & −2 a +20 dBm en pasos de 1 dB (+20 dBm: ciclo ≤ 1 \%, ROE ≤ 3:1, $V_{DD} \ge 2{,}4$ V) & \cref{sec:pa} \\
+Sensibilidad & −118 dBm (FSK 1,2 kbit/s, $F_{dev}$ 5 kHz); −120 dBm con \emph{boost} & \cref{ch:prestaciones} \\
+Consumo & TX 95 mA (+17 dBm), 130 mA (+20 dBm) · RX 16 mA · \emph{standby} 1,25 mA · \emph{sleep} 0,1 µA & \cref{sec:estados} \\
+Paquetes y medidas & FIFO 66 B, CRC-16, AES-128, \emph{whitening}, Manchester · RSSI, FEI, AFC, temp. & \cref{ch:paquete,ch:rx} \\
+Alimentación & 2,4–3,6 V (SX1231H \parencite{sx1231h}; 1,8 V aplica solo al SX1231 de baja potencia); \textbf{3,9 V máx. absoluto} & -- \\
+\bottomrule
+\end{tabularx}
+\caption{Especificaciones del RFM69HW \parencite{rfm69hw,sx1231h}.}\label{tab:ficha}
+\end{table}
+
+\section{Conexión en las placas del kit}\label{sec:conexion}
+
+\leyendapines
+
+\medskip
+Todas las etiquetas de pines coinciden con las láminas 3D rotuladas de \archivo{guia/guia_3D.pdf} (Apéndice A) y \archivo{CansatBoard.h}. En ambas PCB, el RFM69HW comparte el bus SPI (\pSpi{D13 SCK}, \pSpi{D12 MISO}, \pSpi{D11 MOSI}) con el lector microSD (\pSat{CS · D4}) y usa \pRadio{D10} como \pRadio{NSS} y \pRadio{D3} como \pRadio{RESET} (activo en alto). Las seis patillas \pLibre{DIO0–DIO5} quedan \textbf{sin pista} en ambas placas (\texttt{0xFF} en \archivo{CansatBoard.h}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\fontsize{7.2pt}{8.5pt}\selectfont, >=Stealth,
+    caja/.style={draw=Gray50, rounded corners=3pt, minimum height=4.6cm, minimum width=2.9cm, align=center, fill=black!3},
+    pill/.style={rounded corners=2pt, inner xsep=3.5pt, inner ysep=1.5pt, text=white, font=\sffamily\bfseries\fontsize{7pt}{7.5pt}\selectfont}]
+    \node[caja] (mcu) at (0,0) {\textbf{Pro Mini}\\ATmega328P\\3,3 V · 8 MHz\\(\secbox{S3}/\secbox{C2 · SH1})};
+    \node[caja] (rf) at (8.7,0) {\textbf{RFM69HW}\\SX1231H\\(\secbox{S13}/\secbox{C1 · U1})};
+    \foreach \y/\col/\izq/\der/\dir/\sty in {
+        1.75/PinAlim/{VCC (3,3 V)}/{a1 · l8}/->/thick,
+        1.25/PinMasa/{GND}/{b1,b3 · r6,r8}/<->/thick,
+        0.70/PinSpi/{D13 SCK}/{b4 · r5 SCK}/->/thick,
+        0.20/PinSpi/{D11 MOSI}/{b6 · r3 MOSI}/->/thick,
+        -0.30/PinSpi/{D12 MISO}/{b5 · r4 MISO}/<-/thick,
+        -0.80/PinRadio/{D10 NSS}/{b7 · r2 NSS}/->/thick,
+        -1.30/PinRadio/{D3 RESET}/{a8 · l1 RESET}/->/thick,
+        -1.80/PinLibre/{sin pista}/{a2–a7 · DIO5–0}/-/dashed%
+    }{
+        \draw[\dir, \col, \sty] ($(mcu.east)+(0,\y)$) -- ($(rf.west)+(0,\y)$);
+        \node[pill, fill=\col, anchor=west] at ($(mcu.east)+(0.25,\y)$) {\izq};
+        \node[pill, fill=\col, anchor=east] at ($(rf.west)+(-0.25,\y)$) {\der};
+    }
+    \draw[thick, PinAnt, ->] (rf.east) -- ++(2.2,0) coordinate (ant) -- ++(0,0.9) coordinate (top);
+    \draw[thick, PinAnt] (top) -- ++(-0.22,0.28) (top) -- ++(0.22,0.28);
+    \node[pill, fill=PinAnt, above=3pt] at ($(rf.east)!0.5!(ant)$) {b2 · r7 ANT};
+    \node[below=3pt, align=center] at ($(rf.east)!0.5!(ant)$) {50 Ω · 17,3 cm\\(\secbox{S1}/\secbox{C13})};
+\end{tikzpicture}
+\caption{Interconexión exacta entre el Pro Mini y el RFM69HW en la placa redonda (\secbox{S13 · U1}) y cuadrada (\secbox{C1 · U1}). \pRadio{D3} controla \pRadio{RESET}; \pAviso{D5 (¡RST!)} está unido al reset del microcontrolador en ambas PCB y debe permanecer siempre como \texttt{INPUT}.}\label{fig:conexion}
+\end{figure}
+
+\begin{aviso}
+    Nunca transmitas sin antena conectada en \pAnt{ANT} (monopolo de 17,3 cm o carga/atenuador de 50 Ω) ni apliques más de 3,6 V en ningún pin. En ambas PCB, \pAviso{D5 (¡RST!)} reinicia el Pro Mini si se pone a nivel bajo.
+\end{aviso}

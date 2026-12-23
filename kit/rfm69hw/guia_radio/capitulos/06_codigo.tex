@@ -1,0 +1,66 @@
+\chapter{El código}\label{ch:codigo}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\sffamily\scriptsize, >=Stealth,
+    c/.style={draw, rounded corners=2pt, align=center, minimum height=0.82cm, fill=black!3}]
+    \node[c, minimum width=2.25cm] (tx) {\texttt{tx\_node}\\consola RF};
+    \node[c, minimum width=2.35cm, right=0.22cm of tx] (tr) {\texttt{tx\_resiliencia}\\pruebas R00–R12};
+    \node[c, minimum width=2.25cm, right=0.22cm of tr] (rx) {\texttt{rx\_node}\\estación CSV};
+    \node[c, minimum width=2.25cm, right=0.22cm of rx] (mi) {\texttt{cansat\_mision}\\vuelo};
+    \node[c, minimum width=2.55cm, right=0.28cm of mi, fill=yellow!10] (du) {\texttt{rfm69\_register\_dump}\\diagnóstico directo};
+    \node[c, fill=blue!8, minimum width=9.75cm, below=0.5cm of $(tr.south)!0.5!(rx.south)$] (lib) {\textbf{Rfm69Lite} (\archivo{firmware/libraries/Rfm69Lite}): clase \texttt{rfm69::Radio} por instancia + \archivo{CansatBoard.h}};
+    \node[c, fill=orange!10, minimum width=12.6cm, below=0.45cm of $(lib.south east)!0.5!(lib.south west)$, xshift=1.42cm] (spi) {Bus SPI (\pSpi{D13 SCK}, \pSpi{D11 MOSI}, \pSpi{D12 MISO}, \pRadio{D10 NSS}, \pRadio{D3 RESET})};
+    \node[c, fill=green!8, minimum width=12.6cm, below=0.4cm of spi] (hw) {Registros del SX1231H (\texttt{0x00}–\texttt{0x71})};
+    \foreach \n in {tx, tr, rx, mi} \draw[->, thick] (\n.south) -- (\n.south |- lib.north);
+    \draw[->, thick] (lib.south) -- (lib.south |- spi.north);
+    \draw[->, thick] (du.south) -- node[right, font=\sffamily\tiny]{\texttt{SPI.h} + \texttt{CansatBoard.h}} (du.south |- spi.north);
+    \draw[->, thick] (spi) -- (hw);
+\end{tikzpicture}}
+\caption{Arquitectura del firmware. \texttt{Rfm69Lite} almacena el estado por objeto (sin variables globales estáticas), opera por \emph{polling} sin \pLibre{DIO0} y mantiene la trama de LowPowerLab. \texttt{rfm69\_register\_dump} habla por SPI directamente sin depender de la librería.}\label{fig:capas}
+\end{figure}
+
+\section{Acceso a registros y arranque (\texttt{Rfm69Lite.cpp})}
+
+Cada transacción SPI (4 MHz) envía dirección (bit 7 = 1 escribir, 0 leer) y dato con \pRadio{D10 NSS} bajo.
+
+\codigofichero[caption={Lectura y escritura de registros (\archivo{Rfm69Lite.cpp}).}, firstline=33, lastline=46]{../../../firmware/libraries/Rfm69Lite/src/Rfm69Lite.cpp}
+
+\texttt{begin()} ejecuta: (1)~pulso activo en alto de 200 µs en \pRadio{D3 RESET} y espera de 10 ms (el datasheet \texttt{SX1231H} §7.2.2 sugiere liberar a alta impedancia tras el pulso; bajar a \texttt{LOW} también es seguro y advierte hasta 10 mA mientras \pRadio{RESET} está alto); (2)~prueba SPI escribiendo/releyendo \texttt{0xAA} y verificando \texttt{RegVersion = 0x24}; (3)~carga de la configuración base (\cref{lst:base}) y perfil \texttt{55k} a 0 dBm en \emph{standby}.
+
+\codigofichero[caption={Configuración base (\archivo{Rfm69Lite.cpp}). Nota: \texttt{RegPacketConfig2 = 0x10} deja \texttt{AutoRxRestart} desactivado.}, label=lst:base, firstline=75, lastline=94]{../../../firmware/libraries/Rfm69Lite/src/Rfm69Lite.cpp}
+
+\section{Frecuencia, potencia y transmisión}
+
+\codigofichero[caption={\texttt{setFrequency()}: conversión entera de 64 bits con truncamiento hacia abajo.}, firstline=110, lastline=124]{../../../firmware/libraries/Rfm69Lite/src/Rfm69Lite.cpp}
+
+\codigofichero[caption={\texttt{setPowerDbm()}: selección de PA1 / PA1+PA2 / alta potencia (\cref{tab:pa}).}, firstline=171, lastline=202]{../../../firmware/libraries/Rfm69Lite/src/Rfm69Lite.cpp}
+
+\codigofichero[caption={Envío no bloqueante (\texttt{startPacket} / \texttt{sendPacket}).}, firstline=240, lastline=271]{../../../firmware/libraries/Rfm69Lite/src/Rfm69Lite.cpp}
+
+\section{Funciones auxiliares de medida}
+
+\begin{description}
+    \item[\texttt{startCw(tone)}.] Activa modo continuo (\texttt{RegDataModul = 0x60}). En las PCB del kit, \pLibre{DIO2} no está cableado (\texttt{0xFF}), por lo que \texttt{Rfm69Lite} fuerza $F_{dev}=0$ y emite siempre la portadora pura en $f_0$ independientemente de \texttt{tone} (los tonos $f_0\pm F_{dev}$ solo operan si se cablea \pLibre{DIO2} manualmente).
+    \item[\texttt{rssiNow()} / \texttt{lastRssi()}.] Devuelven $-\mathit{RssiValue}/2$ dBm (en \texttt{readPacket()} al completarse \texttt{PayloadReady}).
+    \item[\texttt{measureFei()}.] Lee \texttt{RegFeiMsb/Lsb} (\texttt{0x21}–\texttt{0x22}) y devuelve el error relativo en Hz.
+    \item[\texttt{readTemperatureRaw()}.] Lee \texttt{RegTemp2} (−1 °C/LSB en crudo) y lo invierte en software (\texttt{(\textasciitilde RegTemp2) - 90}), devolviendo \textbf{+1 °C por unidad} (sin calibrar).
+    \item[\texttt{dumpRegisters()}.] Vuelca \texttt{0x01}–\texttt{0x4F}.
+\end{description}
+
+\section{Programas de consola (\texttt{tx\_node}, \texttt{rx\_node}, \texttt{tx\_resiliencia})}
+
+Todos operan a 38\,400 baudios (fin de línea LF). \texttt{tx\_node} ofrece: \texttt{?} / \texttt{help}, \texttt{sel a|b|ab}, \texttt{f <Hz>}, \texttt{p <dBm>} (−2…+20), \texttt{m 1k2|55k|4k8}, \texttt{br}, \texttt{fd}, \texttt{sh 0..3}, \texttt{bw <hex>}, \texttt{tx on|off}, \texttt{per <ms>}, \texttt{off <ms>}, \texttt{sync}, \texttt{len <n>}, \texttt{v on|off}, \texttt{cw c|off} (\texttt{hi}/\texttt{lo} equivalen a \texttt{c} sin \pLibre{DIO2}), \texttt{temp}, \texttt{dump}. Para la campaña automatizada \texttt{R00}–\texttt{R12} se usa \archivo{pruebas_resiliencia/firmware/tx_resiliencia/tx_resiliencia.ino} (incluye \texttt{SoftBoot}, \emph{whitening}, Manchester, OOK, \texttt{PaRamp}, FHSS y bloqueo de seguridad > +13 dBm bajo \texttt{unlock}).
+
+\texttt{rx\_node} acepta \texttt{f}, \texttt{m}, \texttt{br}, \texttt{fd}, \texttt{bw}, \texttt{net <id>}, \texttt{boost on|off}, \texttt{fei on|off}, \texttt{stat <s>}, \texttt{reset}, \texttt{dump}, y emite CSV:
+
+\begin{consola}
+RX,52310,2,1,32,-47,A,123,0,CS,A,000123,52288,0,433920,3301
+STAT,60000,A,58,2,3.33
+FEI,61250,-3112,-52
+\end{consola}
+Los registros se guardan con \archivo{pruebas_resiliencia/analisis/serial_logger.py} y se resumen con \archivo{pruebas_resiliencia/analisis/per_report.py}.
+
+\paragraph{Bucle completo con panel web y SDR.}
+Para operar sin consola de texto, \archivo{panel_web/index.html} (Web Serial API a 38\,400 baudios) envía comandos en vivo a \texttt{tx\_resiliencia.ino} (frecuencia, potencia, perfil \texttt{m}, \emph{shaping}, zumbador y LEDs), mientras \archivo{panel_web/sdr_receiver_gr.py} y \archivo{panel_web/sdr.html} reciben en tiempo real por RTL-SDR/GNU Radio y \archivo{panel_web/sx1231_sw.py} replica la cadena RX del SX1231H en software. La carga de sketches sin línea DTR (\pAviso{P1.1/F6 = GND}) se realiza mediante \texttt{SoftBoot} (\texttt{!BOOT}) y \archivo{firmware/herramientas/cargar.py}.

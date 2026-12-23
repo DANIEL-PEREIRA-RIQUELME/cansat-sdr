@@ -1,0 +1,230 @@
+%% User macros
+
+%% TeXtured logo
+\newcommand*{\TeXtured}{\texorpdfstring{\textsf{\TeX{}tured}}{TeXtured}}
+
+\usepackage{hologo} % Provides *TeX logos (for example `\hologo{pdfLaTeX}`)
+
+%%% ---------------------------------------------------------------------------
+%%% Macros del tutorial CanSat
+%%% ---------------------------------------------------------------------------
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{listings}
+\usepackage{pifont}          % \ding{51} (marca de verificacion)
+\usepackage{pdflscape}
+\appendtographicspath{{./figuras/}{../../../}}
+
+%% Caracteres Unicode que pdfLaTeX no trae por defecto
+\usepackage{newunicodechar}
+\newunicodechar{Ω}{\ensuremath{\Omega}}
+\newunicodechar{µ}{\textmu}
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{←}{\ensuremath{\leftarrow}}
+\newunicodechar{↔}{\ensuremath{\leftrightarrow}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{λ}{\ensuremath{\lambda}}
+\newunicodechar{≠}{\ensuremath{\neq}}
+\newunicodechar{√}{\ensuremath{\surd}}
+\newunicodechar{²}{\textsuperscript{2}}
+\newunicodechar{✓}{\ding{51}}
+\newunicodechar{…}{\ldots}
+\newunicodechar{□}{\ensuremath{\square}}
+\newunicodechar{±}{\ensuremath{\pm}}
+\newunicodechar{σ}{\ensuremath{\sigma}}
+\newunicodechar{Δ}{\ensuremath{\Delta}}
+\newunicodechar{φ}{\ensuremath{\varphi}}
+\newunicodechar{°}{\textdegree}
+
+%% Referencias en texto: "capítulo 3", "figura 4.2" (zref-clever, nombres en espanol)
+\NewDocumentCommand{\cref}{m}{\zcref{#1}}
+\newunicodechar{∥}{\ensuremath{\parallel}}
+\newunicodechar{⎓}{\ensuremath{\,=}}
+\newunicodechar{∞}{\ensuremath{\infty}}
+\newunicodechar{ⁿ}{\textsuperscript{n}}
+\newunicodechar{ꞏ}{\ensuremath{\cdot}}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+
+%% Rutas de archivo (admiten _ y /)
+\DeclareUrlCommand\archivo{\urlstyle{tt}}
+\newcommand*{\pin}[1]{\textsf{\textbf{#1}}}
+\newcommand*{\serig}[1]{\texttt{\textbf{#1}}}          % texto de serigrafia
+\newcommand*{\ok}{\textcolor{black!70}{\ding{51}}}
+
+%% Código de colores de pines (idéntico a guia/scripts/figuras.py y pruebas_hardware/)
+\definecolor{PinAlim}{RGB}{200,30,30}
+\definecolor{PinMasa}{RGB}{25,25,30}
+\definecolor{PinSpi}{RGB}{13,120,120}
+\definecolor{PinRadio}{RGB}{37,99,235}
+\definecolor{PinIic}{RGB}{22,140,70}
+\definecolor{PinUart}{RGB}{90,100,120}
+\definecolor{PinSat}{RGB}{190,90,10}
+\definecolor{PinAnt}{RGB}{160,110,0}
+\definecolor{PinExp}{RGB}{115,75,160}
+\definecolor{PinAviso}{RGB}{180,20,110}
+\definecolor{PinLibre}{RGB}{145,150,160}
+
+\newtcbox{\pinbadge}[1]{on line, colback=#1, colframe=#1, coltext=white,
+    boxrule=0pt, arc=1.8pt, boxsep=0pt, left=2.4pt, right=2.4pt, top=1.1pt, bottom=1.1pt,
+    fontupper=\sffamily\bfseries\fontsize{7.2pt}{7.6pt}\selectfont}
+\DeclareRobustCommand{\pAlim}[1]{\pinbadge{PinAlim}{#1}}
+\DeclareRobustCommand{\pMasa}[1]{\pinbadge{PinMasa}{#1}}
+\DeclareRobustCommand{\pSpi}[1]{\pinbadge{PinSpi}{#1}}
+\DeclareRobustCommand{\pRadio}[1]{\pinbadge{PinRadio}{#1}}
+\DeclareRobustCommand{\pIic}[1]{\pinbadge{PinIic}{#1}}
+\DeclareRobustCommand{\pUart}[1]{\pinbadge{PinUart}{#1}}
+\DeclareRobustCommand{\pSat}[1]{\pinbadge{PinSat}{#1}}
+\DeclareRobustCommand{\pAnt}[1]{\pinbadge{PinAnt}{#1}}
+\DeclareRobustCommand{\pExp}[1]{\pinbadge{PinExp}{#1}}
+\DeclareRobustCommand{\pAviso}[1]{\pinbadge{PinAviso}{#1}}
+\DeclareRobustCommand{\pLibre}[1]{\pinbadge{PinLibre}{#1}}
+\DeclareRobustCommand{\secbox}[1]{\texttt{\textbf{#1}}}
+\newcommand{\leyendapines}{%
+    \noindent{\footnotesize\sffamily\raggedright\textbf{Código de pines:}\enspace
+    \pAlim{Alimentación}\ \pMasa{Masa}\ \pSpi{SPI}\ \pRadio{Radio}\ \pAnt{Antena / RF}\
+    \pSat{Zumbador / SD}\ \pIic{I2C}\ \pUart{UART}\ \pAviso{Aviso diseño}\ \pLibre{Libre / sin pista}\par}}
+
+%% Colores sobrios para las cajas
+\definecolor{AvisoColor}{RGB}{176,42,32}
+\definecolor{ConsejoColor}{RGB}{30,90,160}
+\definecolor{PruebaColor}{RGB}{30,120,60}
+\definecolor{PendColor}{RGB}{190,110,0}
+\definecolor{PorqueColor}{gray}{0.35}
+\definecolor{CodeBg}{gray}{0.972}
+
+\NewDocumentCommand{\definircaja}{m m m}{%
+    \NewDocumentEnvironment{#1}{O{#3}}{%
+        \begin{tcolorbox}[enhanced, breakable, colback=#2!4!white, colframe=#2,
+            boxrule=0pt, leftrule=2.2pt, arc=0pt, outer arc=0pt,
+            left=0.8em, right=0.6em, top=0.7ex, bottom=0.7ex,
+            before skip=0.7\baselineskip, after skip=0.7\baselineskip]
+        \small\textsf{\textbf{\textcolor{#2}{##1.}}}\ \ignorespaces
+    }{\end{tcolorbox}}%
+}
+\definircaja{aviso}{AvisoColor}{Cuidado}
+\definircaja{consejo}{ConsejoColor}{Consejo}
+\definircaja{prueba}{PruebaColor}{Comprobación}
+\definircaja{pendiente}{PendColor}{Por confirmar}
+\definircaja{porque}{PorqueColor}{Por qué}
+
+%% Ficha rapida de cada pieza
+\NewDocumentCommand{\ficha}{m m m m m}{%
+    \begin{tcolorbox}[enhanced, colback=black!3, colframe=black!3, boxrule=0pt, arc=1pt,
+        left=0.8em, right=0.8em, top=0.6ex, bottom=0.6ex]
+    \small\sffamily
+    \begin{tabularx}{\linewidth}{@{}>{\color{Gray40}}l L >{\color{Gray40}}l L@{}}
+        Cantidad & #1 & Alimentación & #2 \\
+        Interfaz & #3 & Carpeta & \archivo{#4} \\
+        \multicolumn{1}{@{}>{\color{Gray40}}l}{Dónde va} & \multicolumn{3}{L@{}}{#5} \\
+    \end{tabularx}
+    \end{tcolorbox}}
+
+%% Foto + dibujo (+ imagen opcional) de una pieza
+\NewDocumentCommand{\fotodibujo}{O{5.2cm} m m m}{%
+    \begin{figure}[htbp]
+        \begin{minipage}[c]{0.48\textwidth}\centering
+            \includegraphics[width=\linewidth,height=#1,keepaspectratio]{#2}\par
+            \vspace{0.3ex}{\footnotesize\sffamily\color{Gray40}Foto del kit}
+        \end{minipage}\hfill
+        \begin{minipage}[c]{0.48\textwidth}\centering
+            \includegraphics[width=\linewidth,height=#1,keepaspectratio]{#3}\par
+            \vspace{0.3ex}{\footnotesize\sffamily\color{Gray40}Dibujo (escala real, \archivo{dibujar_piezas.py})}
+        \end{minipage}
+        \caption{#4}
+    \end{figure}}
+
+%% Una imagen centrada con pie
+\NewDocumentCommand{\imagen}{O{0.8\textwidth} m m O{}}{%
+    \begin{figure}[H]
+        \includegraphics[width=#1,height=0.42\textheight,keepaspectratio]{#2}
+        \caption{#3}#4
+    \end{figure}}
+
+%% Lámina apaisada A4 completa (260 × 154 mm útiles, texto >= 7 pt)
+%% Uso: \figuralandscape{archivo}{1=con leyenda | 0=sin leyenda}{pie}{etiqueta}
+\NewDocumentCommand{\figuralandscape}{m m m m}{%
+    \newgeometry{left=12mm,right=12mm,top=9mm,bottom=9mm,includehead=false,headheight=0pt,headsep=0pt}%
+    \begin{landscape}%
+    \thispagestyle{empty}%
+    \vspace*{\fill}%
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=260mm,height=154mm,keepaspectratio]{#1}%
+        \ifnum#2=1\relax\par\vspace{1.2mm}{\centering\leyendapines\par}\fi
+        \vspace{1.0mm}%
+        \caption{#3}\label{#4}%
+    \end{figure}%
+    \vspace*{\fill}%
+    \end{landscape}%
+    \restoregeometry}
+
+%% Listados de codigo
+\lstdefinestyle{arduino}{
+    language=C++,
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color[RGB]{20,80,150}\bfseries,
+    commentstyle=\color{Gray50}\itshape,
+    stringstyle=\color[RGB]{160,60,20},
+    numbers=left, numberstyle=\tiny\color{Gray60}, numbersep=7pt,
+    frame=l, framerule=1.4pt, rulecolor=\color{Gray80},
+    backgroundcolor=\color{CodeBg},
+    xleftmargin=2.2em, framexleftmargin=0.4em, framesep=0.4em,
+    aboveskip=0.8\baselineskip, belowskip=0.6\baselineskip,
+    breaklines=true, breakatwhitespace=false,
+    columns=fullflexible, keepspaces=true, showstringspaces=false, tabsize=2, upquote=true,
+    morekeywords={uint8_t,int8_t,uint16_t,int16_t,uint32_t,int32_t,uint64_t,bool,File,String},
+    emph={setup,loop,pinMode,digitalWrite,digitalRead,analogRead,analogWrite,delay,millis,tone,noTone,Serial,Wire,SPI,SD},
+    emphstyle=\color[RGB]{0,110,110},
+    literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
+             {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ñ}{{\~N}}1
+             {º}{{\textordmasculine}}1 {°}{{\textdegree}}1 {±}{{$\pm$}}1 {·}{{$\cdot$}}1 {→}{{$\to$}}1 {Ω}{{$\Omega$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {µ}{{\textmu}}1 {…}{{...}}3,
+}
+\lstdefinestyle{consola}{
+    basicstyle=\ttfamily\footnotesize, columns=fullflexible, keepspaces=true,
+    frame=l, framerule=1.4pt, rulecolor=\color{Gray80}, backgroundcolor=\color{CodeBg},
+    xleftmargin=0.8em, framexleftmargin=0.4em, framesep=0.4em,
+    breaklines=true, showstringspaces=false, upquote=true,
+    aboveskip=0.8\baselineskip, belowskip=0.6\baselineskip,
+    literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {Ω}{{$\Omega$}}1
+             {─}{{-}}1 {│}{{|}}1 {┌}{{+}}1 {┐}{{+}}1 {└}{{+}}1 {┘}{{+}}1 {├}{{+}}1 {┤}{{+}}1 {┬}{{+}}1 {┴}{{+}}1 {▲}{{\^{}}}1 {←}{{<-}}2 {→}{{->}}2 {×}{{x}}1 {≈}{{~}}1 {°}{{\textdegree}}1 {±}{{+-}}2 {µ}{{u}}1 {…}{{...}}3 {º}{{o}}1 {¿}{{?`}}1 {¡}{{!`}}1,
+}
+\lstnewenvironment{codigo}[1][]{\lstset{style=arduino,#1}}{}
+\lstnewenvironment{consola}[1][]{\lstset{style=consola,#1}}{}
+\NewDocumentCommand{\codigofichero}{O{} m}{\lstinputlisting[style=arduino,#1]{#2}}
+\renewcommand{\lstlistingname}{Código}
+\renewcommand{\lstlistlistingname}{Listados de código}
+
+\setdefaultenum{1.}{a)}{i.}{A.}
+\renewcommand*{\labelenumi}{\textbf{\arabic{enumi}.}}
+\renewcommand*{\labelenumii}{\alph{enumii})}
+\AtBeginDocument{%
+  \zcRefTypeSetup{table}{name-sg=tabla, Name-sg=Tabla, name-pl=tablas, Name-pl=Tablas}%
+  \zcRefTypeSetup{chapter}{name-sg=capítulo, Name-sg=Capítulo, name-pl=capítulos, Name-pl=Capítulos}%
+  \zcRefTypeSetup{appendix}{name-sg=apéndice, Name-sg=Apéndice, name-pl=apéndices, Name-pl=Apéndices}%
+  \zcRefTypeSetup{section}{name-sg=sección, Name-sg=Sección, name-pl=secciones, Name-pl=Secciones}%
+  \zcRefTypeSetup{figure}{name-sg=figura, Name-sg=Figura, name-pl=figuras, Name-pl=Figuras}%
+  \zcRefTypeSetup{lstlisting}{name-sg=código, Name-sg=Código, name-pl=códigos, Name-pl=Códigos}%
+}
+
+%% Un paso de montaje: dibujo a la izquierda, texto a la derecha
+\NewDocumentCommand{\paso}{m m}{%
+    \par\noindent\begin{minipage}[c]{0.53\textwidth}
+        \includegraphics[width=\linewidth]{#1}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.44\textwidth}\small #2\end{minipage}\par\medskip}
+%% Permitir cortar rutas y formatos largos tras , _ : / = . -
+\makeatletter
+\g@addto@macro{\UrlBreaks}{\do\,\do\_\do\:\do\=\do\-\do\.\do\/}
+\makeatother
+
+%% Referencias en minuscula dentro de la frase ("en la sección 4.1")
+\zcsetup{nocap}
+%% Textos de tabularray en espanol
+\DefTblrTemplate{contfoot-text}{default}{Sigue en la página siguiente}
+\DefTblrTemplate{conthead-text}{default}{(continuación)}

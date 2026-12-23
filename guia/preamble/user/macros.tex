@@ -1,0 +1,183 @@
+%% User macros
+
+%% TeXtured logo
+\newcommand*{\TeXtured}{\texorpdfstring{\textsf{\TeX{}tured}}{TeXtured}}
+
+\usepackage{hologo} % Provides *TeX logos (for example `\hologo{pdfLaTeX}`)
+
+%%% ---------------------------------------------------------------------------
+%%% Macros de la guía del kit CanSat
+%%% ---------------------------------------------------------------------------
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{listings}
+\usepackage{pifont}
+\usepackage{pdflscape}
+% Edición 3D única (figuras en ./img_3d/)
+\appendtographicspath{{./figuras/}{./img/}}
+
+%% Caracteres Unicode que pdfLaTeX no trae por defecto
+\usepackage{newunicodechar}
+\newunicodechar{Ω}{\ensuremath{\Omega}}
+\newunicodechar{µ}{\textmu}
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{←}{\ensuremath{\leftarrow}}
+\newunicodechar{↔}{\ensuremath{\leftrightarrow}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{λ}{\ensuremath{\lambda}}
+\newunicodechar{±}{\ensuremath{\pm}}
+\newunicodechar{…}{\ldots}
+\newunicodechar{□}{\ensuremath{\square}}
+
+%% Referencias internas: \cref = \zcref (zref-clever, con los recuadros de enlace de TeXtured)
+\NewDocumentCommand{\cref}{m}{\zcref{#1}}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+
+%% Rutas, pines y serigrafía
+\DeclareUrlCommand\archivo{\urlstyle{tt}}
+\newcommand*{\pin}[1]{\textsf{\textbf{#1}}}
+\newcommand*{\serig}[1]{\texttt{#1}}
+
+%% Código de colores de pines (idéntico a guia/scripts/figuras.py y pruebas_hardware/)
+\definecolor{PinAlim}{RGB}{200,30,30}
+\definecolor{PinMasa}{RGB}{25,25,30}
+\definecolor{PinSpi}{RGB}{13,120,120}
+\definecolor{PinRadio}{RGB}{37,99,235}
+\definecolor{PinIic}{RGB}{22,140,70}
+\definecolor{PinUart}{RGB}{90,100,120}
+\definecolor{PinSat}{RGB}{190,90,10}
+\definecolor{PinAnt}{RGB}{160,110,0}
+\definecolor{PinExp}{RGB}{115,75,160}
+\definecolor{PinAviso}{RGB}{180,20,110}
+\definecolor{PinLibre}{RGB}{145,150,160}
+
+\newtcbox{\pinbadge}[1]{on line, colback=#1, colframe=#1, coltext=white,
+    boxrule=0pt, arc=1.8pt, boxsep=0pt, left=2.4pt, right=2.4pt, top=1.1pt, bottom=1.1pt,
+    fontupper=\sffamily\bfseries\fontsize{7.2pt}{7.6pt}\selectfont}
+\DeclareRobustCommand{\pAlim}[1]{\pinbadge{PinAlim}{#1}}
+\DeclareRobustCommand{\pMasa}[1]{\pinbadge{PinMasa}{#1}}
+\DeclareRobustCommand{\pSpi}[1]{\pinbadge{PinSpi}{#1}}
+\DeclareRobustCommand{\pRadio}[1]{\pinbadge{PinRadio}{#1}}
+\DeclareRobustCommand{\pIic}[1]{\pinbadge{PinIic}{#1}}
+\DeclareRobustCommand{\pUart}[1]{\pinbadge{PinUart}{#1}}
+\DeclareRobustCommand{\pSat}[1]{\pinbadge{PinSat}{#1}}
+\DeclareRobustCommand{\pAnt}[1]{\pinbadge{PinAnt}{#1}}
+\DeclareRobustCommand{\pExp}[1]{\pinbadge{PinExp}{#1}}
+\DeclareRobustCommand{\pAviso}[1]{\pinbadge{PinAviso}{#1}}
+\DeclareRobustCommand{\pLibre}[1]{\pinbadge{PinLibre}{#1}}
+\DeclareRobustCommand{\secbox}[1]{\texttt{\textbf{#1}}}
+\newcommand{\leyendapines}{%
+    \noindent{\footnotesize\sffamily\raggedright\textbf{Código de colores (idéntico a las fotos y mapas):}\enspace
+    \pAlim{Alimentación}\ \pMasa{Masa}\ \pSpi{SPI}\ \pRadio{Radio}\ \pIic{I2C / sensores}\
+    \pSat{Zumbador / SD}\ \pAnt{Antena}\ \pUart{Serie / UART}\ \pExp{Ampliación}\
+    \pAviso{Aviso diseño}\ \pLibre{Libre}\par}}
+
+%% Enlace a un archivo del repositorio del proyecto (partible en rutas largas)
+\newcommand*{\RepoURL}{https://github.com/DANIEL-PEREIRA-RIQUELME/cansat-sdr/blob/main}
+\NewDocumentCommand{\repo}{m}{\hrefold{\RepoURL/#1}{\textcolor{UrlColor!75!black}{\archivo{#1}}}}
+
+%% Aviso: solo para lo que puede romper una pieza
+\definecolor{AvisoColor}{RGB}{160,40,30}
+\NewDocumentEnvironment{aviso}{}{%
+    \begin{tcolorbox}[enhanced, breakable, colback=white, colframe=AvisoColor,
+        boxrule=0pt, leftrule=1.2pt, arc=0pt, outer arc=0pt,
+        left=0.7em, right=0.4em, top=0.3ex, bottom=0.3ex,
+        before skip=0.6\baselineskip, after skip=0.6\baselineskip]
+    \small\textsf{\textbf{\textcolor{AvisoColor}{Atención.}}}\ \ignorespaces
+}{\end{tcolorbox}}
+
+%% Figura de una imagen: \figura[ancho]{archivo}{pie}{etiqueta}
+\NewDocumentCommand{\figura}{O{\textwidth} m m m}{%
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=#1,height=0.6\textheight,keepaspectratio]{#2}
+        \caption{#3}\label{#4}
+    \end{figure}}
+
+%% Lámina apaisada A4 completa para figuras 3D densas (265 × 154 mm útiles, texto >= 7 pt)
+%% Uso: \figuralandscape{archivo}{1=con leyenda | 0=sin leyenda}{pie}{etiqueta}
+\NewDocumentCommand{\figuralandscape}{m m m m}{%
+    \newgeometry{left=12mm,right=12mm,top=9mm,bottom=9mm,includehead=false,headheight=0pt,headsep=0pt}%
+    \begin{landscape}%
+    \thispagestyle{empty}%
+    \vspace*{\fill}%
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=265mm,height=154mm,keepaspectratio]{#1}%
+        \ifnum#2=1\relax\par\vspace{1.2mm}{\centering\leyendapines\par}\fi
+        \vspace{1.0mm}%
+        \caption{#3}\label{#4}%
+    \end{figure}%
+    \vspace*{\fill}%
+    \end{landscape}%
+    \restoregeometry}
+
+%% Dos imágenes lado a lado con subtítulo: \dos{img1}{texto1}{img2}{texto2}{pie}{etiqueta}
+\NewDocumentCommand{\dos}{O{4.6cm} m m m m m m}{%
+    \begin{figure}[H]
+        \begin{minipage}[b]{0.48\textwidth}\centering
+            \includegraphics[width=\linewidth,height=#1,keepaspectratio]{#2}\par
+            \vspace{0.3ex}{\footnotesize\sffamily\color{Gray40}#3}
+        \end{minipage}\hfill
+        \begin{minipage}[b]{0.48\textwidth}\centering
+            \includegraphics[width=\linewidth,height=#1,keepaspectratio]{#4}\par
+            \vspace{0.3ex}{\footnotesize\sffamily\color{Gray40}#5}
+        \end{minipage}
+        \caption{#6}\label{#7}
+    \end{figure}}
+
+%% Listados de código
+\definecolor{CodeBg}{gray}{0.972}
+\lstdefinestyle{arduino}{
+    language=C++,
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color[RGB]{20,80,150}\bfseries,
+    commentstyle=\color{Gray50}\itshape,
+    stringstyle=\color[RGB]{160,60,20},
+    numbers=left, numberstyle=\tiny\color{Gray60}, numbersep=7pt,
+    frame=l, framerule=1pt, rulecolor=\color{Gray80},
+    backgroundcolor=\color{CodeBg},
+    xleftmargin=2.2em, framexleftmargin=0.4em, framesep=0.4em,
+    aboveskip=0.7\baselineskip, belowskip=0.5\baselineskip,
+    breaklines=true, columns=fullflexible, keepspaces=true, showstringspaces=false, tabsize=2, upquote=true,
+    morekeywords={uint8_t,int8_t,uint16_t,int16_t,uint32_t,int32_t,bool},
+    literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {º}{{\textordmasculine}}1 {°}{{\textdegree}}1,
+}
+\lstdefinestyle{consola}{
+    basicstyle=\ttfamily\footnotesize, columns=fullflexible, keepspaces=true,
+    frame=l, framerule=1pt, rulecolor=\color{Gray80}, backgroundcolor=\color{CodeBg},
+    xleftmargin=0.8em, framexleftmargin=0.4em, framesep=0.4em,
+    breaklines=true, showstringspaces=false, upquote=true,
+    aboveskip=0.7\baselineskip, belowskip=0.5\baselineskip,
+    literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {°}{{\textdegree}}1 {µ}{{u}}1,
+}
+\lstnewenvironment{codigo}[1][]{\lstset{style=arduino,#1}}{}
+\lstnewenvironment{consola}[1][]{\lstset{style=consola,#1}}{}
+\renewcommand{\lstlistingname}{Código}
+
+\setdefaultenum{1.}{a)}{i.}{A.}
+\AtBeginDocument{%
+  \zcRefTypeSetup{table}{name-sg=tabla, Name-sg=Tabla, name-pl=tablas, Name-pl=Tablas}%
+  \zcRefTypeSetup{chapter}{name-sg=capítulo, Name-sg=Capítulo, name-pl=capítulos, Name-pl=Capítulos}%
+  \zcRefTypeSetup{appendix}{name-sg=apéndice, Name-sg=Apéndice, name-pl=apéndices, Name-pl=Apéndices}%
+  \zcRefTypeSetup{section}{name-sg=sección, Name-sg=Sección, name-pl=secciones, Name-pl=Secciones}%
+  \zcRefTypeSetup{subsection}{name-sg=sección, Name-sg=Sección, name-pl=secciones, Name-pl=Secciones}%
+  \zcRefTypeSetup{figure}{name-sg=figura, Name-sg=Figura, name-pl=figuras, Name-pl=Figuras}%
+  \zcRefTypeSetup{lstlisting}{name-sg=código, Name-sg=Código, name-pl=códigos, Name-pl=Códigos}%
+  \zcRefTypeSetup{part}{name-sg=parte, Name-sg=Parte, name-pl=partes, Name-pl=Partes}%
+}
+
+%% Permitir cortar rutas largas tras , _ : / = . -
+\makeatletter
+\g@addto@macro{\UrlBreaks}{\do\,\do\_\do\:\do\=\do\-\do\.\do\/}
+\makeatother
+
+\zcsetup{nocap}
+\DefTblrTemplate{contfoot-text}{default}{Sigue en la página siguiente}
+\DefTblrTemplate{conthead-text}{default}{(continuación)}
