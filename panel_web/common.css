@@ -20,13 +20,16 @@
 
   /* Paleta oficial de pines (AGENTS.md) */
   --c-alim: #c81e1e;
+  --c-masa: #19191e;
   --c-radio: #2563eb;
   --c-spi: #0d7878;
   --c-i2c: #168c46;
+  --c-uart: #5a6478;
   --c-sat: #be5a0a;
   --c-ant: #a06e00;
   --c-exp: #734ba0;
   --c-aviso: #b4146e;
+  --c-libre: #9196a0;
 
   /* Variantes de texto con contraste AA garantizado */
   --t-alim: #b91c1c;
@@ -79,6 +82,9 @@
   --t-i2c: #4ade80;
   --t-sat: #fb923c;
   --t-exp: #c084fc;
+  --c-masa: #e2e8f0;
+  --c-uart: #94a3b8;
+  --c-libre: #cbd5e1;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }

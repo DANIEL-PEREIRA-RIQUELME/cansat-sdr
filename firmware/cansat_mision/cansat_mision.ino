@@ -50,7 +50,7 @@ using namespace rfm69;
 enum Flags : uint8_t { F_BMP = 1, F_MPU = 2, F_SD = 4, F_RADIO = 8, F_TXON = 16 };
 enum State : uint8_t { ST_PAD = 0, ST_FLIGHT = 1, ST_LANDED = 2 };
 
-Radio radio(RADIO_A_NSS, RADIO_A_RST, 0xFF, RADIO_HIGH_POWER);
+Radio radio(RADIO_A_NSS, RADIO_A_RST, RADIO_A_DIO2, RADIO_HIGH_POWER);
 Adafruit_BMP280 bmp;
 File logFile;
 
@@ -113,9 +113,10 @@ void rgb(bool r, bool g, bool b) {
 
 void bip(uint16_t freq, uint16_t ms) {
   tone(BUZZER_PIN, freq, ms);
-  softBootDelay(ms + 5);
+  delay(ms + 5);
   noTone(BUZZER_PIN);
-  pinMode(BUZZER_PIN, INPUT);  // release passive coil (low DC resistance)
+  pinMode(BUZZER_PIN, INPUT);  // release passive coil (low DC resistance) before checking !BOOT
+  softBootPoll();
 }
 
 void beep(uint8_t n, uint16_t ms) {
@@ -244,16 +245,22 @@ void loop() {
     }
   }
 
-  char buf[MAX_PAYLOAD + 1];
+  char buf[80];
 
   int n = snprintf(buf, sizeof(buf), "CS,S,%06lu,%lu,%ld,%d,%ld,%d,%d,%d,%u\n", (unsigned long)seq,
                    (unsigned long)now, (long)s.pPa, s.tcC, (long)s.altDm, s.a[0], s.a[1], s.a[2], flags);
-  if (n > (int)MAX_PAYLOAD) n = MAX_PAYLOAD;
+  if (n < 0) n = 0;
+  if (n >= (int)sizeof(buf)) {
+    buf[sizeof(buf) - 2] = '\n';
+    buf[sizeof(buf) - 1] = '\0';
+    n = (int)sizeof(buf) - 1;
+  }
+  uint8_t txLen = (n > (int)MAX_PAYLOAD) ? MAX_PAYLOAD : (uint8_t)n;
   Serial.print(buf);
   if ((flags & F_RADIO) && (flags & F_TXON) && !radio.txBusy()) {
     digitalWrite(STATUS_LED, HIGH);
     rgb(0, 0, 1);  // blue flash on radio TX
-    radio.startPacket(1, 2, buf, (uint8_t)n);
+    radio.startPacket(1, 2, buf, txLen);
     uint32_t t0 = millis();
     while (radio.txBusy() && (millis() - t0 < 250)) softBootPoll();
     if (BIP_TX) bip(2500, 15);  // short click after RF PA turns off (avoids Vcc sag)

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""orquestador_tx - drive 1 or 2 round boards running tx_resiliencia.ino (or prueba_rapida_tx2.ino).
+"""orquestador_tx - drive 1 or 2 round boards running tx_resiliencia.ino.
+(prueba_rapida_tx2.ino has its own local 'r00' sequence and does not implement 'id'/'v'.)
 
 What it does:
   * opens the board(s) at 38400 baud, sets ``id A`` / ``id B`` and prints their status (``?``);
@@ -14,7 +15,7 @@ What it does:
 Examples:
   python orquestador_tx.py --list
   python orquestador_tx.py --port-a COM5                                  # status only
-  python orquestador_tx.py --port-a COM5 --test R01 --gain 20.7 --wait-enter
+  python orquestador_tx.py --port-a COM5 --test R01 --gain 0 --wait-enter
   python orquestador_tx.py --port-a COM5 --port-b COM6 --test R07
   python orquestador_tx.py --port-a COM5 --port-b COM6 --cmd "p 3" --cmd "B:f 434020000" --interactive
   python orquestador_tx.py --port-a COM5 --test R05H --unlock             # external 3.3 V supply only!
@@ -270,9 +271,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--interactive", action="store_true", help="type commands after setup / after the test")
     p.add_argument("--wait-enter", action="store_true",
                    help="wait for Enter before 'run' (start the GNU Radio recording first)")
-    p.add_argument("--fc", type=int, help="SDR centre frequency in Hz (default: per test, 433.82 or 433.92 MHz)")
+    p.add_argument("--fc", type=int, help="SDR centre frequency in Hz (default: per test, 433.82, 433.85 or 433.70 MHz)")
     p.add_argument("--fs", type=int, default=2_400_000, help="SDR sample rate in S/s (default 2400000)")
-    p.add_argument("--gain", type=float, default=20.0, help="SDR manual gain in dB (default 20)")
+    p.add_argument("--gain", type=float, default=0.0, help="SDR manual gain in dB (default 0)")
     p.add_argument("--iq-name", help="name of the .cf32 recorded by GNU Radio (JSON = <name>.json)")
     p.add_argument("--meta-out", help=f"JSON path or directory (default {DEFAULT_OUT_DIR})")
     p.add_argument("--notes", default="", help="free text stored in the JSON")

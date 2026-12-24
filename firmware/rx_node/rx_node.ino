@@ -8,15 +8,16 @@
 //   RX,<ms>,<from>,<to>,<len>,<rssi_dBm>,<id>,<seq>,<gap>,<payload...>
 //   STAT,<ms>,<id>,<received>,<lost>,<per_percent>          every 'stat' seconds per transmitter id
 //   FEI,<ms>,<fei_Hz>,<rssi_dBm>                            in "fei on" mode (CW measurements)
-// Lines starting with '#' are comments/status. Log with: analysis/serial_logger.py
+// Lines starting with '#' are comments/status. Log with: pruebas_resiliencia/analisis/serial_logger.py
 
 #include <SPI.h>
 #include <Rfm69Lite.h>
 #include <CansatBoard.h>
+#include <SoftBoot.h>
 
 using namespace rfm69;
 
-Radio radio(RADIO_A_NSS, RADIO_A_RST, 0xFF, RADIO_HIGH_POWER);
+Radio radio(RADIO_A_NSS, RADIO_A_RST, RADIO_A_DIO2, RADIO_HIGH_POWER);
 bool present = false;
 bool feiMode = false;
 uint16_t statPeriodS = 10;
@@ -133,8 +134,12 @@ void handleLine(char* s) {
 }
 
 void pollSerial() {
+  static const char bootKey[] = "!BOOT";
+  static uint8_t bootPos = 0;
   while (Serial.available()) {
     char c = Serial.read();
+    bootPos = (c == bootKey[bootPos]) ? bootPos + 1 : (c == bootKey[0] ? 1 : 0);
+    if (bootKey[bootPos] == 0) softBootJump();
     if (c == '\r') continue;
     if (c == '\n') {
       line[lineLen] = 0;

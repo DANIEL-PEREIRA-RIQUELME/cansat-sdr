@@ -36,7 +36,7 @@ Pines numerados según la serigrafía de `SD_ADAPTER1` en la placa redonda.
 
 ## Uso en el kit
 
-El lector microSD se monta en la huella `SD_ADAPTER1` de la placa redonda (satélite), en la fila inferior de la cara B; el *pad* cuadrado (GND, pin 1) va en el pin 1 del conector. Dado que el satélite opera a 3,3 V, antes de instalarlo se une con un puente de estaño la entrada (pata 3) y la salida (pata 2) del AMS1117, y se marca el módulo como «3,3 V». La radio y la microSD comparten el bus SPI (SCK/MOSI/MISO) con selectores CS independientes (D10 y D4 respectivamente); si el canal MISO del 74LVC125A no pasa a alta impedancia con CS en alto, se intercala una resistencia de 1 kΩ en la línea MISO del módulo. Consulta la [guía](../../guia/guia_3D.pdf) para el detalle del montaje y las pruebas de verificación.
+El lector microSD se monta en la huella `SD_ADAPTER1` de la placa redonda (satélite), en la fila inferior (serigrafía en cara B; el módulo se inserta verticalmente por la cara A, Paso 14 de [`montaje.pdf`](../../montaje_lego/montaje.pdf)); el *pad* cuadrado (GND, pin 1) va en el pin 1 del conector. Dado que el satélite opera a 3,3 V, antes de instalarlo se une con un puente de estaño la entrada (pata 3) y la salida (pata 2) del AMS1117, y se marca el módulo como «3,3 V». La radio y la microSD comparten el bus SPI (SCK/MOSI/MISO) con selectores CS independientes (D10 y D4 respectivamente); si el canal MISO del 74LVC125A no pasa a alta impedancia con CS en alto, se intercala una resistencia de 1 kΩ en la línea MISO del módulo. Consulta la [guía](../../guia/guia_3D.pdf) para el detalle del montaje y las pruebas de verificación.
 
 ## Documentación
 

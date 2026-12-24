@@ -23,8 +23,8 @@ $clean_ext = 'synctex.gz synctex.gz(busy)';
 ## Delete .bbl file in a clean-up if the bibliography file exists
 $bibtex_use = 1.5;
 
-## Write all auxiliary files in a separate directory
-$aux_dir = '.aux';
+## Write all auxiliary files in a separate directory (aligned with Makefile)
+$aux_dir = '.aux_3d';
 
 ## The aux directory structure has to match the source directory structure
 ## in order to compile the `tex` files without problems, since pdfLaTeX

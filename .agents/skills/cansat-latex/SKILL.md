@@ -1,8 +1,9 @@
 ---
 name: cansat-latex
 description: >-
-  Compilación, macros de pines y reglas de edición de los 3 documentos LaTeX del
-  repositorio (guia_3D.pdf, guia_radio.pdf y montaje.pdf). Activar al editar cualquier archivo .tex o bibliografía.
+  Compilación, macros de pines y reglas de edición de los 6 documentos LaTeX del
+  repositorio (guia_3D.pdf, guia_radio.pdf, montaje.pdf, catalogo_piezas_3d.pdf,
+  decodificacion_sdr.pdf y receptor_sx1231.pdf). Activar al editar cualquier archivo .tex o bibliografía.
 ---
 
 <div align="justify">
@@ -15,6 +16,9 @@ description: >-
 | `guia/guia_3D.pdf` | `guia/guia_3D.tex` + `guia/capitulos/` | `make guia-3d` (alias `make guia`) |
 | `kit/rfm69hw/guia_radio/guia_radio.pdf` | `kit/rfm69hw/guia_radio/guia_radio.tex` | `make radio` |
 | `montaje_lego/montaje.pdf` | `montaje_lego/montaje.tex` | `make montaje` (alias `make lego`) |
+| `montaje_lego/catalogo_piezas_3d.pdf` | `montaje_lego/catalogo_piezas_3d.tex` | `make catalogo` |
+| `panel_web/decodificacion_sdr.pdf` | `panel_web/doc/decodificacion_sdr.tex` | `make decod` |
+| `panel_web/receptor_sx1231.pdf` | `panel_web/doc/receptor_sx1231.tex` | `make sx1231` |
 
 > **Ahorro de tokens:** `make` oculta los logs de `latexmk` y muestra solo 1 línea en éxito o las 20 líneas de fallo en error (log completo en `/tmp/cansat_*.log`).
 

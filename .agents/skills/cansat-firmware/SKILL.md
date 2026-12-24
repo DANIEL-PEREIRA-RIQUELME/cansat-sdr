@@ -15,8 +15,8 @@ description: >-
 - **Librerías locales:** `--libraries firmware/libraries` (`Rfm69Lite`, `CansatBoard.h`, `SoftBoot`).
 - **Comandos silenciosos:**
   - `make fw-res` → compila `tx_resiliencia.ino` (el más usado en banco y `panel_web`).
-  - `make fw` → compila los 3 sketches de pruebas RF (`tx_resiliencia`, `tx_node`, `rx_node`).
-  - `make fw-mision` → compila `firmware/cansat_mision/cansat_mision.ino` (requiere `kit/bmp280/codigo` y `kit/microsd_hw125/codigo/SD-1.3.0`).
+  - `make fw` → compila `tx_resiliencia`, `tx_node` y `rx_node` (con salida a `<sketch>/build/`).
+  - `make fw-mision` → compila `firmware/cansat_mision/cansat_mision.ino` (requiere `kit/bmp280/codigo` y `kit/microsd_hw125/codigo/SD-1.3.0`; salida a `firmware/cansat_mision/build/`).
 - Comprobar siempre que la RAM global quede cómodamente por debajo del 70 % (< 1 400 B de 2 048 B en ATmega328P) y usar `F("...")` / `PROGMEM` para cadenas y tablas.
 
 ## Mapa de pines (`firmware/libraries/Rfm69Lite/src/CansatBoard.h`)
@@ -27,7 +27,7 @@ description: >-
 - **Prohibido:** nunca poner `D5` como `OUTPUT LOW` (reset directo) ni usar `115200 baud` (usar `SERIAL_BAUD = 38400`).
 
 ## Protocolo serie de `tx_resiliencia.ino` (`38400 baud`, LF)
-- Radio: `f <Hz>` (`433050000..434790000`), `p <dBm>` (`-2..13`, `unlock` hasta `+20`), `m 1k2|4k8|55k|100k|150k|250k|300k`, `br <bps>`, `fd <Hz>`, `sh 0..3`, `mod fsk|ook`, `dc 0|1|2`, `ramp 0..15`, `per <ms>`, `len 0..61`, `pat 0..3`, `tx on|off`, `cw on|off`, `run <R00..R12>`, `stop`, `?`, `temp`, `dump`.
+- Radio: `id A|B`, `f <Hz>` (`433050000..434790000`), `p <dBm>` (`-2..13`, `unlock|lock` hasta `+20`), `m 1k2|4k8|55k|100k|150k|250k|300k`, `br <bps>`, `fd <Hz>`, `sh 0..3`, `mod fsk|ook`, `dc 0|1|2`, `ramp 0..15`, `per <ms>`, `len 0..61`, `pat 0..3`, `off <ms>`, `sync`, `v on|off`, `tx on|off`, `cw on|off`, `run <R00..R12>`, `stop`, `?`, `help`, `temp`, `dump`.
 - Periféricos (usados por `panel_web/`): `bz <Hz> [ms]|off` (libera `D6` a `INPUT`), `rgb <0|1> <0|1> <0|1>` (`A3/A2/A1`), `led on|off` (`D9`), `txled on|off` (destello azul en cada TX), `txbip on|off` (clic 15 ms tras TX si `per >= 100`). Reportados en `?` con `# io rgb=... led=... txled=... txbip=...`.
 - Bootloader sin DTR: enviar `!BOOT` (sin `\n` requerido) o usar `python3 firmware/herramientas/cargar.py`.
 - **Al añadir un comando nuevo:** actualizar también `printHelp()`, `panel_web/index.html` si aplica, y compilar con `make fw-res`.

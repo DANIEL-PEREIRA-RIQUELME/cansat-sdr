@@ -25,13 +25,20 @@ case "$BOARD" in
   *) echo "unknown board '$BOARD' (promini|uno)"; exit 1 ;;
 esac
 
+OUT="$HERE/$SKETCH/build"
 arduino-cli compile --fqbn "$FQBN" \
   --libraries "$HERE/libraries" \
   --libraries "$ROOT/kit/bmp280/codigo" \
   --library "$ROOT/kit/microsd_hw125/codigo/SD-1.3.0" \
+  --output-dir "$OUT" \
   --warnings default "$HERE/$SKETCH"
 
 if [[ -n "$PORT" ]]; then
-  arduino-cli upload --fqbn "$FQBN" -p "$PORT" "$HERE/$SKETCH"
+  if [[ "$BOARD" == "promini" ]]; then
+    # Both kit PCBs tie P1.1/F6 (DTR) to GND: use SoftBoot (!BOOT) + cargar.py (or manual reset).
+    python3 "$HERE/herramientas/cargar.py" "$OUT" --port "$PORT"
+  else
+    arduino-cli upload --fqbn "$FQBN" -p "$PORT" "$HERE/$SKETCH"
+  fi
   echo "Uploaded. Open the console with:  arduino-cli monitor -p $PORT -c baudrate=38400"
 fi

@@ -155,7 +155,6 @@ def gen_rfm_3d_assets():
     draw_placa_redonda(sc_h, t=REDONDA_T)
     sc_h.pop_tf()
     sc_h.push_tf(tx=34.0, ty=-4.0, tz=1.5, rz=12.0)
-    sc_h.scale_next = None
     draw_rfm69hw(sc_h)
     sc_h.pop_tf()
     sc_h.push_tf(tx=34.0, ty=-26.0, tz=1.0, rz=90.0)

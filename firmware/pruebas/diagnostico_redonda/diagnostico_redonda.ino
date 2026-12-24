@@ -110,7 +110,7 @@ void setup() {
   digitalWrite(RADIO_A_NSS, HIGH);
   pinMode(SD_CS, OUTPUT);
   digitalWrite(SD_CS, HIGH);
-  pinMode(BUZZER_PIN, OUTPUT);
+  pinMode(BUZZER_PIN, INPUT);  // unused here: keep passive buzzer coil released
   SPI.begin();
   Wire.begin();
   Serial.println(F("\n=== diagnostico_redonda ==="));

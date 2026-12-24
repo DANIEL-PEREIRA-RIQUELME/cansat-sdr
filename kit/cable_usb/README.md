@@ -29,5 +29,6 @@ El cable USB A–B se conecta al Arduino UNO R3 (puerto USB tipo B del UNO, cont
 |---|---|
 | [Cable_USB_A_B_ref.pdf](Cable_USB_A_B_ref.pdf) | Referencia comercial del cable USB A–B |
 | [FUENTES_datasheets.md](FUENTES_datasheets.md) | Origen de cada archivo de documentación |
+| [`fotos/cable_usb_a_a.jpg`](../../fotos/cable_usb_a_a.jpg) | Fotografía real del cable incluido en la caja (nota: para el UNO se referencia un USB A–B estándar) |
 
 </div>

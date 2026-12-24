@@ -323,7 +323,7 @@ CATALOG = [
         "pines": (
             r"\textbf{6 taladros/pads sin pines soldados de fábrica (paso 2,54 mm; tira macho 6p aparte):} "
             r"\pAlim{1: VCC□ (1,71–3,6 V, ¡SOLO 3,3 V!)}, \pMasa{2: GND}, \pIic{3: SCL (A5)}, \pIic{4: SDA (A4)}, "
-            r"\pIic{5: CSB (pull-up 10 kΩ → modo I2C)}, \pIic{6: SDO (pull-down 10 kΩ → dir. 0x76)}."
+            r"\pLibre{5: CSB (pull-up 10 kΩ → modo I2C)}, \pLibre{6: SDO (pull-down 10 kΩ → dir. 0x76)}."
         ),
         "elementos": (
             r"PCB morada ENIG · cápsula metálica Bosch \texttt{BMP280} LGA-8 (2,0 × 2,5 mm) con orificio barométrico circular · "
@@ -350,7 +350,7 @@ CATALOG = [
         "pines": (
             r"\textbf{8 taladros/pads sin pines soldados de fábrica (paso 2,54 mm; tira macho 8p aparte):} "
             r"\pAlim{1: VCC (3,3–5 V)}, \pMasa{2: GND}, \pIic{3: SCL (A5)}, \pIic{4: SDA (A4)}, "
-            r"\pLibre{5: XCL (I2C aux.)}, \pLibre{6: XDA (I2C aux.)}, \pIic{7: AD0 (pull-down → 0x68)}, \pIic{8: INT (D2)}."
+            r"\pLibre{5: XCL (I2C aux.)}, \pLibre{6: XDA (I2C aux.)}, \pLibre{7: AD0 (pull-down → 0x68)}, \pIic{8: INT (D2)}."
         ),
         "elementos": (
             r"PCB azul oscuro · IC MEMS \texttt{MPU-6050} QFN-24 (4 × 4 mm) · regulador LDO 3,3 V SOT-23-5 · "
@@ -367,7 +367,7 @@ CATALOG = [
         "sub": "Registro SPI a bordo · AMS1117 puenteado para 3,3 V",
         "qty": "3 uds.",
         "dims": "42,0 × 24,0 × 1,5 mm",
-        "uso": "Satélite Cara B (SD\\_ADAPTER1)",
+        "uso": "Satélite Cara A (SD\\_ADAPTER1, serigrafía en B)",
         "fn": draw_hw125_sd,
         "front_lbl": "ANVERSO (jaula SD, AMS1117 puente 3,3V, LVC125A, 6 pines 90°)",
         "back_lbl": "REVERSO (MicroSD Card Adapter., pistas SPI, 2 pivotes, 4×M2)",

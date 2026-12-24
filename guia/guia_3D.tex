@@ -11,15 +11,9 @@
 \input{preamble/main}
 % Edición 3D exclusiva (tipografía >= 7 pt, láminas apaisadas y 0 cruces)
 
-%% Prioridad absoluta a las figuras y mapas 3D generados en ./img_3d/
-%% (mantiene los esquemas vectoriales de datasheet y plot_mision en ./figuras/ y ./img/)
+%% Figuras y mapas 3D generados exclusivamente en ./img_3d/
 \graphicspath{
     {./img_3d/}
-    {./figuras/}
-    {./img/}
-    {./figures/}
-    {./figures/Inkscape/}
-    {./frontmatter/img/}
 }
 %% Priorizar .png sobre .jpg cuando existe el equivalente 3D en ./img_3d/
 \DeclareGraphicsExtensions{.pdf,.png,.jpg,.jpeg}

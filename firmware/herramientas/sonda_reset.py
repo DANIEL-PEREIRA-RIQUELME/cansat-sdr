@@ -1,4 +1,4 @@
-"""1) Is a sketch alive? send 'b' at 38400 and expect 'ok'.
+"""1) Is a sketch alive? send '?' at 38400 and print any reply.
 2) Does a DTR/RTS pulse enter the bootloader? pulse, then STK500 GET_SYNC (0x30 0x20) at 57600, expect 0x14 0x10."""
 import sys, time, serial
 PORT = sys.argv[1] if len(sys.argv) > 1 else "COM5"
@@ -8,8 +8,8 @@ def opn(baud):
     s.dtr = False; s.rts = False; s.open(); return s
 
 s = opn(38400)
-s.reset_input_buffer(); s.write(b"b\n"); time.sleep(1.5)
-r = s.read(200); print("sketch reply to 'b':", repr(r)); s.close()
+s.reset_input_buffer(); s.write(b"?\n"); time.sleep(1.5)
+r = s.read(200); print("sketch reply to '?':", repr(r)); s.close()
 
 def sync_after(line, low_ms):
     s = opn(57600)

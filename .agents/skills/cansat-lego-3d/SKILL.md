@@ -13,9 +13,11 @@ description: >-
 ## Pipeline reproducible (sin Blender ni licencias CAD)
 ```bash
 make montaje   # alias: make lego
+make catalogo  # regenera catalogo_piezas_3d.pdf
 ```
 1. `montaje_lego/generar_montaje.py` genera los 18 pasos isométricos en proyección ortográfica (`piezas_3d/`), con iluminación de estudio y contornos CAD oscuros, y los rasteriza vía `rsvg-convert` a `montaje_lego/renders/montaje/*.png`.
 2. `montaje_lego/montaje.tex` maqueta el PDF horizontal A4 (`297×210 mm`) estilo LEGO (`montaje_lego/montaje.pdf`).
+3. `montaje_lego/generar_catalogo_piezas.py` genera los 40 PNG anverso/reverso en `montaje_lego/renders/catalogo/` y maqueta `montaje_lego/catalogo_piezas_3d.tex` → `montaje_lego/catalogo_piezas_3d.pdf`.
 
 ## Convenciones de geometría y orientación (100 % sincronizadas con `guia_3D.pdf`)
 - Unidades en **milímetros reales**: PCB redonda `R_PCB = 31.0`, `T_PCB = 1.6`, paso de pines `2.54 mm` (`2.0 mm` en almenas SMD de `RFM69HW`).

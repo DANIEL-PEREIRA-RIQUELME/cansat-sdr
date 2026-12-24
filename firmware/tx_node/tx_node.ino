@@ -14,6 +14,7 @@
 #include <SPI.h>
 #include <Rfm69Lite.h>
 #include <CansatBoard.h>
+#include <SoftBoot.h>
 
 // ----------------------------- compile-time options -----------------------------
 #define DUAL_RADIO 1        // 0 if only radio A is wired
@@ -33,13 +34,14 @@ struct Channel {
   uint8_t fromAddr;
   uint32_t seq;
   uint32_t nextAt;
+  uint32_t txStartedAt;
   uint32_t freqHz;
   const char* preset;
 };
 
 Channel ch[2] = {
-    {Radio(RADIO_A_NSS, RADIO_A_RST, RADIO_A_DIO2, RADIO_HIGH_POWER), 'A', false, false, 1000, 0, 0, 1, 2, 0, 0, DEFAULT_FREQ_HZ, ""},
-    {Radio(RADIO_B_NSS, RADIO_B_RST, RADIO_B_DIO2, RADIO_HIGH_POWER), 'B', false, false, 1000, 0, 0, 1, 3, 0, 0, 434020000UL, ""},
+    {Radio(RADIO_A_NSS, RADIO_A_RST, RADIO_A_DIO2, RADIO_HIGH_POWER), 'A', false, false, 1000, 0, 0, 1, 2, 0, 0, 0, DEFAULT_FREQ_HZ, ""},
+    {Radio(RADIO_B_NSS, RADIO_B_RST, RADIO_B_DIO2, RADIO_HIGH_POWER), 'B', false, false, 1000, 0, 0, 1, 3, 0, 0, 0, 434020000UL, ""},
 };
 const uint8_t N_CH = DUAL_RADIO ? 2 : 1;
 uint8_t selMask = 0x01;  // bit0 = A, bit1 = B
@@ -152,6 +154,7 @@ void cmdFreq(Channel& c, const char* a) {
     Serial.println(F("! WARNING: outside EU 433.05-434.79 MHz SRD band (use shielded cable/load only)"));
   }
   c.freqHz = f;
+  if (c.radio.txBusy()) c.radio.standby();
   c.radio.setFrequency(f);
 }
 void cmdPower(Channel& c, const char* a) {
@@ -217,8 +220,8 @@ void handleLine(char* s) {
   else if (!strcmp(cmd, "help")) printHelp();
   else if (!strcmp(cmd, "sel")) {
     selMask = 0;
-    if (strchr(arg, 'a')) selMask |= 1;
-    if (strchr(arg, 'b')) selMask |= 2;
+    if (strchr(arg, 'a') || strchr(arg, 'A')) selMask |= 1;
+    if (strchr(arg, 'b') || strchr(arg, 'B')) selMask |= 2;
     if (!selMask) selMask = 1;
   }
   else if (!strcmp(cmd, "f")) applyToSelected(cmdFreq, arg);
@@ -245,8 +248,12 @@ void handleLine(char* s) {
 }
 
 void pollSerial() {
+  static const char bootKey[] = "!BOOT";
+  static uint8_t bootPos = 0;
   while (Serial.available()) {
     char c = Serial.read();
+    bootPos = (c == bootKey[bootPos]) ? bootPos + 1 : (c == bootKey[0] ? 1 : 0);
+    if (bootKey[bootPos] == 0) softBootJump();
     if (c == '\r') continue;
     if (c == '\n') {
       line[lineLen] = 0;
@@ -296,6 +303,12 @@ void loop() {
     Channel& c = ch[i];
     if (!c.present) continue;
     bool busy = c.radio.txBusy();  // also returns the radio to standby when PacketSent
+    if (busy && (uint32_t)(now - c.txStartedAt) > 2500UL) {
+      c.radio.standby();
+      busy = false;
+      Serial.print(F("! TX watchdog reset radio "));
+      Serial.println(c.id);
+    }
     if (!c.txEnabled || busy || c.radio.cwActive()) continue;
     if ((int32_t)(now - c.nextAt) < 0) continue;
 
@@ -303,6 +316,7 @@ void loop() {
     uint8_t n = buildPayload(c, payload, MAX_PAYLOAD);
     digitalWrite(STATUS_LED, HIGH);
     bool ok = c.radio.startPacket(c.toAddr, c.fromAddr, payload, n);
+    if (ok) c.txStartedAt = now;
     digitalWrite(STATUS_LED, LOW);
     c.nextAt += c.periodMs;
     if ((int32_t)(now - c.nextAt) > (int32_t)c.periodMs) c.nextAt = now + c.periodMs;  // resync after long stalls

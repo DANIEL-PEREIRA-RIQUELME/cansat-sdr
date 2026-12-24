@@ -22,7 +22,7 @@ define Q
 	fi
 endef
 
-.PHONY: help figuras-3d guia guia-3d radio lego montaje catalogo pdfs decod sx1231 fw fw-res fw-mision web web-3d sdr-rx sdr-sim web-shot preview check
+.PHONY: help figuras-3d guia guia-3d radio lego montaje catalogo pdfs pdfs-all decod sx1231 fw fw-res fw-mision web web-3d sdr-rx sdr-sim web-shot preview check
 
 help:
 	@printf "Objetivos disponibles:\n"
@@ -34,6 +34,7 @@ help:
 	@printf "  make lego         Alias de make montaje\n"
 	@printf "  make catalogo     Regenera catálogo 3D -> catalogo_piezas_3d.pdf\n"
 	@printf "  make pdfs         Compila los 3 PDFs principales\n"
+	@printf "  make pdfs-all     Compila los 6 PDFs del repositorio\n"
 	@printf "  make fw           Compila tx_resiliencia, tx_node y rx_node (Pro Mini 3.3V)\n"
 	@printf "  make fw-mision    Compila cansat_mision (SD + Adafruit BMP280/BusIO/Sensor)\n"
 	@printf "  make fw-res       Compila solo pruebas_resiliencia/firmware/tx_resiliencia\n"
@@ -86,21 +87,23 @@ catalogo:
 
 pdfs: guia-3d radio montaje
 
+pdfs-all: guia-3d radio montaje catalogo decod sx1231
+
 fw-res:
-	$(call Q,fw_tx_resiliencia,arduino-cli compile --fqbn $(FQBN) --libraries $(LIBS) pruebas_resiliencia/firmware/tx_resiliencia/tx_resiliencia.ino)
+	$(call Q,fw_tx_resiliencia,arduino-cli compile --fqbn $(FQBN) --libraries $(LIBS) --output-dir pruebas_resiliencia/firmware/tx_resiliencia/build pruebas_resiliencia/firmware/tx_resiliencia/tx_resiliencia.ino)
 
 fw-mision:
-	$(call Q,fw_cansat_mision,arduino-cli compile --fqbn $(FQBN) --libraries $(LIBS) --libraries kit/bmp280/codigo --library kit/microsd_hw125/codigo/SD-1.3.0 firmware/cansat_mision/cansat_mision.ino)
+	$(call Q,fw_cansat_mision,arduino-cli compile --fqbn $(FQBN) --libraries $(LIBS) --libraries kit/bmp280/codigo --library kit/microsd_hw125/codigo/SD-1.3.0 --output-dir firmware/cansat_mision/build firmware/cansat_mision/cansat_mision.ino)
 
 fw: fw-res
-	$(call Q,fw_tx_node,arduino-cli compile --fqbn $(FQBN) --libraries $(LIBS) firmware/tx_node/tx_node.ino)
-	$(call Q,fw_rx_node,arduino-cli compile --fqbn $(FQBN) --libraries $(LIBS) firmware/rx_node/rx_node.ino)
+	$(call Q,fw_tx_node,arduino-cli compile --fqbn $(FQBN) --libraries $(LIBS) --output-dir firmware/tx_node/build firmware/tx_node/tx_node.ino)
+	$(call Q,fw_rx_node,arduino-cli compile --fqbn $(FQBN) --libraries $(LIBS) --output-dir firmware/rx_node/build firmware/rx_node/rx_node.ino)
 
 web-3d:
 	$(call Q,web_3d,$(PY) panel_web/export_placa_3d.py)
 
 web:
-	@echo "Panel Web Serial en http://localhost:8000 (TX: /index.html · SDR: /sdr.html)"
+	@echo "Panel Web Serial en http://localhost:8000 (TX: /index.html · SDR: /sdr.html · +67: /simple.html)"
 	@$(PY) -m http.server 8000 --directory panel_web
 
 sdr-rx:
@@ -124,7 +127,7 @@ preview:
 	@ls -1 /tmp/pdf_preview/
 
 check: fw-res
-	@for f in guia/guia_3D.pdf kit/rfm69hw/guia_radio/guia_radio.pdf montaje_lego/montaje.pdf panel_web/index.html LICENSE THIRD_PARTY.md AGENTS.md CLAUDE.md; do \
+	@for f in guia/guia_3D.pdf kit/rfm69hw/guia_radio/guia_radio.pdf montaje_lego/montaje.pdf montaje_lego/catalogo_piezas_3d.pdf panel_web/decodificacion_sdr.pdf panel_web/receptor_sx1231.pdf panel_web/index.html panel_web/sdr.html panel_web/simple.html LICENSE THIRD_PARTY.md AGENTS.md CLAUDE.md; do \
 		test -e "$$f" && echo "✓ $$f" || (echo "✗ FALTA $$f" && exit 1); \
 	done
 	@test -L CLAUDE.md && test -L .claude/skills && echo "✓ Enlaces compartidos Antigravity <-> Claude OK"

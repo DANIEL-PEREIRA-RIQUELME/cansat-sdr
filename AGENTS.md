@@ -7,10 +7,10 @@
 ## Mapa rápido del repositorio (evita `find`/`ls` exploratorios)
 - `guia/` — Guía 3D del kit (`guia_3D.tex` → `guia_3D.pdf`), scripts `scripts/figuras_3d_piezas.py` y `scripts/figuras_3d_placas.py`.
 - `kit/` — Fichas por pieza + datasheets de fabricante + librerías necesarias (`bmp280/codigo/` y `microsd_hw125/codigo/SD-1.3.0`) + `rfm69hw/guia_radio/guia_radio.pdf`.
-- `montaje_lego/` — Manual 3D horizontal estilo LEGO (`generar_montaje.py` → `montaje.pdf`) + motor CAD procedural `piezas_3d/`.
-- `panel_web/` — Panel web local minimalista por Web Serial API (`index.html`, `sdr.html`, `simple.html`, 0 dependencias) y receptor GNU Radio (`sdr_receiver_gr.py`).
+- `montaje_lego/` — Manual 3D horizontal estilo LEGO (`generar_montaje.py` → `montaje.pdf`), catálogo 3D (`generar_catalogo_piezas.py` → `catalogo_piezas_3d.pdf`) y motor CAD procedural `piezas_3d/`.
+- `panel_web/` — Panel web local minimalista por Web Serial API (`index.html`, `sdr.html`, `simple.html`, 0 dependencias), receptor GNU Radio (`sdr_receiver_gr.py` + `sx1231_sw.py`), exportador 3D (`export_placa_3d.py`) y notas técnicas `doc/` (`decodificacion_sdr.pdf`, `receptor_sx1231.pdf`).
 - `firmware/` — Sketches (`cansat_mision`, `tx_node`, `rx_node`), `herramientas/cargar.py` y librerías (`Rfm69Lite`, `CansatBoard.h`, `SoftBoot`).
-- `pruebas_resiliencia/` — Campaña RF `R00`–`R12`, `firmware/tx_resiliencia/`, `scripts/orquestador_tx.py`, `analisis/` (scripts SDR/telemetría), JSONs verificados (resultados resumidos en `guia_radio.pdf`, cap. 11).
+- `pruebas_resiliencia/` — Campaña RF `R00`–`R12`, `firmware/tx_resiliencia/`, `scripts/orquestador_tx.py`, `scripts/analizar_resiliencia.py`, `analisis/` (scripts SDR/telemetría), JSONs verificados (resultados resumidos en `guia_radio.pdf`, cap. 11).
 - `fotos/` — **Única** carpeta con fotografías reales de cámara (sin metadatos EXIF/GPS).
 
 ## Verdades hardware inmutables (verificadas en cobre y en vivo)
@@ -37,9 +37,9 @@
 | Libre / NC | `\pLibre{}` | `#9196A0` | `NC`, `RAW`, `DIO0–DIO5` |
 
 ## Reglas de eficiencia (ahorro estricto de tokens)
-1. **Usa SIEMPRE `Makefile`** (`make guia-3d`, `make radio`, `make montaje`, `make figuras-3d`, `make fw`, `make fw-mision`, `make web-shot`, `make check`). Nunca ejecutes `latexmk` ni `arduino-cli` sin filtrar.
+1. **Usa SIEMPRE `Makefile`** (`make guia-3d`, `make radio`, `make montaje`, `make catalogo`, `make decod`, `make sx1231`, `make pdfs`, `make pdfs-all`, `make figuras-3d`, `make fw`, `make fw-res`, `make fw-mision`, `make web-3d`, `make web-shot`, `make check`). Nunca ejecutes `latexmk` ni `arduino-cli` sin filtrar.
 2. **Inspección visual selectiva:** tras compilar un PDF, rasteriza **solo las páginas modificadas** con `make preview PDF=... FROM=X TO=Y` (130 DPI) en vez de convertir documentos enteros.
-3. **Delega lo mecánico a modelos baratos:** búsquedas extensas, auditorías de enlaces o lecturas masivas → subagente `flash`/`flash_lite` (Antigravity) o `haiku` (`verificador-rapido` / `compilador-pdf` en `.claude/agents/`).
+3. **Delega lo mecánico a modelos baratos:** búsquedas extensas, auditorías de enlaces o lecturas masivas → subagente `flash`/`flash_lite` (Antigravity) o `haiku`/`sonnet` (`verificador-rapido`, `compilador-pdf`, `ingeniero-rf` en `.claude/agents/`).
 4. **Carga skills bajo demanda:** consulta las skills en `.agents/skills/` (enlazadas en `.claude/skills/`) solo cuando toques ese subsistema: `cansat-latex`, `cansat-pcb-mapas`, `cansat-firmware`, `cansat-lego-3d`, `cansat-panel-web`.
 
 </div>

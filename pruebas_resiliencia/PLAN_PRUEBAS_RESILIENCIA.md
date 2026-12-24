@@ -112,7 +112,7 @@ Las pruebas se dividen en tres bloques progresivos:
 
 ### Bloque B — Pruebas avanzadas con 1 transmisor (cambios automáticos cada 10 s)
 
-Todos los tests R01–R06 se ejecutan directamente con `tx_resiliencia.ino` escribiendo `run R01` … `run R06` en la consola serie (o desde `orquestador_tx.py`). El RTL-SDR se fija en **$`f_c = 433{,}82\;\text{MHz}`$** (salvo R06 que usa **$`433{,}92\;\text{MHz}`$**), $`f_s = 2{,}4\;\text{MS/s}`$, ganancia manual fija.
+Todos los tests R01–R06 se ejecutan directamente con `tx_resiliencia.ino` escribiendo `run R01` … `run R06` en la consola serie (o desde `orquestador_tx.py`). El RTL-SDR se fija en **$`f_c = 433{,}82\;\text{MHz}`$** (salvo barridos/FHSS `R06`/`R09` en **$`433{,}85\;\text{MHz}`$** y `R08` en **$`433{,}70\;\text{MHz}`$**), $`f_s = 2{,}4\;\text{MS/s}`$, ganancia manual fija.
 
 #### R01: Escalera de ancho de banda máximo (Límite del SX1231H y regla de Carson)
 - **Pregunta que responde:** *¿Cuál es el ancho de banda máximo que puede generar un RFM69HW y cómo se compara con $`B_{\text{Carson}} \approx 2(F_{\text{dev}} + BR/2)`$?*
@@ -262,6 +262,6 @@ Aquí conectas **ambas placas redondas** al PC (por ejemplo `COM5` = TX-A y `COM
    - Cargar `pruebas_resiliencia/firmware/tx_resiliencia` en la 1.ª placa (`id A`) y en la 2.ª placa (`id B`).
    - Usar `scripts/orquestador_tx.py --port-a COMx --port-b COMy --test R07` (hasta **R12**) sincronizado con la grabación en GNU Radio (`gnuradio/captura_iq_raw.grc`).
 4. **Fase 4 (análisis *offline* en Python):**
-   - Los `.cf32` grabados por GNU Radio son leídos directamente por `pruebas_resiliencia/analisis/cansat_rf.py`, `pruebas_resiliencia/analisis/psd_analysis.py`, `pruebas_resiliencia/analisis/freq_drift.py` y `pruebas_resiliencia/analisis/fsk_demod.py` (el cargador `load_capture()` ya soporta `.cf32` de forma nativa).
+   - Los `.cf32` grabados por GNU Radio son analizados en bloque con `pruebas_resiliencia/scripts/analizar_resiliencia.py` (informes `.md`, `.json`, *waterfalls* y gráficas de verificación en `resultados/`) y en detalle por `pruebas_resiliencia/analisis/cansat_rf.py`, `psd_analysis.py`, `freq_drift.py` y `fsk_demod.py` (el cargador `load_capture()` soporta `.cf32` de forma nativa).
 
 </div>

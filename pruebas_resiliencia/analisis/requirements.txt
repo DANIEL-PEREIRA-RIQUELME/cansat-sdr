@@ -2,4 +2,4 @@ numpy>=1.24
 scipy>=1.10
 matplotlib>=3.7
 cryptography>=41     # AES-128 decryption of qbcan frames (fsk_demod.py --aes-key)
-pyserial>=3.5        # serial_logger.py
+pyserial>=3.5        # serial_logger.py, scripts/orquestador_tx.py

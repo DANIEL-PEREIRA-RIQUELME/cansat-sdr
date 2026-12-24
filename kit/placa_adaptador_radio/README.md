@@ -37,5 +37,7 @@ La placa adaptadora no se usa en la placa redonda (satélite) ni en la placa cua
 
 | Archivo | Contenido |
 |---|---|
+| [`guia_3D.pdf`](../../guia/guia_3D.pdf) | Guía del kit (Apéndice A: huella `U1` en placas redonda y cuadrada) |
+| [Foto vista 1](../../fotos/pcb_adaptador_radio_1.jpg) · [vista 2](../../fotos/pcb_adaptador_radio_2.jpg) | PCB real en `fotos/` |
 
 </div>

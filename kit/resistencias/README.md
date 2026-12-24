@@ -20,7 +20,7 @@ Potencia nominal: 1/4 W. Con un LED rojo (V_F ≈ 2 V) a 5 V, 220 Ω fijan unos 
 
 ## Uso en el kit
 
-Pertenecen al banco de prácticas del Arduino UNO ([shield](../shield_uno/)); el satélite y la estación no las necesitan. Véase la [guía](../../guia/guia_3D.pdf), capítulo 7.
+Las tres resistencias de 100 Ω se montan en pie en `R1`–`R3` (`S11`) de la placa redonda (satélite) para limitar la corriente del LED RGB `S12` (`A3`/`A2`/`A1`). Las de 220 Ω y 4,7 kΩ pertenecen al banco de prácticas del Arduino UNO ([shield](../shield_uno/)). Véase la [guía](../../guia/guia_3D.pdf), capítulo 7.
 
 ## Documentación
 

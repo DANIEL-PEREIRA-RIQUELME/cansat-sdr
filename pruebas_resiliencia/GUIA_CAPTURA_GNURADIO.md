@@ -35,7 +35,7 @@ Soapy RTLSDR Source ----+---> QT GUI Waterfall Sink (cascada en vivo, escalones 
 ## 3. Cómo capturar cada prueba paso a paso
 
 1. **Conecta el RTL-SDR** (con antena) y cierra otros programas que usen el dispositivo.
-2. **Abre el *flowgraph*:** [`gnuradio/captura_iq_raw.grc`](gnuradio/captura_iq_raw.grc) (en Windows: `iniciar_gnuradio.bat` o `ejecutar_captura.bat`).
+2. **Abre el *flowgraph*:** [`gnuradio/captura_iq_raw.grc`](gnuradio/captura_iq_raw.grc) (o ejecuta [`gnuradio/captura_iq_raw.py`](gnuradio/captura_iq_raw.py) directamente; para captura sin GUI usa [`gnuradio/capturar_headless.py`](gnuradio/capturar_headless.py); en Windows: `iniciar_gnuradio.bat` o `ejecutar_captura.bat`).
 3. **Ajusta los parámetros ANTES de marcar `Grabar IQ raw (.cf32)`:**
    - **Frecuencia central (`center_freq`):**
      - `433820000` Hz (433,82 MHz) para pruebas centradas en 433,92 MHz (`R00`–`R05`, `R07`, `R10`–`R12`).
@@ -56,9 +56,14 @@ Soapy RTLSDR Source ----+---> QT GUI Waterfall Sink (cascada en vivo, escalones 
 ## 4. Verificación rápida de un archivo `.cf32` grabado
 
 ```bash
+# Análisis rápido de PSD y ocupación espectral:
 python3 pruebas_resiliencia/analisis/psd_analysis.py \
   pruebas_resiliencia/capturas_iq/<archivo>.cf32 \
   --fs 2400000 --fc 433820000 --nominal 433920000 --max-hold
+
+# Análisis completo de campaña (genera informe .md, resumen .json y gráficas en resultados/):
+python3 pruebas_resiliencia/scripts/analizar_resiliencia.py \
+  pruebas_resiliencia/capturas_iq/<archivo>.cf32
 ```
 
 > **Nota sobre Git:** todos los archivos `.cf32` y demás formatos IQ en `capturas_iq/` están excluidos en [`.gitignore`](../.gitignore).

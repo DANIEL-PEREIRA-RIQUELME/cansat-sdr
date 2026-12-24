@@ -18,7 +18,7 @@ El patillaje completo verificado en cobre, secciones y avisos de diseño están 
 |---|---|
 | Tensión de operación | 3,3 V (suministrada por el FT232RL a través de `P1`, con puente interno `F3` → `SH1` izq. 9 del Pro Mini) |
 | Microcontrolador | Arduino Pro Mini 3,3 V / 8 MHz (n.º 2), en zócalo `SH1` (**`A4`/`A5` en pareja interior inferior**) |
-| Radio | RFM69HW, soldada en `U1` (cara A); `NSS` → **`D10`**, `RESET` (`l1`) → **`D3`**, `SCK` → `D13`, `MISO` → `D12`, `MOSI` → `D11` |
+| Radio | RFM69HW, soldada en `U1` (cara A); `NSS` → **`D10`**, `RESET` (`l1`) → **`D3`**, `SCK` → `D13`, `MISO` → `D12`, `MOSI` → `D11`; **`DIO0`–`DIO5` sin pista** (`DIO0/DIO2 = 0xFF`) |
 | **Aviso `D5`** | **`D5` está unido por pista en cara A a `RST` del Pro Mini: nunca poner a nivel bajo** |
 | Adaptador USB-serie | FT232RL n.º 1 en **`P1`** (selector en 3,3 V); **`P1.1` y `F6` (`DTR`) están unidos a `GND` por diseño**: dejar fuera la patilla 6 (`DTR`) y usar `SoftBoot` + `cargar.py` o reset manual |
 | Conector `ADAPTER1` (`SD_ADAPTER1`) | Bus SPI microSD HW-125: `1□ GND · 2 VCC · 3 MISO(D12) · 4 MOSI(D11) · 5 SCK(D13) · 6 CS(D4)` |

@@ -33,7 +33,8 @@ SOFTWARE.
 2. DOCUMENTATION, GUIDES, FIGURES, 3D RENDERS & PHOTOS — CC BY 4.0
 -------------------------------------------------------------------------------------------
 Applies to original prose, LaTeX sources, compiled PDFs (guia_3D.pdf, guia_radio.pdf,
-montaje.pdf), procedural 3D renders, diagrams, and original
+montaje.pdf, catalogo_piezas_3d.pdf, decodificacion_sdr.pdf, receptor_sx1231.pdf),
+procedural 3D renders, diagrams, and original
 photographs in fotos/ (excluding third-party datasheets and documents listed in
 THIRD_PARTY.md).
 

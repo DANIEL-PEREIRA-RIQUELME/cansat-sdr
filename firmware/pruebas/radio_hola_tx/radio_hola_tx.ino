@@ -13,7 +13,9 @@ uint16_t count = 0;
 void setup() {
   Serial.begin(SERIAL_BAUD);
   pinMode(SD_CS, OUTPUT);
-  digitalWrite(SD_CS, HIGH);  // keep microSD deselected on shared SPI bus
+  digitalWrite(SD_CS, HIGH);       // keep microSD deselected on shared SPI bus
+  pinMode(RADIO_B_NSS, OUTPUT);
+  digitalWrite(RADIO_B_NSS, HIGH); // keep any second radio deselected on shared SPI bus
   if (!radio.begin(DEFAULT_FREQ_HZ, NETWORK_ID)) {  // 433.92 MHz, network 100
     Serial.println(F("radio not found: run rfm69_register_dump"));
     while (true) {}

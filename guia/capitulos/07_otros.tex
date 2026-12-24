@@ -2,11 +2,11 @@
 
 \section{Zumbador pasivo de 12 mm}\label{sec:zumbador}
 
-Transductor electromagnético \textbf{pasivo} (sin oscilador interno, confirmado en pruebas en vivo sobre la placa redonda el 27-nov-2026: reproduce melodías multifrecuencia y un barrido limpio de 800–4\,200 Hz con \texttt{tone()}). Ocupa \secbox{S4 · BZ1} bajo el Pro Mini: terminal \textbf{+} en el agujero derecho (\pSat{+ D6}, \texttt{BUZZER\_PIN = 6}) y \textbf{−} en el izquierdo (\pMasa{− GND}).
+Transductor electromagnético \textbf{pasivo} (sin oscilador interno, confirmado en pruebas en vivo sobre la placa redonda el 27-nov-2026: reproduce melodías multifrecuencia y un barrido limpio de 800–4\,200 Hz con \texttt{tone()} \autocite{arduinotone}). Ocupa \secbox{S4 · BZ1} bajo el Pro Mini: terminal \textbf{+} en el agujero derecho (\pSat{+ D6}, \texttt{BUZZER\_PIN = 6}) y \textbf{−} en el izquierdo (\pMasa{− GND}).
 
 \dos[3.8cm]{kit/zumbador/foto}{Zumbador pasivo (modelo 3D frontal)}{kit/zumbador/imagen_datasheet_pasivo}{Zumbador pasivo (modelo 3D reverso)}{Zumbador pasivo de 12 mm (\secbox{S4 · BZ1}).}{fig:zumbador}
 
-Al ser una bobina de baja resistencia DC, los pulsos de \texttt{tone()} producen picos de corriente próximos o superiores al límite de 40 mA del pin del ATmega328P \autocite[sec.~28.1, p.~258]{atmega328p} (caídas medidas de 23–86 mV en \pAlim{VCC} sin \emph{brown-out}). Nunca debe mantenerse en continua (\texttt{HIGH}): usar pitidos cortos (≤ 120 ms), liberar \pSat{D6} a \texttt{INPUT} al terminar (\texttt{noTone(6); pinMode(6, INPUT);}) o intercalar una resistencia serie de 47–100 Ω si se requieren tonos prolongados. Prueba: \repo{firmware/pruebas/zumbador_test}.
+Al ser una bobina de baja resistencia DC, los pulsos de \texttt{tone()} producen picos de corriente próximos o superiores al límite de 40 mA del pin del ATmega328P \autocite[sec.~28.1, p.~258]{atmega328p} (caídas medidas de 23–86 mV en \pAlim{VCC} sin \emph{brown-out}). Nunca debe mantenerse en continua (\texttt{HIGH}): usar pitidos cortos (≤ 120 ms), liberar \pSat{D6} a \texttt{INPUT} al terminar (\texttt{noTone(6); pinMode(6, INPUT);}) o intercalar una resistencia serie de 47–100 Ω si se requieren tonos prolongados. Referencia de Arduino: \autocite{arduinoref}. Prueba: \repo{firmware/pruebas/zumbador_test}.
 
 \section{Interruptor deslizante DPDT}\label{sec:interruptor}
 

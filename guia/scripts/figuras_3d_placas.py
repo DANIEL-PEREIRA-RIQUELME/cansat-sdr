@@ -726,7 +726,7 @@ def gen_cuadrada_a():
         (CUADRADA_SH1_R[5], "C2 · SH1 der.6 D4 (CS SD)", SAT, False),
         (CUADRADA_SH1_R[6], "C2 · SH1 der.7 D3 (RST U1)", RADIO, False),
         (CUADRADA_I2C1[0],  "C6 · I2C_1/2 (SDA,SCL,GND,VCC□)", I2C, False),
-        (CUADRADA_BMP[5],   "C5 · J_BMP280 1:VCC□ (cara B)", I2C, True),
+        (CUADRADA_BMP[5],   "C5 · J_BMP280 1:VCC□ (cara B)", ALIM, True),
     ]
     route_four_sides(d, P, left_specs, right_specs, top_specs, bottom_specs, "cuadrada_a.png",
                      y_col_min=360, y_col_max=1240, x_left=728, x_right=1922,
@@ -762,7 +762,7 @@ def gen_cuadrada_b():
         (CUADRADA_SD[0],   "C3 · SD 1:GND□ · 2:VCC", MASA, True),
         (CUADRADA_SD[3],   "C3 · SD 3–5 SPI · 6:CS·D4", SAT, False),
         (CUADRADA_P1[5],   "C4 · P1 (reverso, DTR=GND!)", AVISO, True),
-        (CUADRADA_BMP[5],  "C5 · J_BMP280 (1:VCC□ dcha.)", I2C, True),
+        (CUADRADA_BMP[5],  "C5 · J_BMP280 (1:VCC□ dcha.)", ALIM, True),
     ]
     bottom_specs = [
         (CUADRADA_U1_L[0], "Vía U1 l1 RESET (← D3)", RADIO, True),
@@ -1185,6 +1185,10 @@ def gen_mapa_cuadrada_a():
         pad_ring_3d(sc, SD[i], z, +1, col, square=(i == 0))
     for p in [I2C1[0], I2C1[1], I2C2[0], I2C2[1], JBMP[2], JBMP[3], MPU[0], MPU[4], MPU[5]]:
         pad_ring_3d(sc, p, z, +1, I2C, r_mm=1.08)
+    for p in [JBMP[5], I2C1[3], I2C2[3], MPU[7], SER1[1]] + [CUADRADA_A03[r][1] for r in range(4)]:
+        pad_ring_3d(sc, p, z, +1, ALIM, r_mm=1.05, square=(p in (JBMP[5], I2C1[3], I2C2[3])))
+    for p in [JBMP[4], I2C1[2], I2C2[2], MPU[6], SER1[0]] + [CUADRADA_A03[r][0] for r in range(4)]:
+        pad_ring_3d(sc, p, z, +1, MASA, r_mm=1.05, square=(p in [CUADRADA_A03[r][0] for r in range(4)]))
     for p in [SER1[2], SER1[3]] + A03_S:
         pad_ring_3d(sc, p, z, +1, EXP, r_mm=1.08)
     pad_ring_3d(sc, J1_B, z, +1, ALIM, square=True); pad_ring_3d(sc, J1_G, z, +1, MASA)

@@ -36,10 +36,11 @@ Inventario del kit CanSat que distribuye [ESERO España](https://esero.es/cansat
 | [Lector microSD HW-125](microsd_hw125/) | 3 | registro a bordo (puente AMS1117) | [AMS1117](microsd_hw125/AMS1117_datasheet.pdf) · [SN74LVC125A](microsd_hw125/SN74LVC125A_TI_datasheet.pdf) · [SD Spec (web)](https://www.sdcard.org/downloads/pls/) |
 | [Zumbador pasivo 12 mm](zumbador/) | 1 | baliza acústica pasiva (`D6`, `tone`) | [ref. CEM-1203(42)](zumbador/Zumbador_12mm_pasivo_ref.pdf) |
 | [Interruptor DPDT](interruptor/) | 1 | interruptor general (`S9 · SW1`) | [referencia](interruptor/Interruptor_deslizante_DPDT_ref.pdf) |
-| [Tiras de pines y jumpers](pines_y_jumpers/) | — | zócalos y conectores | [macho](pines_y_jumpers/Tira_pines_macho_2.54_ref.pdf) · [hembra](pines_y_jumpers/Tira_pines_hembra_2.54_ref.pdf) |
+| [Tiras de pines y jumpers](pines_y_jumpers/) | — | zócalos y conectores (varias tiras + 2 *jumpers*) | [macho](pines_y_jumpers/Tira_pines_macho_2.54_ref.pdf) · [hembra](pines_y_jumpers/Tira_pines_hembra_2.54_ref.pdf) |
 | [Arduino UNO R3 (CH340)](arduino_uno/) | 1 | banco de prácticas (fuera del satélite) | [UNO R3](arduino_uno/Arduino_UNO_R3_A000066_datasheet.pdf) · [CH340](arduino_uno/CH340_WCH_datasheet.pdf) |
-| [Cable USB A–B](cable_usb/) · [Shield UNO](shield_uno/) · [Adaptador radio](placa_adaptador_radio/) | — | banco de prácticas | fichas en cada carpeta |
-| [LED 5 mm](led/) · [Resistencias](resistencias/) · [Pulsador](pulsador/) · [Potenciómetro](potenciometro/) | — | banco de prácticas | referencias comerciales en cada carpeta |
+| [Cable USB A–B](cable_usb/) · [Shield UNO](shield_uno/) · [Adaptador radio](placa_adaptador_radio/) | 1 · 2 · — | banco de prácticas | fichas en cada carpeta |
+| [LED 5 mm + RGB `S12`](led/) · [Resistencias](resistencias/) · [Pulsador](pulsador/) · [Potenciómetro](potenciometro/) | — · 8 · 2 · 1 | `100 Ω` (×3) + RGB `S12` en satélite; `220 Ω`, `4,7 kΩ` y resto en banco UNO | referencias comerciales en cada carpeta |
+| Antena `17,5 cm` + tira `J1` *(pieza 20 del catálogo 3D)* | — | monopolo λ/4 (no incluido en caja) y borna de batería | [`catalogo_piezas_3d.pdf`](../montaje_lego/catalogo_piezas_3d.pdf) |
 
 ## Regeneración de figuras 3D
 

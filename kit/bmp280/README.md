@@ -46,5 +46,6 @@ El GY-BMP280 se monta en el satélite (placa redonda), en la huella **J\_BMP280*
 | [GY-BMP280_modulo_Handsontec.pdf](GY-BMP280_modulo_Handsontec.pdf) | Guía del módulo GY-BMP280 de 6 pines: patillaje, esquema y ejemplo (Handsontec) |
 | [FUENTES_datasheets.md](FUENTES_datasheets.md) | Origen de cada archivo de documentación |
 | [codigo/](codigo/) | Librerías Adafruit_BMP280_Library, Adafruit_Sensor y Adafruit_BusIO |
+| [imagen_modulo_patillaje.png](imagen_modulo_patillaje.png) | Diagrama local de patillaje del módulo GY-BMP280 |
 
 </div>

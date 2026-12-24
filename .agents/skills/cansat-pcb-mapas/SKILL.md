@@ -15,7 +15,7 @@ description: >-
 make figuras-3d
 ```
 Ejecuta en orden:
-1. `guia/scripts/figuras_3d_piezas.py` → genera `guia/img_3d/kit/`, `promini.png`, `modulos.png`, `radio_pines.png`, `ft232_pines.png`, `microsd_pines.png`, `antena_ant1.png` y `plot_mision.pdf`.
+1. `guia/scripts/figuras_3d_piezas.py` → genera `guia/img_3d/kit/` (incluidos `portada_3d.png`, `vision_general.png`, `pro_mini/reverso.png` y `*/imagen_*.png`), `promini.png`, `modulos.png`, `radio_pines.png`, `ft232_pines.png`, `microsd_pines.png`, `antena_ant1.png` y `plot_mision.pdf`.
 2. `guia/scripts/figuras_3d_placas.py` → genera las 8 láminas apaisadas (`2650×1620 px`, ≥ 7,01 pt efectivos, **0 cruces verificados geométricamente**): `redonda_{a,b}.png`, `cuadrada_{a,b}.png` y `mapa_{redonda,cuadrada}_{a,b}.png`.
 
 ## Reglas obligatorias en `figuras_3d_placas.py`

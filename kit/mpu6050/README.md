@@ -32,7 +32,7 @@ Módulo con el InvenSense MPU-6050: un acelerómetro y un giróscopo MEMS de tre
 | 5 | XCL | I2C auxiliar (sin uso) |
 | 6 | XDA | I2C auxiliar (sin uso) |
 | 7 | AD0 | bit bajo de la dirección |
-| 8 | INT | interrupción (sin uso) |
+| 8 | INT | interrupción conectada en cobre a `D2` en ambas PCB (sin uso por firmware actual) |
 
 ## Uso en el kit
 

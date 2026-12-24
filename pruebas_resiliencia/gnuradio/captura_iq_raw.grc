@@ -66,11 +66,24 @@ blocks:
     coordinate: [768, 12.0]
     rotation: 0
     state: enabled
+- name: import_os
+  id: import
+  parameters:
+    alias: ''
+    comment: Necesario para resolver out_dir relativo a __file__
+    imports: import os
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [16, 108.0]
+    rotation: 0
+    state: enabled
 - name: out_dir
   id: variable
   parameters:
     comment: Carpeta local excluida en .gitignore
-    value: '''../capturas_iq'''
+    value: os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'capturas_iq'))
   states:
     bus_sink: false
     bus_source: false
@@ -118,7 +131,7 @@ blocks:
     start: '0'
     step: '1'
     stop: '49.6'
-    value: '15'
+    value: '0'
     widget: counter_slider
   states:
     bus_sink: false

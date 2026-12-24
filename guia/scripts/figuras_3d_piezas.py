@@ -261,7 +261,7 @@ def gen_promini_fotos():
     sc2.push_tf(tx=+17.0, ty=0.0, tz=0.0, rz=90.0)
     draw_tira_macho(sc2, n_pins=6, pin_up=5.5, leg_down=2.8)
     sc2.pop_tf()
-    return save_out(render_scene_pil(sc2), "fotos/pro_mini_2_reverso.png")
+    return save_out(render_scene_pil(sc2), "kit/pro_mini/reverso.png")
 
 
 def gen_promini_pines():

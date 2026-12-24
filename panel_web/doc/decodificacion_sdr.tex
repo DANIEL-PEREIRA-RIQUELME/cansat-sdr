@@ -297,7 +297,7 @@ pasa del 30~\% con $P_b = 10^{-3}$ al 3,5~\% con $P_b = 10^{-4}$: un margen de 1
 \begin{itemize}
     \item \textbf{OOK no se demodula.} El discriminador mide frecuencia; una señal OOK necesitaría detección de envolvente $|y[n]|$ y un umbral adaptativo de amplitud.
     \item \textbf{Detección no coherente con decisión dura.} No hay ecualización ni decisión blanda, así que la sensibilidad queda por debajo de la del propio SX1231H, que demodula con un CORDIC y un sincronizador de bit dedicados.
-    \item \textbf{Colisiones.} Dos tramas solapadas en el mismo canal forman una sola ráfaga; solo se recupera la más fuerte cuando supera a la otra en unos 6–10 dB (efecto captura), como se medirá en \texttt{R07} (pendiente).
+    \item \textbf{Colisiones.} Dos tramas solapadas en el mismo canal forman una sola ráfaga; solo se recupera la más fuerte cuando supera a la otra en unos 6–10 dB (efecto captura; ensayo \texttt{R07} definido en \archivo{pruebas_resiliencia/PLAN_PRUEBAS_RESILIENCIA.md}).
     \item \textbf{Ancho de banda del SDR.} Con $\Delta = 200$ kHz, el borde superior de la señal ($\Delta + F_{dev} + BR/2$) debe quedar por debajo de $0{,}45 f_s$: hasta \texttt{150k} basta con 1,024 MS/s, mientras que \texttt{250k} y \texttt{300k} requieren 2,4 MS/s.
 \end{itemize}
 

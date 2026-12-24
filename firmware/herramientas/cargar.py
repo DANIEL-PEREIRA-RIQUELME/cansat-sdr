@@ -176,6 +176,8 @@ def main():
                 Stk(s).cmd(b"\x51")        # leave: sketch restarts
                 monitor(s, a.monitor, a.log)
             return 0 if how else 1
+        if not a.hex:
+            ap.error("se requiere ruta a .hex o carpeta build/ (o usa --probe)")
         path, image, used = read_hex(a.hex)
         log(f"{path}: {used} B")
         how = enter_bootloader(s, a.wait)

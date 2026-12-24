@@ -46,7 +46,7 @@ El pin ANA es una salida de 50 Ω. Transmitir sin antena ni carga conectada refl
 
 ## Uso en el kit
 
-La radio va soldada en la huella **U1** de la placa redonda (satélite, cara B) y también en la huella **U1** de la placa cuadrada (estación de tierra, cara A); en ambos casos los pads están a paso SMD de 2 mm y la radio se suelda directamente sobre ellos sin adaptador. Las conexiones al Pro Mini son: `D13` SCK, `D12` MISO, `D11` MOSI, `D10` NSS y **`D3` RESET** (nunca `D5`, que está unido a `RST` del Pro Mini), más 3,3 V y masa. La antena es un monopolo de hilo rígido de 17,3 cm (λ/4 a 433,92 MHz), soldado al pad central de `ANT1` (placa redonda) o `J_ANT1` (placa cuadrada). El firmware utiliza la biblioteca `Rfm69Lite` con perfil por defecto `PRESET_55K` (55,5 kbit/s, F_dev 50 kHz). Consultar la [guía](../../guia/guia_3D.pdf) (Apéndice A) para el esquema completo de señales y el procedimiento de soldadura.
+La radio va soldada en la huella **U1** de la placa redonda (satélite, cara B) y también en la huella **U1** de la placa cuadrada (estación de tierra, cara A); en ambos casos los pads están a paso SMD de 2 mm y la radio se suelda directamente sobre ellos sin adaptador. Las conexiones al Pro Mini son: `D13` SCK, `D12` MISO, `D11` MOSI, `D10` NSS y **`D3` RESET** (nunca `D5`, que está unido a `RST` del Pro Mini), más 3,3 V y masa. En ambas PCB del kit los pines **`DIO0`–`DIO5` quedan sin pista** hacia el Pro Mini (`RADIO_A_DIO0 = 0xFF`, `RADIO_A_DIO2 = 0xFF` en `CansatBoard.h`). La antena es un monopolo de hilo rígido de 17,3 cm (λ/4 a 433,92 MHz), soldado al pad central de `ANT1` (placa redonda) o `J_ANT1` (placa cuadrada). El firmware utiliza la biblioteca `Rfm69Lite` con perfil por defecto `PRESET_55K` (55,5 kbit/s, F_dev 50 kHz). Consultar la [guía](../../guia/guia_3D.pdf) (Apéndice A) para el esquema completo de señales y el procedimiento de soldadura.
 
 ## Documentación
 
@@ -57,5 +57,6 @@ La radio va soldada en la huella **U1** de la placa redonda (satélite, cara B) 
 | [SX1231_Semtech_datasheet.pdf](SX1231_Semtech_datasheet.pdf) | Datasheet del chip base SX1231 |
 | [FUENTES_datasheets.md](FUENTES_datasheets.md) | Origen, versión y licencia de cada archivo |
 | [guia_radio/guia_radio.pdf](guia_radio/guia_radio.pdf) | Guía de la radio: funcionamiento interno, modulación, paquete, prestaciones y caracterización con SDR |
+| [imagen_datasheet.png](imagen_datasheet.png) | Imagen comercial de referencia del módulo RFM69 (vista frontal) |
 
 </div>

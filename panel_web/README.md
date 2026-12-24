@@ -19,9 +19,15 @@ Suite web local minimalista sin *bundler* ni dependencias externas, con **3 tema
 
 ### Solo panel TX (Web Serial)
 ```bash
-make web
-# Abrir http://localhost:8000/index.html en Chrome / Edge / Brave
+make web       # Sirve index.html, sdr.html y simple.html en http://localhost:8000
+make web-shot  # Capturas PNG headless de las tres páginas en /tmp/
 ```
+
+## Estructura adicional
+
+- **`common.css` / `common.js`:** tokens compartidos (paleta oficial de 11 colores + variantes AA en oscuro/arena), barra superior fija, botón único de tema (`localStorage('cansat-theme')`) y utilidades de gráficos/CSV.
+- **`export_placa_3d.py` → `placa_3d_data.js` (`make web-3d`):** exporta la geometría 3D procedural de la placa redonda desde `montaje_lego/piezas_3d/`.
+- **`doc/`:** fuentes LaTeX y generadores de figuras de [`decodificacion_sdr.pdf`](decodificacion_sdr.pdf) (`doc/decodificacion_sdr.tex`, `doc/figuras.py`, `make decod`) y [`receptor_sx1231.pdf`](receptor_sx1231.pdf) (`doc/receptor_sx1231.tex`, `doc/figuras_sx.py`, `make sx1231`).
 
 ### Receptor SDR real con GNU Radio (RTL-SDR / SoapySDR / osmosdr)
 ```bash

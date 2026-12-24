@@ -366,6 +366,7 @@
       rxOk: 0,
       rxFail: 0,
       fs: 1.024e6,
+      rxCenterHz: null,
       ws: null,
       packets: [],
     };
@@ -483,6 +484,7 @@
       st.ws.send(JSON.stringify({
         type: 'set_config',
         tune_freq: st.freqHz,   // el receptor coloca el LO 200 kHz por debajo (sin pico DC sobre la señal)
+        mod: 'fsk',
         preset: st.profile,
         dc_free: 0,
         bitrate: pr.br,
@@ -522,7 +524,7 @@
         };
         ws.onclose = () => {
           if (st.ws !== ws) return;
-          st.rxConn = false; st.ws = null;
+          st.rxConn = false; st.rxCenterHz = null; st.ws = null;
           updateUI();
         };
       } catch {}
@@ -533,6 +535,7 @@
       if (st.txConn) toggleTxSerial();
       if (st.ws && st.ws.readyState <= WebSocket.OPEN) st.ws.close();
       st.demo = true;
+      st.rxCenterHz = null;
       st.emitting = true;
       updateUI();
 
@@ -589,6 +592,7 @@
 
     function stopDemo() {
       st.demo = false;
+      st.rxCenterHz = null;
       st.emitting = false;
       clearInterval(demoRxTimer); demoRxTimer = null;
       clearInterval(demoTxTimer); demoTxTimer = null;
@@ -794,6 +798,7 @@
     function ingestRxFft(m) {
       if (!m || !Array.isArray(m.bins) || !m.bins.length) return;
       st.fs = m.fs ?? st.fs;
+      if (typeof m.fc === 'number') st.rxCenterHz = m.fc;
       const bins = m.bins.map(v => v / 10.0);
       if (!rxPeak || rxPeak.length !== bins.length) rxPeak = Float32Array.from(bins);
       else for (let i = 0; i < bins.length; i++) if (bins[i] > rxPeak[i]) rxPeak[i] = bins[i];
@@ -821,7 +826,8 @@
         rxCtx.beginPath(); rxCtx.moveTo(padL, y); rxCtx.lineTo(w - padR, y); rxCtx.stroke();
         rxCtx.textAlign = 'right'; rxCtx.fillText(db + ' dB', padL - 5, y + 3);
       }
-      const f0 = st.freqHz - st.fs / 2;
+      const fc = (st.rxCenterHz != null && !st.demo) ? st.rxCenterHz : st.freqHz;
+      const f0 = fc - st.fs / 2;
       for (let i = 0; i <= 4; i++) {
         const x = padL + (pw * i) / 4;
         rxCtx.textAlign = 'center';

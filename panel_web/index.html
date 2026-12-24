@@ -382,7 +382,7 @@
             <div class="grid-4">
               <div class="field">
                 <label for="perNum">Periodo (ms)</label>
-                <input id="perNum" type="number" min="10" max="60000" step="10" value="100" class="w-full" />
+                <input id="perNum" type="number" min="10" max="60000" step="10" value="1000" class="w-full" />
               </div>
               <div class="field">
                 <label for="lenNum">Payload (B)</label>
@@ -765,7 +765,7 @@
       sh: 0,
       dc: 0,
       ramp: 9,
-      per: 100,
+      per: 1000,
       len: 0,
       pat: 0,
       nodeId: 'A',
@@ -2078,12 +2078,12 @@
         if (part.name === 'led_rgb' && rgbLit) {
           drawGlow(-11.8, -19.7, 9.2, 2.7, rgbGlow, 0.90, 4.4);
         } else if (part.name === 'promini' && topVisible) {
-          if (pwrOn) drawGlow(-2.8, -14.2, 14.3, 1.1, [245, 58, 58], 0.85, 3.6);
-          if (spiOn) drawGlow(3.0, 5.2, 14.3, 1.1, [48, 232, 118], 0.85, 3.8);
+          if (pwrOn) drawGlow(-0.10, -11.57, 14.3, 1.1, [245, 58, 58], 0.85, 3.6);
+          if (spiOn) drawGlow(4.60, 7.53, 14.3, 1.1, [48, 232, 118], 0.85, 3.8);
         } else if (part.name === 'pcb' && topVisible && state.led) {
           drawGlow(20.02, 10.2, 2.5, 1.8, [196, 112, 255], 0.90, 4.0);
         } else if (part.name === 'mpu6050' && !topVisible && pwrOn) {
-          drawGlow(15.2, -8.0, -4.4, 1.0, [48, 232, 118], 0.82, 3.6);
+          drawGlow(18.0, -9.69, -4.4, 1.0, [48, 232, 118], 0.82, 3.6);
         }
       }
 

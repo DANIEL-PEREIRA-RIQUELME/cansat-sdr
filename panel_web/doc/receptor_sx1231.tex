@@ -112,7 +112,7 @@ FEI y AFC & 4 bits de preámbulo con RxBwAfc, corrección por NCO & fiel; el est
 Demodulador FSK & derivada de fase, recorte y filtro de ¼ de bit, integra y descarga & mismo principio \\
 Demodulador OOK & pico $-6$ dB con decaimiento, fijo o media & fiel a RegOokPeak/Avg/Fix \\
 Sincronizador de bit & DPLL de 2.\textsuperscript{o} orden sobre la salida bruta & mismas condiciones de uso; lazo concreto no documentado \\
-Motor de paquetes & sync por registro de desplazamiento con SyncTol, longitud variable, DC-free, CRC & bit a bit idéntico \\
+Motor de paquetes & sync por registro de desplazamiento con SyncTol, longitud variable, DC-free, CRC & bit a bit idéntico (salvo orden de bits del whitening PN9; ver \cref{sec:paquete}) \\
 \bottomrule
 \end{tabularx}
 \caption{Correspondencia entre los bloques del SX1231H y el modelo en software.}\label{tab:equivalencias}
@@ -601,7 +601,7 @@ Cada falso sync tiene que dispararse primero por RSSI, así que no todos llegan 
     \caption{Izquierda: falsos syncs por hora si el detector recibe ruido continuamente, según SyncTol y la velocidad. Derecha: probabilidad de no detectar un sync real frente a la BER del canal.}\label{fig:sync}
 \end{figure}
 
-\section{Longitud, DC-free y CRC}
+\section{Longitud, DC-free y CRC}\label{sec:paquete}
 
 \textbf{Longitud.} El primer byte tras el sync es $L$. Si supera PayloadLength, la trama se descarta \ds{5.5.4}{55}; \archivo{Rfm69Lite} programa 66. El modelo también descarta $L = 0$ y lo cuenta como \texttt{len\_drop}.
 
@@ -612,7 +612,7 @@ Cada falso sync tiene que dispararse primero por RSSI, así que no todos llegan 
     \mathrm{lfsr} \leftarrow \big(\mathrm{lfsr} \gg 1\big)\ \big|\ \big((\mathrm{lfsr}_0 \oplus \mathrm{lfsr}_5) \ll 8\big),
     \qquad \mathrm{lfsr}_{inicial} = \texttt{0x1FF},
 \]
-tomando los 8 bits bajos como byte de máscara antes de avanzar 8 pasos. El chip calcula el CRC antes del whitening, y el receptor lo comprueba después de deshacerlo.
+tomando los 8 bits bajos como byte de máscara antes de avanzar 8 pasos. El chip calcula el CRC antes del whitening, y el receptor lo comprueba después de deshacerlo. \emph{Nota de compatibilidad:} el modelo y el simulador de \archivo{sdr_receiver_gr.py} generan la secuencia en orden LSB primero por byte (\texttt{0xFF, 0xE1}\ldots), mientras que en el SX1231H físico (fig.~38 del datasheet) el orden en aire es MSB primero por byte (\texttt{0xFF, 0x87}\ldots, bits invertidos dentro de cada byte); ambos son coherentes entre sí en simulación, pero conviene tenerlo presente al decodificar tramas reales con \texttt{dc 2}.
 
 \textbf{CRC.} Es el CRC-16 CCITT, $x^{16} + x^{12} + x^5 + 1$ \ds{5.5.7.4}{58}, sobre $L$, las direcciones, el control y la carga útil. Valor inicial \reg{0x1D0F} y resultado invertido (XOR \reg{0xFFFF}), lo que detecta también ceros iniciales y finales. Con CrcAutoClearOff = 0 (\archivo{Rfm69Lite}), el chip vacía la FIFO y descarta las tramas con CRC erróneo. El modelo las entrega igualmente al panel, marcadas como \texttt{CRC\_ERROR}, porque en las pruebas de resiliencia interesa contarlas.
 
