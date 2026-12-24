@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Radio HopeRF RFM69HW
 
 Transceptor de radiofrecuencia en la banda de 433 MHz construido sobre el chip RF69 (HopeRF), equivalente al Semtech SX1231H. Un sintetizador PLL genera la portadora a partir de un cristal de 32 MHz con pasos de aproximadamente 61 Hz; el modulador desplaza la portadora ±F_dev según el bit (FSK o GFSK). El gestor de paquetes por hardware añade preámbulo, palabra de sincronismo, longitud y CRC, y en recepción realiza el proceso inverso y mide la potencia recibida (RSSI). La comunicación con el microcontrolador se realiza por bus SPI a 3,3 V; el microcontrolador escribe la configuración en los registros internos, carga los datos en una FIFO de 66 bytes y el módulo transmite o recibe el paquete de forma autónoma. La etapa de salida PA_BOOST entrega hasta +20 dBm a una carga de 50 Ω.
@@ -56,3 +58,4 @@ La radio va soldada en la huella **U1** de la placa redonda (satélite, cara B) 
 | [FUENTES_datasheets.md](FUENTES_datasheets.md) | Origen, versión y licencia de cada archivo |
 | [guia_radio/guia_radio.pdf](guia_radio/guia_radio.pdf) | Guía de la radio: funcionamiento interno, modulación, paquete, prestaciones y caracterización con SDR |
 
+</div>

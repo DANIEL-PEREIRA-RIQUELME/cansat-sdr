@@ -1,9 +1,11 @@
+<div align="justify">
+
 # Arduino UNO R3 (clon con CH340)
 
 Placa de desarrollo basada en el microcontrolador ATmega328P en encapsulado TQFP, con oscilador de 16 MHz y operación a 5 V. La conversión USB-serie la realiza el chip CH340G, que sustituye al ATMEGA16U2 del modelo oficial; ambos presentan un puerto COM al sistema operativo cuando se conectan por USB-B. La placa incluye un regulador AMS1117 que proporciona una salida de 3,3 V y otra de 5 V, conectores de paso 2,54 mm compatibles con shields apilables, y un bloque adicional de 3 × 4 pines con señales etiquetadas `3.3V`, `GND`, `SCL`, `SDA`, `RX`, `TX` y `5V`. En el kit CanSat de ESERO España, el Arduino UNO no forma parte del satélite (placa redonda) ni de la estación de tierra (placa cuadrada); ambas plataformas utilizan el Arduino Pro Mini 3,3 V / 8 MHz como microcontrolador embarcado.
 
-| Foto | Datasheet |
-|:---:|:---:|
+| Datasheet |
+|:---:|
 | ![datasheet](imagen_datasheet.png) |
 
 ## Datos
@@ -50,3 +52,4 @@ El Arduino UNO no se instala en la placa redonda (satélite) ni en la placa cuad
 | [AMS1117_datasheet.pdf](../microsd_hw125/AMS1117_datasheet.pdf) | Datasheet del regulador AMS1117 |
 | [FUENTES_datasheets.md](FUENTES_datasheets.md) | Origen de cada PDF |
 
+</div>

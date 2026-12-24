@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Kit CanSat de ESERO España: componentes y documentación
 
 <p align="center">
@@ -46,3 +48,5 @@ Las figuras 3D del kit y las láminas de placas sin cruces se regeneran con:
 ```bash
 make figuras-3d
 ```
+
+</div>

@@ -6,6 +6,8 @@ description: >-
   modificar guia/scripts/figuras_3d_placas.py, figuras_3d_piezas.py o patillajes.
 ---
 
+<div align="justify">
+
 # Skill: Mapas 3D de Conexiones y Patillajes PCB
 
 ## Scripts y regeneración
@@ -21,3 +23,5 @@ Ejecuta en orden:
 2. **Cero cruces (`assert_no_crossings`):** el enrutador `route_four_sides` / `keep_order` comprueba intersección de segmentos, solape de pastillas y guías atravesando pastillas ajenas.
 3. **Paleta unificada:** mantener sincronizados los RGB con los hex de `AGENTS.md`.
 4. **Coordenadas verificadas:** `MPU-6050` sigue el orden real `1:VCC, 2:GND, 3:SCL, 4:SDA, 5:XCL, 6:XDA, 7:AD0, 8:INT·D2`. `VIA_D3_RED = (1.2, 3.2)` unificada entre Cara A y Cara B.
+
+</div>

@@ -6,6 +6,8 @@ description: >-
   al editar firmware/, pruebas_resiliencia/firmware/ o librerías Rfm69Lite.
 ---
 
+<div align="justify">
+
 # Skill: Firmware Arduino Pro Mini 3,3 V / 8 MHz
 
 ## Compilación verificada (siempre con `make`)
@@ -29,3 +31,5 @@ description: >-
 - Periféricos (usados por `panel_web/`): `bz <Hz> [ms]|off` (libera `D6` a `INPUT`), `rgb <0|1> <0|1> <0|1>` (`A3/A2/A1`), `led on|off` (`D9`), `txled on|off` (destello azul en cada TX), `txbip on|off` (clic 15 ms tras TX si `per >= 100`). Reportados en `?` con `# io rgb=... led=... txled=... txbip=...`.
 - Bootloader sin DTR: enviar `!BOOT` (sin `\n` requerido) o usar `python3 firmware/herramientas/cargar.py`.
 - **Al añadir un comando nuevo:** actualizar también `printHelp()`, `panel_web/index.html` si aplica, y compilar con `make fw-res`.
+
+</div>

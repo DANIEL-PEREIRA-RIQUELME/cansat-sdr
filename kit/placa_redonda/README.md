@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Placa redonda (`2250789A-Y8-201103`) — satélite CanSat
 
 Placa de circuito impreso circular de aproximadamente 61 mm de diámetro, diseñada para ajustarse al interior de la lata CanSat (66 mm de diámetro interior). Dos taladros metalizados permiten fijarla con varillas roscadas. La cara A aloja el zócalo `SH1` del microcontrolador (Arduino Pro Mini 3,3 V / 8 MHz), el zumbador `BZ1`, el conector `J_BMP280`, el puerto de programación `P1`, el puerto serie auxiliar `SERIE1` y una huella de LED RGB con `R1`–`R3`; la cara B lleva soldada directamente la radio RFM69HW en la huella SMD `U1` y los conectores de los módulos `MPU_6050` y `SD_ADAPTER1`. La alimentación entra por `J1`, pasa por el interruptor deslizante `SW1`, entra al Pro Mini por `F3` y sale hacia los periféricos desde `SH1` izq. 9 (`VCC` a 3,3 V).
@@ -56,3 +58,5 @@ La placa redonda n.º 1 es el satélite CanSat; reúne todos los subsistemas de 
 
 | Archivo | Contenido |
 |---------|-----------|
+
+</div>

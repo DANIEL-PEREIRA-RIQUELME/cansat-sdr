@@ -5,7 +5,7 @@
 #   ./capture_iq.sh <name> <center_freq_Hz> [seconds] [gain_dB] [sample_rate] [ppm] [device_index]
 #
 #   ./capture_iq.sh T05_1k2_A 433700000 10 20.7
-#     -> ../capturas/<date>_T05_1k2_A.cu8 (+ .cu8.json)
+#     -> ../capturas_iq/<date>_T05_1k2_A.cu8 (+ .cu8.json)
 #
 # Tips (see pruebas_resiliencia/analisis/README.md):
 #   * Tune 200-300 kHz AWAY from the signal (offset tuning) to keep it off the DC spike at the centre.
@@ -23,7 +23,7 @@ PPM="${6:-0}"
 DEV="${7:-0}"
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-OUTDIR="$HERE/../capturas"
+OUTDIR="$HERE/../capturas_iq"
 mkdir -p "$OUTDIR"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT="$OUTDIR/${STAMP}_${NAME}.cu8"

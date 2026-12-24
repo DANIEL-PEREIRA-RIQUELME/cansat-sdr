@@ -6,6 +6,8 @@ description: >-
   añadir pasos de montaje, nuevos componentes 3D o extender a placa cuadrada.
 ---
 
+<div align="justify">
+
 # Skill: Manuales de Montaje 3D Estilo LEGO
 
 ## Pipeline reproducible (sin Blender ni licencias CAD)
@@ -24,3 +26,5 @@ make montaje   # alias: make lego
 ## Reglas de diseño
 - Mantener la paleta oficial de pines (`PinAlim`, `PinMasa`, `PinSpi`, `PinRadio`, `PinIic`, `PinSat`, `PinAnt`, `PinAviso`) idéntica a `guia_3D.pdf`.
 - Verificar visualmente solo las páginas modificadas con `make preview PDF=montaje_lego/montaje.pdf FROM=X TO=Y`.
+
+</div>

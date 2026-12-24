@@ -1,9 +1,12 @@
+<div align="justify">
+
 # Interruptor deslizante DPDT
 
 Conmutador mecánico de doble polo doble tiro (DPDT) con cuerpo metálico y palanca negra. Al desplazar la palanca, dos contactos independientes cambian simultáneamente de posición, uniendo cada pin central (común) con uno u otro de los pines laterales. La conmutación se produce por contacto físico de láminas metálicas; la corriente máxima admitida es de 0,1 A a 30 V CC, lo que limita la potencia de la radio a +10 dBm como máximo. La pieza dispone de dos filas de tres pines y dos patas de sujeción laterales sin función eléctrica.
 
-| Foto |:---:|:---:|:---:|
-| ![foto](../../guia/img_3d/kit/interruptor/foto.png) | ![ref](../../guia/img_3d/kit/interruptor/imagen_datasheet.png) |
+| Modelo 3D | Terminales | Referencia comercial |
+|:---:|:---:|:---:|
+| ![Modelo 3D](../../guia/img_3d/kit/interruptor/foto.png) | ![Terminales](../../guia/img_3d/kit/interruptor/imagen_datasheet.png) | ![Referencia comercial](imagen_datasheet.png) |
 
 ## Datos
 
@@ -37,3 +40,5 @@ El interruptor ocupa la huella **SW1** de la placa redonda (satélite). La bater
 |---|---|
 | [Interruptor_deslizante_DPDT_ref.pdf](Interruptor_deslizante_DPDT_ref.pdf) | Hoja de datos NKK serie SS (SS22 = DPDT), equivalente de referencia |
 | [FUENTES_datasheets.md](FUENTES_datasheets.md) | Origen y fecha de los archivos de documentación |
+
+</div>

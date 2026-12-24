@@ -6,6 +6,8 @@ description: >-
   (panel_web/sdr_receiver_gr.py). Activar al editar panel_web/ o añadir sensores/controles.
 ---
 
+<div align="justify">
+
 # Skill: Panel Web Local (TX Web Serial + RX SDR GNU Radio)
 
 ## Arquitectura (`panel_web/`)
@@ -26,3 +28,5 @@ description: >-
 make web-shot
 ```
 Genera `/tmp/panel_web_check.png`, `/tmp/panel_sdr_check.png` y `/tmp/panel_67_check.png` en Chrome headless. Para probar el flujo completo GNU Radio + WebSocket sin dongle, usar `make sdr-sim`.
+
+</div>

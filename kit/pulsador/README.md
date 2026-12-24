@@ -1,9 +1,12 @@
+<div align="justify">
+
 # Pulsador 6 × 6 mm
 
 Pulsador táctil de cuatro patas y cuerpo de 6 × 6 mm. Las dos patas de cada lado largo están unidas internamente, de modo que forman dos contactos; al pulsar, una lámina metálica une los dos. Se lee con una resistencia de *pull-up* o con `pinMode(pin, INPUT_PULLUP)`: el pin lee 0 mientras está pulsado.
 
-| Foto | Datasheet de referencia |:-:|:-:|:-:|
-| ![datasheet](imagen_datasheet.png) |
+| Datasheet de referencia |
+|:---:|
+| ![Datasheet de referencia](imagen_datasheet.png) |
 
 ## Datos
 
@@ -24,3 +27,5 @@ Pertenece al banco de prácticas del Arduino UNO (huellas `SW1` y `SW2` del [shi
 |---|---|
 | [Pulsador_6x6_ref.pdf](Pulsador_6x6_ref.pdf) | pulsador 6 × 6 mm THT (Omron B3F, equivalente de referencia) |
 | [FUENTES_datasheets.md](FUENTES_datasheets.md) | origen del documento |
+
+</div>

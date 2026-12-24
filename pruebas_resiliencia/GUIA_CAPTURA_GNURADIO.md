@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Guía de Captura IQ en Bruto con GNU Radio (`radioconda`)
 
 Esta guía explica cómo usar **GNU Radio 3.10.12** (por ejemplo mediante `radioconda` en Windows o el paquete del sistema en Linux) y el *flowgraph* [`gnuradio/captura_iq_raw.grc`](gnuradio/captura_iq_raw.grc) para visualizar el espectro/waterfall de **2,4 MHz** y grabar únicamente **muestras IQ *raw* (`.cf32`)** sin demodulación ni decodificación.
@@ -25,7 +27,7 @@ Soapy RTLSDR Source ----+---> QT GUI Waterfall Sink (cascada en vivo, escalones 
 
 - **Sin demodulador ni decodificador:** las muestras complejas en banda base (`complex64`, 8 bytes/muestra) salen en bruto del sintonizador RTL-SDR.
 - **Formato `.cf32`:** nativo de GNU Radio y compatible directamente con `pruebas_resiliencia/analisis/cansat_rf.py::load_capture()`.
-- **Tasa de escritura:** $2{,}4\times 10^6 \times 8\;\text{B/s} = \mathbf{19{,}2\;\text{MB/s}}$ ($\approx 1{,}15\;\text{GB/min}$).
+- **Tasa de escritura:** $`2{,}4\times 10^6 \times 8\;\text{B/s} = \mathbf{19{,}2\;\text{MB/s}}`$ ($`\approx 1{,}15\;\text{GB/min}`$).
 - **Marcas UTC (`grc_capture_helper`):** al marcar `Grabar IQ raw (.cf32)` se crea `<UTC>_<tag>_fc<kHz>k_fs2400k_g<dB>.cf32` junto con `.cf32.grc.json`.
 
 ---
@@ -60,3 +62,5 @@ python3 pruebas_resiliencia/analisis/psd_analysis.py \
 ```
 
 > **Nota sobre Git:** todos los archivos `.cf32` y demás formatos IQ en `capturas_iq/` están excluidos en [`.gitignore`](../.gitignore).
+
+</div>

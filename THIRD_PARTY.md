@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Third-Party Materials & Attribution
 
 Este repositorio incluye o referencia documentación técnica, librerías y normativas de terceros. Todos los derechos pertenecen a sus respectivos autores y entidades. **Ningún PDF de terceros bajo `kit/` o `referencias/` está cubierto por la licencia CC BY 4.0** de la documentación original.
@@ -44,3 +46,5 @@ Las hojas de datos y esquemas de fabricantes se conservan únicamente con fines 
 - **CEPT Report 85** y estudio **GranaSAT SDR 2016** — en [`referencias/`](referencias/README.md).
 - **Plantilla LaTeX TeXtured** — Base visual de `guia/guia_3D.tex` y `kit/rfm69hw/guia_radio/guia_radio.tex`.
 - **Protocolo LowPowerLab RFM69 v1.6.0** — Compatibilidad de formato de paquete en `firmware/libraries/Rfm69Lite/` (implementación propia multi-instancia sin estado estático).
+
+</div>

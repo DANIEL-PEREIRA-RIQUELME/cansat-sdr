@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Placa cuadrada (`2250789A_Y6`) — estación de tierra
 
 Placa de circuito impreso cuadrada del kit que actúa como estación de tierra receptora. Comparte la misma base esquemática que la placa redonda e integra la huella SMD `U1` (cara A) para la radio RFM69HW, el zócalo `SH1` para el Arduino Pro Mini, el conector de programación `P1` para el FT232RL, el conector SPI `SD_ADAPTER1` (serigrafía recortada como `ADAPTER1` en el borde izquierdo) y bloques de expansión (`J_BMP280`, `MPU_6050`, `I2C_1`/`I2C_2`, `A0`–`A3`, `D7`/`D6`, `SERIE1`, `SW1`, `J1`). `J_ANT1`, en el borde inferior de la cara B, admite un hilo de 17,3 cm o un conector SMA de borde.
@@ -6,8 +8,8 @@ El patillaje completo verificado en cobre, secciones y avisos de diseño están 
 
 > **Aviso crítico:** el conector de 6 pines de la esquina inferior izquierda rotulado `ADAPTER1` (recorte de `SD_ADAPTER1`) es el **bus SPI del lector microSD** (`GND`, `VCC`, `MISO`, `MOSI`, `SCK`, `CS`), **NO** el puerto del FT232RL. En la placa cuadrada n.º 1 tal como llegó en el kit ([`fotos/pcb_cuadrada_con_zocalos_y_ft232.jpg`](../../fotos/pcb_cuadrada_con_zocalos_y_ft232.jpg)), el FT232RL estaba insertado ahí por error: debe moverse a **`P1`** (debajo de `F1`–`F6`) antes de encenderla.
 
-| Cara A (tal como llegó en el kit) | Cara B | Esquema de huellas |
-|---|---|---|
+| Cara A (tal como llegó en el kit) | Cara B |
+|---|---|
 | ![foto con zócalos](../../guia/img_3d/cuadrada_a.png) | ![reverso](../../guia/img_3d/cuadrada_b.png) |
 
 ## Datos verificados
@@ -55,3 +57,5 @@ La placa cuadrada n.º 1 es la **estación de tierra** del satélite CanSat: rec
 | [cuadrada_a.png](../../guia/img_3d/cuadrada_a.png) | Modelo 3D Cara A con secciones `C1`–`C12` y patillaje |
 | [cuadrada_b.png](../../guia/img_3d/cuadrada_b.png) | Modelo 3D Cara B con `C13 · J_ANT1` y pista `RESET` |
 | [foto real (con zócalos)](../../fotos/pcb_cuadrada_con_zocalos_y_ft232.jpg) | Foto en `fotos/` (FT232RL colocado por error en `SD_ADAPTER1`) |
+
+</div>

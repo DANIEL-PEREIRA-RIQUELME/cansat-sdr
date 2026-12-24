@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Resilience capture analysis - R01
 
 - **File:** `20261201_120200_R01_bw_max_lineal_fc433820k_fs2400k_g0.cf32`
@@ -67,3 +69,4 @@
 
 ![verification](R01_verificacion_carson.png)
 
+</div>

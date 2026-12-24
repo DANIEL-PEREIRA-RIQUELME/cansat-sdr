@@ -1,3 +1,5 @@
+<div align="justify">
+
 # firmware/
 
 Sketches de Arduino del proyecto. El código y los comentarios están en inglés. Los pines están en [`libraries/Rfm69Lite/src/CansatBoard.h`](libraries/Rfm69Lite/src/CansatBoard.h) y coinciden con las placas redonda y cuadrada (Apéndice A de la [guía](../guia/guia_3D.pdf)).
@@ -70,3 +72,5 @@ tx on
 Comandos: `m 1k2|55k|4k8`, `f <Hz>`, `net <id>`, `boost on|off`, `fei on|off`, `stat <s>`, `reset`, `dump`.
 
 Salida en CSV: `RX,<ms>,<from>,<to>,<len>,<rssi>,<id>,<seq>,<gap>,<payload>` y `STAT,<ms>,<id>,<rx>,<lost>,<PER%>`. Para registrarla: `pruebas_resiliencia/analisis/serial_logger.py`.
+
+</div>

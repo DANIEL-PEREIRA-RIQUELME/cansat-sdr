@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Resilience capture analysis - R09B
 
 - **File:** `20261201_120321_R09B_cruce_x_lineal_fc433850k_fs2400k_g0.cf32`
@@ -85,3 +87,4 @@
 
 ![verification](R09B_verificacion_trayectoria.png)
 
+</div>

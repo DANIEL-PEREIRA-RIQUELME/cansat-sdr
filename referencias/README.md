@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Referencias y Normativa (`referencias/`)
 
 Documentación externa utilizada como base para requisitos del concurso, diseño de radio y cumplimiento espectral.
@@ -20,3 +22,5 @@ Los siguientes estándares prohíben su redistribución en repositorios público
 - **SD Physical Layer Simplified Specification**: https://www.sdcard.org/downloads/pls/
 - **ERC Recommendation 70-03** (banda SRD 433,05–434,79 MHz): https://docdb.cept.org/document/845
 - **CNAF (España)**: https://avancedigital.mineco.gob.es/espectro/Paginas/cnaf.aspx
+
+</div>

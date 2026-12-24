@@ -5,9 +5,9 @@ The strongest carrier is shifted to baseband, decimated, split in blocks and its
 block (FFT + parabolic interpolation). Output: CSV (t, f_abs, error_Hz, error_ppm, level_dBFS) and a plot.
 
 Examples:
-  python3 freq_drift.py ../capturas/T04_A_cold_start.cu8 --nominal 433920000 --block 0.25
+  python3 freq_drift.py ../capturas_iq/T04_A_cold_start.cu8 --nominal 433920000 --block 0.25
   # receiver calibration against a reference of known frequency: prints the rx_ppm to use later
-  python3 freq_drift.py ../capturas/T03_ref.cu8 --nominal 433500000 --calibrate
+  python3 freq_drift.py ../capturas_iq/T03_ref.cu8 --nominal 433500000 --calibrate
 """
 
 import argparse

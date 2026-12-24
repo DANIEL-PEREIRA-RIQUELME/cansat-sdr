@@ -1,3 +1,5 @@
+<div align="justify">
+
 # GY-521 (MPU-6050): acelerómetro y giróscopo
 
 Módulo con el InvenSense MPU-6050: un acelerómetro y un giróscopo MEMS de tres ejes con conversores de 16 bits y un sensor de temperatura en un encapsulado de 4 × 4 mm. Cada sensor es una estructura de silicio suspendida cuyo desplazamiento, por aceleración o por giro, cambia una capacidad que se digitaliza. El chip trabaja entre 2,375 y 3,46 V; el módulo incluye un regulador de 3,3 V y resistencias de *pull-up* de 4,7 kΩ en SDA y SCL, por lo que admite 3,3–5 V en VCC. Se lee por I2C sin librería: se despierta escribiendo `0x00` en `PWR_MGMT_1` (`0x6B`) y se leen 14 bytes a partir de `ACCEL_XOUT_H` (`0x3B`).
@@ -44,3 +46,5 @@ Va en el satélite (placa redonda), en el conector `MPU_6050` de la cara B, alim
 | [MPU-6000_MPU-6050_Register_Map.pdf](MPU-6000_MPU-6050_Register_Map.pdf) | mapa de registros (InvenSense) |
 | [GY-521_modulo_esquema.pdf](GY-521_modulo_esquema.pdf) | esquema del módulo GY-521 |
 | [FUENTES_datasheets.md](FUENTES_datasheets.md) | origen de cada documento |
+
+</div>

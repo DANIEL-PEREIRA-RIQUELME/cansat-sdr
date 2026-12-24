@@ -8,7 +8,7 @@ Regla tipográfica estricta (cuerpo 9 pt → mínimo 7,0 pt en impresión físic
   - Figuras verticales a ancho completo: 145 mm (1800 px → 7,0 pt = 31 px).
   - Subfiguras \\dos (0,48\\textwidth): 69,6 mm (980 px → 7,0 pt = 35 px).
 
-Salida: guia/img_3d/ (sin tocar guia/figuras/ ni guia/guia.pdf).
+Salida: guia/img_3d/.
 """
 import math
 import os
@@ -54,7 +54,7 @@ from piezas_3d import (
 )
 from piezas_3d.engine import PIN_ALIM
 
-# Paleta oficial de pines (AGENTS.md / guia.pdf)
+# Paleta oficial de pines (AGENTS.md / guia_3D.pdf)
 ALIM  = (200, 30, 30)
 MASA  = (25, 25, 30)
 SPI   = (13, 120, 120)
@@ -191,7 +191,7 @@ def gen_vision_general():
         (10, "Interruptor DPDT (×1)",   lambda sc: draw_interruptor_dpdt(sc),      -35, 30),
         (11, "Tiras pines / jumpers",   lambda sc: draw_pines_y_jumpers(sc),       -34, 40),
         (12, "Arduino UNO R3 (×1)",     lambda sc: draw_arduino_uno(sc),           -32, 36),
-        (13, "Shield didáctico (×1)",   lambda sc: draw_shield_uno(sc),            -32, 38),
+        (13, "Shield didáctico (×2)",   lambda sc: draw_shield_uno(sc),            -32, 38),
         (14, "Adaptador radio (×2)",    lambda sc: draw_placa_adaptador_radio(sc), -32, 38),
         (15, "Cable USB A–B (×1)",      lambda sc: draw_cable_usb(sc),             -34, 38),
         (16, "LEDs 5 mm (×3) + RGB",    lambda sc: draw_led_5mm(sc, "red"),        -34, 26),

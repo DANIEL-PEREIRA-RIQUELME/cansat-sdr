@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Panel Web Local (Web Serial TX + Receptor SDR GNU Radio)
 
 Suite web local minimalista sin *bundler* ni dependencias externas, con **3 temas visuales** sincronizados (`Claro`, `Arena / marrón claro` y `Oscuro`) y paleta oficial de pines del kit CanSat ESERO.
@@ -56,3 +58,5 @@ Se cambia en vivo desde [`sdr.html`](sdr.html) (selector **Demodulador** y casil
 ```bash
 /usr/bin/python3 panel_web/sdr_receiver_gr.py --source file --file ruta/captura.cf32 --freq 433.82e6 --fs 2.4e6 --preset 55k
 ```
+
+</div>

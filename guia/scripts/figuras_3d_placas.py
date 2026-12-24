@@ -9,7 +9,7 @@ Regla tipográfica estricta (cuerpo 9 pt → mínimo 7,0 pt en impresión físic
   - Título principal: 34 px (9,6 pt).
   - La leyenda de colores se renderiza en vector por LaTeX (\\leyendapines).
 
-Guarda todo en guia/img_3d/ SIN tocar guia/figuras/ ni guia/guia.pdf.
+Guarda todo en guia/img_3d/.
 """
 import io
 import math

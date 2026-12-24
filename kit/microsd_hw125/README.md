@@ -1,9 +1,12 @@
+<div align="justify">
+
 # Lector microSD HW-125
 
 El HW-125 es un módulo adaptador de tarjeta microSD con interfaz SPI que incorpora un regulador **AMS1117-3.3** y un *buffer* de cuatro canales **SN74LVC125A**. El regulador rebaja la tensión de alimentación a 3,3 V para la tarjeta, y el *buffer* adapta las señales SPI del microcontrolador al nivel lógico que acepta la tarjeta. La tarjeta opera en modo SPI según la especificación SD simplificada: el microcontrolador lee y escribe bloques de 512 bytes, y la librería SD los organiza en un sistema de archivos FAT legible en cualquier PC. El kit incluye tres unidades; el satélite utiliza una para guardar una copia completa de los datos de telemetría en cada vuelo.
 
-| Foto delantera | Reverso |---|---|---|
-| ![foto](../../guia/img_3d/microsd_pines.png) | ![reverso](../../guia/img_3d/microsd_pines.png) |
+| Patillaje 3D: reverso y anverso | Módulo (referencia) |
+|:---:|:---:|
+| ![Patillaje 3D: reverso y anverso](../../guia/img_3d/microsd_pines.png) | ![Módulo (referencia)](imagen_datasheet.png) |
 
 ## Datos
 
@@ -46,3 +49,5 @@ El lector microSD se monta en la huella `SD_ADAPTER1` de la placa redonda (saté
 | [FUENTES_datasheets.md](FUENTES_datasheets.md) | Origen de cada archivo de documentación |
 
 Código de ejemplo y librerías: [`codigo/`](codigo/)
+
+</div>

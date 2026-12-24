@@ -2,7 +2,7 @@
 """Plot an rtl_power CSV (max-hold and average over time) and list the strongest peaks.
 
 Example:
-  python3 plot_rtl_power.py ../capturas/20261120T101500Z_bg_400_900.csv --top 15
+  python3 plot_rtl_power.py ../capturas_iq/20261120T101500Z_bg_400_900.csv --top 15
 """
 
 import argparse

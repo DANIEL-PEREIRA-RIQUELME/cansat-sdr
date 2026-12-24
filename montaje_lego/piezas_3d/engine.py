@@ -17,7 +17,7 @@ from xml.sax.saxutils import escape as xml_escape
 import numpy as np
 
 # ---------------------------------------------------------------------------
-# Paleta física realista + colores semánticos oficiales de guia.pdf
+# Paleta física realista + colores semánticos oficiales de guia_3D.pdf
 # ---------------------------------------------------------------------------
 COL_PCB_BLUE   = (22, 78, 146)     # Azul ESERO / Arduino / MPU / HW-125
 COL_PCB_BLUE_S = (14, 48, 92)      # Canto FR-4 azul oscuro
@@ -77,7 +77,7 @@ BAND_COLORS = {
     "silver": (188, 196, 206),
 }
 
-# Colores semánticos oficiales de pines (AGENTS.md / guia.pdf)
+# Colores semánticos oficiales de pines (AGENTS.md / guia_3D.pdf)
 PIN_ALIM  = (200, 30, 30)
 PIN_MASA  = (25, 25, 30)
 PIN_SPI   = (13, 120, 120)

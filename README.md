@@ -1,3 +1,5 @@
+<div align="justify">
+
 <div align="center">
 
 <img src="guia/img_3d/kit/portada_3d.png" alt="Kit CanSat ESERO España — Modelado 3D" width="90%">
@@ -23,7 +25,6 @@ Proyecto del equipo **GranaSAT (Universidad de Granada)** para el [Desafío CanS
 |---|---|---|
 | [**`guia_3D.pdf`**](guia/guia_3D.pdf) | Guía completa del kit en **modelado 3D** con láminas apaisadas sin cruces de líneas, tipografía impresa estricta `≥ 7,0 pt`, paleta unificada de pines, firmware y mapas de interconexión (Apéndice A). | [`guia/`](guia/) |
 | [**`guia_radio.pdf`**](kit/rfm69hw/guia_radio/guia_radio.pdf) | Guía técnica del transceptor **RFM69HW / SX1231H**: arquitectura interna, modulación FSK/GFSK, síntesis de frecuencia, firmware `Rfm69Lite`, gráficas reales JSON y **espectrogramas 3D** (`R01`, `R09B`, `R09C`). | [`kit/rfm69hw/guia_radio/`](kit/rfm69hw/guia_radio/) |
-| [**`informe_resiliencia.pdf`**](pruebas_resiliencia/informe_resiliencia.pdf) | Informe de laboratorio sobre 5 capturas IQ reales (`2,4 MS/s`): comparativa lineal `0 dB` vs saturación `15 dB`, escalera de ancho de banda (`R01`), cruce frontal 2 TX (`R09B`) y *frequency hopping* (`R09C`). | [`pruebas_resiliencia/`](pruebas_resiliencia/) |
 | [**`montaje.pdf`**](montaje_lego/montaje.pdf) | Manual de montaje horizontal A4 estilo instrucciones **LEGO** en 18 pasos con renderizado CAD 3D procedural. | [`montaje_lego/`](montaje_lego/) |
 
 ---
@@ -78,7 +79,7 @@ Proyecto del equipo **GranaSAT (Universidad de Granada)** para el [Desafío CanS
 | [`kit/`](kit/README.md) | Fichas por componente, *datasheets* de fabricante, librerías necesarias para `cansat_mision` y [`guia_radio.pdf`](kit/rfm69hw/guia_radio/guia_radio.pdf). |
 | [`firmware/`](firmware/README.md) | `cansat_mision`, `tx_node`, `rx_node`, `herramientas/cargar.py` y librerías propias (`Rfm69Lite`, `CansatBoard.h`, `SoftBoot`). |
 | [`panel_web/`](panel_web/README.md) | Panel web minimalista (0 dependencias): `index.html` (TX Web Serial), `sdr.html` (RX SDR), `simple.html` y `sdr_receiver_gr.py` (GNU Radio). |
-| [`pruebas_resiliencia/`](pruebas_resiliencia/README.md) | Campaña RF `R00`–`R12`, `firmware/tx_resiliencia/`, `scripts/orquestador_tx.py`, `analisis/`, JSON/PNG e `informe_resiliencia.pdf`. |
+| [`pruebas_resiliencia/`](pruebas_resiliencia/README.md) | Campaña RF `R00`–`R12`, `firmware/tx_resiliencia/`, `scripts/orquestador_tx.py`, `analisis/` y resultados en JSON/PNG. |
 | [`referencias/`](referencias/README.md) | Documentación educativa ESERO/ESA, CEPT Report 85, GranaSAT 2016 y enlaces oficiales a normativa. |
 | [`fotos/`](fotos/README.md) | Única carpeta con fotografías reales de cámara (sin EXIF/GPS). |
 | [`.agents/`](.agents/skills/) · [`.claude/`](.claude/agents/) | Reglas ([`AGENTS.md`](AGENTS.md)), 5 *skills* bajo demanda y subagentes compartidos para Antigravity y Claude Code. |
@@ -93,9 +94,8 @@ Todo se gestiona con el [`Makefile`](Makefile) silencioso (1 línea por tarea; l
 make help          # Lista todos los comandos disponibles
 make guia-3d       # Regenera figuras 3D y compila guia/guia_3D.pdf (alias: make guia)
 make radio         # Regenera gráficas 2D/3D y compila guia_radio.pdf
-make resiliencia   # Compila pruebas_resiliencia/informe_resiliencia.pdf
 make montaje       # Regenera renders 3D y compila montaje_lego/montaje.pdf (alias: make lego)
-make pdfs          # Compila los 4 PDFs principales
+make pdfs          # Compila los 3 PDFs principales
 make fw            # Compila tx_resiliencia, tx_node y rx_node (Pro Mini 3,3 V / 8 MHz)
 make fw-mision     # Compila cansat_mision (BMP280 + MPU-6050 + microSD + RFM69HW)
 make web           # Sirve panel_web/ en http://localhost:8000
@@ -112,3 +112,5 @@ make check         # Comprueba integridad del repositorio y compila tx_resilienc
 - Código, firmware y scripts propios: **MIT License**.
 - Guías, documentación, renders 3D y fotografías originales: **CC BY 4.0**.
 - Consulta [`LICENSE`](LICENSE) y [`THIRD_PARTY.md`](THIRD_PARTY.md) para los materiales y estándares de terceros (los PDF que prohíben redistribución se enlazan a sus webs oficiales).
+
+</div>

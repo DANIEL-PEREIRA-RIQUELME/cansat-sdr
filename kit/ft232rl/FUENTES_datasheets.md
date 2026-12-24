@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Datasheets
 
 | Archivo | Que es | Tipo | Origen |
@@ -10,3 +12,5 @@
 | Archivo | Qué es | URL de origen | Fecha (2026-11-16) | Tipo (pieza exacta / equivalente de referencia) |
 |---|---|---|---|---|
 | FT232RL_modulo_rojo_schematic.pdf | Esquema Waveshare USB to TTL (FT232RL con selector 3V3/VCCIO por interruptor); la YP-05 puede diferir | https://www.waveshare.com/w/upload/b/bf/USB-TO-TTL-Schematic.pdf | 2026-11-16 | equivalente de referencia |
+
+</div>

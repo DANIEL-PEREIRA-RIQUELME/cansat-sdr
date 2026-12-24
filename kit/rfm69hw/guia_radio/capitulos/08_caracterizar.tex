@@ -5,7 +5,7 @@ Caracterizar consiste en medir la señal real emitida por el RFM69HW y contrasta
 \begin{aviso}[Reglas de medida y saturación]
     \begin{itemize}
         \item \textbf{Por cable}: intercalar siempre 40–60 dB de atenuación antes del RTL-SDR.
-        \item \textbf{Al aire en mesa (< 1 m)}: transmitir a 0 dBm y fijar \textbf{AGC apagado y ganancia manual en 0 dB}. Como demuestran las pruebas reales (\archivo{pruebas_resiliencia/informe_resiliencia.pdf}), a 15 dB de ganancia el ADC del RTL-SDR recorta hasta el 85 \% de las muestras y genera réplicas espurias falsas.
+        \item \textbf{Al aire en mesa (< 1 m)}: transmitir a 0 dBm y fijar \textbf{AGC apagado y ganancia manual en 0 dB}. Como demuestran las pruebas reales (\cref{tab:res-inv}), a 15 dB de ganancia el ADC del RTL-SDR recorta hasta el 85 \% de las muestras y genera réplicas espurias falsas.
         \item \textbf{Calibración y referencia}: grabar ruido de fondo con los TX apagados y corregir el desvío del cristal del RTL-SDR (\texttt{freq\_drift.py --calibrate}; típicamente ±50–70 ppm).
     \end{itemize}
 \end{aviso}

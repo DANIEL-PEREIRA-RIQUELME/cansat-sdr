@@ -1,9 +1,12 @@
+<div align="justify">
+
 # Arduino Pro Mini (3,3 V / 8 MHz)
 
 Placa de microcontrolador compacta (33 × 18 mm) basada en el ATmega328P de Microchip, con un resonador de 8 MHz, un regulador lineal de 3,3 V (tipo MIC5205, 150 mA) y un LED en D13. Integra los tres buses de comunicación que usa el kit: SPI por hardware en D10–D13, I²C en A4/A5 y UART en D0/D1. No incorpora interfaz USB; la programación y la comunicación serie con el ordenador se realizan a través del adaptador FT232RL. El kit incluye dos unidades, ambas de la versión de 3,3 V / 8 MHz.
 
-| Foto |---|---|
-| ![foto](../../guia/img_3d/kit/pro_mini/foto.png) |
+| Modelo 3D |
+|:---:|
+| ![Modelo 3D](../../guia/img_3d/kit/pro_mini/foto.png) |
 
 ## Datos
 
@@ -59,3 +62,4 @@ El Pro Mini n.º 1 se instala en el zócalo `SH1` de la **placa redonda** (saté
 | [Arduino_Pro_Mini_datasheet_components101.pdf](Arduino_Pro_Mini_datasheet_components101.pdf) | Ficha de Components101 |
 | [FUENTES_datasheets.md](FUENTES_datasheets.md) | Origen de cada archivo de documentación |
 
+</div>

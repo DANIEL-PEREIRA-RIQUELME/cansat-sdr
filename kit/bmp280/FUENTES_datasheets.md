@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Datasheets
 
 | Archivo | Qué es | URL de origen | Fecha 2026-11-16 | Tipo |
@@ -11,3 +13,5 @@ El enlace oficial de Bosch (https://www.bosch-sensortec.com/media/boschsensortec
 | Archivo | Qué es | URL de origen | Fecha | Tipo |
 |---|---|---|---|---|
 | GY-BMP280_modulo_Handsontec.pdf | Guía de usuario del módulo GY-BM E/P 280 de 6 pines (patillaje, esquema del módulo, ejemplo) | https://handsontec.com/dataspecs/sensor/BMP280.pdf | 2026-11-16 | módulo equivalente (mismo diseño de 6 pines) |
+
+</div>

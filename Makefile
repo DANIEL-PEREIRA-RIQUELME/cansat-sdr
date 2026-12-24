@@ -22,7 +22,7 @@ define Q
 	fi
 endef
 
-.PHONY: help figuras-3d guia guia-3d radio resiliencia lego montaje catalogo pdfs decod sx1231 fw fw-res fw-mision web web-3d sdr-rx sdr-sim web-shot preview check
+.PHONY: help figuras-3d guia guia-3d radio lego montaje catalogo pdfs decod sx1231 fw fw-res fw-mision web web-3d sdr-rx sdr-sim web-shot preview check
 
 help:
 	@printf "Objetivos disponibles:\n"
@@ -30,11 +30,10 @@ help:
 	@printf "  make guia         Alias de make guia-3d\n"
 	@printf "  make guia-3d      Regenera figuras 3D y compila guia/guia_3D.pdf\n"
 	@printf "  make radio        Regenera figuras (2D/3D/espectrogramas) y compila guia_radio.pdf\n"
-	@printf "  make resiliencia  Compila pruebas_resiliencia/informe_resiliencia.pdf\n"
 	@printf "  make montaje      Regenera renders 3D y compila montaje_lego/montaje.pdf\n"
 	@printf "  make lego         Alias de make montaje\n"
 	@printf "  make catalogo     Regenera catálogo 3D -> catalogo_piezas_3d.pdf\n"
-	@printf "  make pdfs         Compila los 4 PDFs principales\n"
+	@printf "  make pdfs         Compila los 3 PDFs principales\n"
 	@printf "  make fw           Compila tx_resiliencia, tx_node y rx_node (Pro Mini 3.3V)\n"
 	@printf "  make fw-mision    Compila cansat_mision (SD + Adafruit BMP280/BusIO/Sensor)\n"
 	@printf "  make fw-res       Compila solo pruebas_resiliencia/firmware/tx_resiliencia\n"
@@ -73,10 +72,6 @@ sx1231:
 	$(call Q,sx_pdf,bash -c 'cd panel_web/doc && mkdir -p .aux && latexmk -pdf -interaction=nonstopmode -outdir=.aux receptor_sx1231.tex && cp .aux/receptor_sx1231.pdf ../receptor_sx1231.pdf')
 	@pdfinfo panel_web/receptor_sx1231.pdf | awk '/Pages:/ {printf "  -> receptor_sx1231.pdf (%s págs.)\n", $$2}'
 
-resiliencia:
-	$(call Q,resil_pdf,bash -c 'cd pruebas_resiliencia/informe && mkdir -p .aux && latexmk -pdf -interaction=nonstopmode -outdir=.aux informe_resiliencia.tex && cp .aux/informe_resiliencia.pdf ../informe_resiliencia.pdf')
-	@pdfinfo pruebas_resiliencia/informe_resiliencia.pdf | awk '/Pages:/ {printf "  -> informe_resiliencia.pdf (%s págs.)\n", $$2}'
-
 montaje:
 	$(call Q,montaje_3d,$(PY) montaje_lego/generar_montaje.py)
 	$(call Q,montaje_pdf,bash -c 'cd montaje_lego && mkdir -p .aux && latexmk -pdf -interaction=nonstopmode -outdir=.aux montaje.tex && cp .aux/montaje.pdf montaje.pdf')
@@ -89,7 +84,7 @@ catalogo:
 	$(call Q,catalogo_pdf,bash -c 'cd montaje_lego && mkdir -p .aux && latexmk -pdf -interaction=nonstopmode -outdir=.aux catalogo_piezas_3d.tex && cp .aux/catalogo_piezas_3d.pdf catalogo_piezas_3d.pdf')
 	@pdfinfo montaje_lego/catalogo_piezas_3d.pdf | awk '/Pages:/ {printf "  -> catalogo_piezas_3d.pdf (%s págs.)\n", $$2}'
 
-pdfs: guia-3d radio resiliencia montaje
+pdfs: guia-3d radio montaje
 
 fw-res:
 	$(call Q,fw_tx_resiliencia,arduino-cli compile --fqbn $(FQBN) --libraries $(LIBS) pruebas_resiliencia/firmware/tx_resiliencia/tx_resiliencia.ino)
@@ -129,7 +124,7 @@ preview:
 	@ls -1 /tmp/pdf_preview/
 
 check: fw-res
-	@for f in guia/guia_3D.pdf kit/rfm69hw/guia_radio/guia_radio.pdf pruebas_resiliencia/informe_resiliencia.pdf montaje_lego/montaje.pdf panel_web/index.html LICENSE THIRD_PARTY.md AGENTS.md CLAUDE.md; do \
+	@for f in guia/guia_3D.pdf kit/rfm69hw/guia_radio/guia_radio.pdf montaje_lego/montaje.pdf panel_web/index.html LICENSE THIRD_PARTY.md AGENTS.md CLAUDE.md; do \
 		test -e "$$f" && echo "✓ $$f" || (echo "✗ FALTA $$f" && exit 1); \
 	done
 	@test -L CLAUDE.md && test -L .claude/skills && echo "✓ Enlaces compartidos Antigravity <-> Claude OK"

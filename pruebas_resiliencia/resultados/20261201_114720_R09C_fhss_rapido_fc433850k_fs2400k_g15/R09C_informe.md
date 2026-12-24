@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Resilience capture analysis - R09C
 
 - **File:** `20261201_114720_R09C_fhss_rapido_fc433850k_fs2400k_g15.cf32`
@@ -56,3 +58,4 @@
 
 ![verification](R09C_verificacion_trayectoria.png)
 
+</div>

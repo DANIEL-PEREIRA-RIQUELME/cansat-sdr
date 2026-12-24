@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Sensor GY-BMP280 (presión y temperatura)
 
 El GY-BMP280 es un módulo que integra el barómetro Bosch BMP280: una membrana de silicio con resistencias piezorresistivas, un conversor analógico-digital de hasta 20 bits y coeficientes de calibración grabados en fábrica. El módulo de 6 pines no incluye regulador de tensión; el chip recibe la tensión de VCC directamente y opera entre 1,71 V y 3,6 V. La comunicación se realiza por I2C o SPI; en la configuración del módulo, CSB está unido a VCC (modo I2C) y SDO a GND (dirección `0x76`). La librería de Adafruit aplica la compensación del fabricante y entrega presión en hPa y temperatura en °C.
@@ -44,3 +46,5 @@ El GY-BMP280 se monta en el satélite (placa redonda), en la huella **J\_BMP280*
 | [GY-BMP280_modulo_Handsontec.pdf](GY-BMP280_modulo_Handsontec.pdf) | Guía del módulo GY-BMP280 de 6 pines: patillaje, esquema y ejemplo (Handsontec) |
 | [FUENTES_datasheets.md](FUENTES_datasheets.md) | Origen de cada archivo de documentación |
 | [codigo/](codigo/) | Librerías Adafruit_BMP280_Library, Adafruit_Sensor y Adafruit_BusIO |
+
+</div>

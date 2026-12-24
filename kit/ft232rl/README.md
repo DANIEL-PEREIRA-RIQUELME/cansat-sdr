@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Adaptador USB-serie FT232RL (módulo YP-05)
 
 El módulo YP-05 convierte el puerto USB del ordenador en un puerto serie asíncrono (UART) mediante el circuito integrado FT232RL de FTDI. El chip gestiona el protocolo USB y expone las señales TXD, RXD, DTR, CTS y VCC en una tira de seis pines; en el ordenador aparece como un puerto COM (`/dev/ttyUSB0` en Linux). Un selector de tres pines elige la tensión de las líneas lógicas y de la salida VCC: 3,3 V o 5 V. El regulador interno proporciona hasta 50 mA en la posición de 3,3 V. El kit incluye dos unidades idénticas, distinguibles por su posición en las placas.
@@ -43,3 +45,4 @@ El FT232RL n.º 1 se conecta en **`P1`** de la placa cuadrada (estación de tier
 | [FTDI_Basic_SparkFun_schematic.pdf](FTDI_Basic_SparkFun_schematic.pdf) | Esquema FTDI Basic de SparkFun (referencia) |
 | [FUENTES_datasheets.md](FUENTES_datasheets.md) | Origen de cada PDF |
 
+</div>

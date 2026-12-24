@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Manual de Montaje 3D Estilo LEGO (`montaje_lego/`)
 
 <p align="center">
@@ -17,3 +19,5 @@ Manual horizontal A4 (`297 × 210 mm`) de 18 pasos para montar el satélite CanS
 make montaje    # Regenera los renders 3D y compila montaje.pdf (alias: make lego)
 make catalogo   # Regenera catalogo_piezas_3d.pdf
 ```
+
+</div>

@@ -6,8 +6,8 @@ Steps: find the transmitter -> shift to 0 Hz -> decimate -> quadrature discrimin
 variants and the AES 16-byte padding) -> optional AES-128-ECB decryption.
 
 Examples:
-  python3 fsk_demod.py ../capturas/T08_55k.cu8 --bitrate 55555 --net 100
-  python3 fsk_demod.py ../capturas/synth_dual.cu8 --bitrate 1200 --f-tx 434000000   # pick one of two TX
+  python3 fsk_demod.py ../capturas_iq/T08_55k.cu8 --bitrate 55555 --net 100
+  python3 fsk_demod.py ../capturas_iq/synth_dual.cu8 --bitrate 1200 --f-tx 434000000   # pick one of two TX
 """
 
 import argparse

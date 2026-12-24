@@ -1601,7 +1601,7 @@ def print_console(summary: dict, steps: list[Step], test: str) -> None:
 
 
 def write_markdown(path: Path, s: dict, steps: list[Step], test: str, hop_res: dict | None) -> None:
-    L = [f"# Resilience capture analysis - {test}", "",
+    L = ['<div align="justify">', "", f"# Resilience capture analysis - {test}", "",
          f"- **File:** `{Path(s['file']).name}`",
          f"- **fc / fs / gain:** {s['center_freq_hz'] / 1e6:.4f} MHz / {s['sample_rate'] / 1e6:.4f} MS/s / {s['gain_db']} dB",
          f"- **Samples / duration:** {s['n_samples']:,} / {s['duration_s']:.2f} s",
@@ -1651,6 +1651,7 @@ def write_markdown(path: Path, s: dict, steps: list[Step], test: str, hop_res: d
     L += ["", "## Figures", ""]
     for k, v in s["figures"].items():
         L.append(f"### {k}\n\n![{k}]({v})\n")
+    L.append("</div>")
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
 
 

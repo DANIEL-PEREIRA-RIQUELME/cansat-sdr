@@ -20,7 +20,9 @@ Prueba & Gan. & $f_c$ [MHz] & Dur. & Clipping & Estado & Observación clave \\
 \caption{Inventario de las cinco capturas reales (1 de diciembre de 2026).}\label{tab:res-inv}
 \end{table}
 
-En las gráficas PSD del analizador se usa una única \textbf{ventana Hann periódica} ($N_{\text{FFT}} = 2048$, $\Delta f = 1{,}172$ kHz, $\text{ENBW} = 1{,}76$ kHz, 0~\% de solape) con cuatro estadísticos temporales: \emph{max-hold} (eleva el suelo $+9{,}7$ a $+14{,}0$ dB), \emph{Welch mean} (diluido por el ciclo de trabajo $D$), \emph{burst-gated mean} (solo tramas activas $> +2$ dB sobre el suelo; estimador principal de OBW 99 \%) y perfil de ruido (percentil 10 suavizado). Cada fila del \emph{waterfall} (199,7 ms) es el \emph{max-hold} de 234 tramas de 0,853 ms (garantizando capturar al menos una trama entera para ráfagas $\ge 1{,}71$ ms).
+En las gráficas PSD del analizador se usa una única \textbf{ventana Hann periódica} ($N_{\text{FFT}} = 2048$, $\Delta f = 1{,}172$ kHz, $\text{ENBW} = 1{,}76$ kHz, 0~\% de solape) con cuatro estadísticos temporales: \emph{max-hold} (eleva el suelo $+9{,}7$ a $+14{,}0$ dB), \emph{Welch mean} (diluido por el ciclo de trabajo $D$), \emph{burst-gated mean} (solo tramas activas $> +2$ dB sobre el suelo; estimador principal de OBW 99 \%) y perfil de ruido (percentil 10 suavizado). Cada fila del \emph{waterfall} (199,7 ms) es el \emph{max-hold} de 234 tramas de 0,853 ms (garantizando capturar al menos una trama entera para ráfagas $\ge 1{,}71$ ms). La SNR indicada es el pico menos el suelo, ambos sobre \emph{max-hold}; referida al suelo de \emph{Welch mean} sería unos 10 dB mayor (72,0 dB frente a 62,3 dB en \texttt{R01 S0}).
+
+A menos de 1 m y 0 dBm, al receptor le llegan ≈ −25 dBm: con 15 dB de ganancia se recorta entre el 7,1 y el 85,2 \% de las muestras de cada escalón, mientras que a 0 dB el recorte es nulo en \texttt{R01} y del 0,024 \% en \texttt{R09B}, con el suelo de ruido en ≈ −75,5 dBFS/bin.
 
 \figuralandscape{espec3d_r01_real}{0}{Espectrograma 3D reconstruido directamente de la captura real \texttt{R01} a 0 dB lineal (izquierda) y comparativa directa 15 dB saturado frente a 0 dB lineal (derecha). Escala calibrada en dBFS con \archivo{R01_resumen.json}.}{fig:espec3d-r01}
 
@@ -66,6 +68,24 @@ Placa A barre de 433,52 a 434,32 MHz ($+100$ kHz/paso) y Placa B en sentido cont
 \end{figure}
 
 Pendientes medidas: \textbf{+100,0 kHz/paso} (TX-A) y \textbf{−99,9 kHz/paso} (TX-B), error relativo máximo \textbf{0,86 kHz} en pasos sin solape (1,35 kHz en \texttt{S4}, medida compartida por ambos TX). Los dos transmisores se resuelven limpiamente como picos independientes a \textbf{≥ 400 kHz} (solape parcial a 200 kHz; 300 kHz no fue ensayado).
+
+\begin{table}[H]
+\small
+\begin{tabularx}{\textwidth}{@{}l r r r L@{}}
+\toprule
+Pasos & Separación [kHz] & OBW conjunto [kHz] & SNR [dB] & Resolución de los dos TX \\
+\midrule
+\texttt{S0} / \texttt{S8} & 800 & 975,0 / 976,2 & 56,9 / 57,4 & dos picos independientes \\
+\texttt{S1} / \texttt{S7} & 600 & 774,6 / 775,8 & 57,9 / 56,7 & dos picos independientes \\
+\texttt{S2} / \texttt{S6} & 400 & 574,2 / 574,2 & 57,3 / 58,0 & dos picos independientes \\
+\texttt{S3} / \texttt{S5} & 200 & 375,0 / 376,2 & 58,2 / 58,3 & solape parcial (error de hasta −6,2 kHz) \\
+\texttt{S4} & 0 & \textbf{203,9} & 60,9 & colisión cocanal: una sola señal \\
+\bottomrule
+\end{tabularx}
+\caption{Ancho ocupado conjunto (OBW 99 \%) de \texttt{R09B} según la separación entre portadoras, a la ida y a la vuelta del cruce.}\label{tab:res-r09b}
+\end{table}
+
+\textbf{Dispersión entre cristales:} el desvío combinado (cristal + RTL-SDR) es de −24,29 kHz (−56,0 ppm) en la Placa A y de −24,89 kHz (−57,4 ppm) en la Placa B. Como el error del RTL-SDR es común, las dos radios difieren solo en ≈ 0,6 ± 0,9 kHz, muy por debajo del \texttt{RxBw} de cualquier perfil.
 
 \section{\texttt{R09C}: \emph{frequency hopping} pseudoaleatorio (\texttt{4k8} GFSK)}
 

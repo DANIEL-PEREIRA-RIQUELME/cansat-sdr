@@ -5,13 +5,13 @@ Used to test the analysis pipeline without hardware, and to learn what the real 
 
 Examples:
   # 1k2 preset: 1.2 kbit/s, Fdev 50 kHz, TX at 433.000 MHz, receiver tuned 250 kHz below (offset tuning)
-  python3 synth_test_signal.py ../capturas/synth_1k2.cu8 --preset 1k2 --f-tx 433000000 --fc 432750000
+  python3 synth_test_signal.py ../capturas_iq/synth_1k2.cu8 --preset 1k2 --f-tx 433000000 --fc 432750000
 
   # two transmitters 100 kHz apart, overlapping in time 
-  python3 synth_test_signal.py ../capturas/synth_dual.cu8 --preset 1k2 --f-tx 433900000 --f-tx2 434000000 --fc 433700000
+  python3 synth_test_signal.py ../capturas_iq/synth_dual.cu8 --preset 1k2 --f-tx 433900000 --f-tx2 434000000 --fc 433700000
 
   # unmodulated carrier with a 12 ppm error and slow drift
-  python3 synth_test_signal.py ../capturas/synth_cw.cu8 --cw --f-tx 433920000 --ppm-error 12 --drift-hz-per-s 3
+  python3 synth_test_signal.py ../capturas_iq/synth_cw.cu8 --cw --f-tx 433920000 --ppm-error 12 --drift-hz-per-s 3
 """
 
 import argparse

@@ -1,3 +1,5 @@
+<div align="justify">
+
 # CANSAT_SDR_ — Reglas globales de agente (Antigravity & Claude Code)
 
 > **Idioma y estilo:** responde siempre en **español**, conciso y técnico. No sobre-expliques.
@@ -8,7 +10,7 @@
 - `montaje_lego/` — Manual 3D horizontal estilo LEGO (`generar_montaje.py` → `montaje.pdf`) + motor CAD procedural `piezas_3d/`.
 - `panel_web/` — Panel web local minimalista por Web Serial API (`index.html`, `sdr.html`, `simple.html`, 0 dependencias) y receptor GNU Radio (`sdr_receiver_gr.py`).
 - `firmware/` — Sketches (`cansat_mision`, `tx_node`, `rx_node`), `herramientas/cargar.py` y librerías (`Rfm69Lite`, `CansatBoard.h`, `SoftBoot`).
-- `pruebas_resiliencia/` — Campaña RF `R00`–`R12`, `firmware/tx_resiliencia/`, `scripts/orquestador_tx.py`, `analisis/` (scripts SDR/telemetría), JSONs verificados e `informe_resiliencia.pdf`.
+- `pruebas_resiliencia/` — Campaña RF `R00`–`R12`, `firmware/tx_resiliencia/`, `scripts/orquestador_tx.py`, `analisis/` (scripts SDR/telemetría), JSONs verificados (resultados resumidos en `guia_radio.pdf`, cap. 11).
 - `fotos/` — **Única** carpeta con fotografías reales de cámara (sin metadatos EXIF/GPS).
 
 ## Verdades hardware inmutables (verificadas en cobre y en vivo)
@@ -35,7 +37,9 @@
 | Libre / NC | `\pLibre{}` | `#9196A0` | `NC`, `RAW`, `DIO0–DIO5` |
 
 ## Reglas de eficiencia (ahorro estricto de tokens)
-1. **Usa SIEMPRE `Makefile`** (`make guia-3d`, `make radio`, `make resiliencia`, `make montaje`, `make figuras-3d`, `make fw`, `make fw-mision`, `make web-shot`, `make check`). Nunca ejecutes `latexmk` ni `arduino-cli` sin filtrar.
+1. **Usa SIEMPRE `Makefile`** (`make guia-3d`, `make radio`, `make montaje`, `make figuras-3d`, `make fw`, `make fw-mision`, `make web-shot`, `make check`). Nunca ejecutes `latexmk` ni `arduino-cli` sin filtrar.
 2. **Inspección visual selectiva:** tras compilar un PDF, rasteriza **solo las páginas modificadas** con `make preview PDF=... FROM=X TO=Y` (130 DPI) en vez de convertir documentos enteros.
 3. **Delega lo mecánico a modelos baratos:** búsquedas extensas, auditorías de enlaces o lecturas masivas → subagente `flash`/`flash_lite` (Antigravity) o `haiku` (`verificador-rapido` / `compilador-pdf` en `.claude/agents/`).
 4. **Carga skills bajo demanda:** consulta las skills en `.agents/skills/` (enlazadas en `.claude/skills/`) solo cuando toques ese subsistema: `cansat-latex`, `cansat-pcb-mapas`, `cansat-firmware`, `cansat-lego-3d`, `cansat-panel-web`.
+
+</div>

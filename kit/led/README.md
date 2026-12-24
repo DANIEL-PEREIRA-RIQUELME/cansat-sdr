@@ -1,9 +1,12 @@
+<div align="justify">
+
 # LED rojo de 5 mm
 
 Diodo semiconductor de emisión de luz en cápsula difusa T-1¾ (5 mm) de color rojo. Conduce en sentido directo (ánodo → cátodo) con una caída de tensión típica de 2,0 V, emitiendo fotones por recombinación electrón-hueco; en sentido inverso no conduce y se destruye si la tensión supera su límite. La cápsula difusa dispersa la luz para ampliar el ángulo de visibilidad. Requiere siempre una resistencia en serie que fije la corriente de trabajo, ya que la tensión directa es prácticamente independiente de la corriente. El modelo del kit no lleva marca; los datos de referencia corresponden al Kingbright L-53ID, un equivalente documentado de 5 mm rojo difuso.
 
-| Foto |:---:|:---:|:---:|
-| ![cotas](imagen_datasheet.png) |
+| Cotas (datasheet) |
+|:---:|
+| ![Cotas (datasheet)](imagen_datasheet.png) |
 
 ## Datos
 
@@ -34,3 +37,5 @@ El LED rojo de 5 mm forma parte del banco de prácticas: el shield del Arduino U
 |---|---|
 | [LED_5mm_rojo_ref.pdf](LED_5mm_rojo_ref.pdf) | Datasheet del Kingbright L-53ID (equivalente de referencia; no es el modelo exacto del kit) |
 | [FUENTES_datasheets.md](FUENTES_datasheets.md) | Origen de los documentos técnicos |
+
+</div>

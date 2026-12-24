@@ -1,9 +1,10 @@
+<div align="justify">
+
 # Placa adaptadora de radio (ESERO / ZGZ Makerspace)
 
 PCB de adaptación que convierte los 16 pads SMD de paso 2,0 mm del módulo RFM69HW a dos filas de pines macho de paso estándar 2,54 mm, separadas 1,0" entre sí. No contiene circuito activo propio: su función es exclusivamente mecánica y de paso, exponiendo con nombres legibles todos los pines del módulo. La serigrafía identifica cada señal en ambas filas: RST, DIO0–DIO5, 3V3, SCK, MISO, MOSI, NSS, GND y ANT. La placa lleva también tres pads (J3) para un conector SMA hembra de borde, que permite conectar una antena externa de 433 MHz.
 
-| Foto | Foto (vertical) |:---:|:---:|:---:|
-|
+Fotografías de la placa: [vista 1](../../fotos/pcb_adaptador_radio_1.jpg) y [vista 2](../../fotos/pcb_adaptador_radio_2.jpg).
 
 ## Datos
 
@@ -36,3 +37,5 @@ La placa adaptadora no se usa en la placa redonda (satélite) ni en la placa cua
 
 | Archivo | Contenido |
 |---|---|
+
+</div>

@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Datasheets
 
 | Archivo | Qué es | URL de origen | Fecha 2026-11-16 | Tipo |
@@ -12,3 +14,5 @@ URLs que no sirvieron: `https://invensense.tdk.com/wp-content/uploads/2015/02/MP
 | Archivo | Qué es | URL de origen | Fecha | Tipo |
 |---|---|---|---|---|
 | GY-521_modulo_esquema.pdf | Ficha del módulo GY-521 con su esquema (LDO 3,3 V, pull-ups de 4,7 kΩ, AD0 a GND) | https://jamtronic.com/wp-content/uploads/2022/12/GY-521.pdf | 2026-11-16 | módulo equivalente (los clones pueden variar) |
+
+</div>

@@ -1,10 +1,12 @@
+<div align="justify">
+
 # Tiras de pines y jumpers (2,54 mm)
 
 Conectores de paso 2,54 mm (0,1"): las tiras macho tienen agujas y las hembra, alvéolos que las reciben. Las macho se parten por la muesca entre pines; las hembra se cortan perdiendo un contacto, de modo que un conector de 6 consume 7 posiciones. Un *jumper* es un puente que une dos pines macho contiguos y cambia una conexión sin soldar.
 
 | Tira macho | Tira hembra | Jumper |
 |:-:|:-:|:-:|
-|
+| ![tira macho](imagen_datasheet_tira_macho.png) | ![tira hembra](imagen_datasheet_tira_hembra.png) | ![jumper](imagen_datasheet_jumper.png) |
 
 ## Datos
 
@@ -26,3 +28,5 @@ Las tiras hembra forman el zócalo del Pro Mini (`SH1`: 12 + 12 + 6 + 2 contacto
 | [Tira_pines_hembra_2.54_ref.pdf](Tira_pines_hembra_2.54_ref.pdf) | tira hembra 2,54 mm (Rapid 02-6972, equivalente de referencia) |
 | [Jumper_2.54_ref.pdf](Jumper_2.54_ref.pdf) | jumper 2 vías (Multicomp Pro SPC20479, equivalente de referencia) |
 | [FUENTES_datasheets.md](FUENTES_datasheets.md) | origen de cada documento |
+
+</div>

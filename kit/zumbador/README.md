@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Zumbador pasivo de 12 mm
 
 Transductor electroacústico **pasivo** (bobina electromagnética sin oscilador interno) de 12 mm de diámetro, confirmado en pruebas en vivo sobre la placa redonda: reproduce melodías multifrecuencia (*Marcha Imperial*, `1 397–3 520 Hz`) y un barrido limpio de `800–4 200 Hz` excitado mediante `tone()` desde el pin **D6**, sin *brown-out* (`VCC` cae `23–86 mV` durante el pulso y recupera el 100 %).
@@ -39,3 +41,5 @@ Transductor electroacústico **pasivo** (bobina electromagnética sin oscilador 
 |---|---|
 | [Zumbador_12mm_pasivo_ref.pdf](Zumbador_12mm_pasivo_ref.pdf) | CUI CEM-1203(42) — transductor magnético pasivo de 12 mm (equivalente de referencia) |
 | [FUENTES_datasheets.md](FUENTES_datasheets.md) | Origen y fecha de descarga del PDF de referencia |
+
+</div>

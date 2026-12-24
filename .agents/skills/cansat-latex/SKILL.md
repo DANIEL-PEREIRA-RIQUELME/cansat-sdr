@@ -1,10 +1,11 @@
 ---
 name: cansat-latex
 description: >-
-  Compilación, macros de pines y reglas de edición de los 4 documentos LaTeX del
-  repositorio (guia_3D.pdf, guia_radio.pdf, informe_resiliencia.pdf y
-  montaje.pdf). Activar al editar cualquier archivo .tex o bibliografía.
+  Compilación, macros de pines y reglas de edición de los 3 documentos LaTeX del
+  repositorio (guia_3D.pdf, guia_radio.pdf y montaje.pdf). Activar al editar cualquier archivo .tex o bibliografía.
 ---
+
+<div align="justify">
 
 # Skill: Documentación LaTeX de CANSAT_SDR_
 
@@ -13,13 +14,12 @@ description: >-
 |---|---|---|
 | `guia/guia_3D.pdf` | `guia/guia_3D.tex` + `guia/capitulos/` | `make guia-3d` (alias `make guia`) |
 | `kit/rfm69hw/guia_radio/guia_radio.pdf` | `kit/rfm69hw/guia_radio/guia_radio.tex` | `make radio` |
-| `pruebas_resiliencia/informe_resiliencia.pdf` | `pruebas_resiliencia/informe/informe_resiliencia.tex` | `make resiliencia` |
 | `montaje_lego/montaje.pdf` | `montaje_lego/montaje.tex` | `make montaje` (alias `make lego`) |
 
 > **Ahorro de tokens:** `make` oculta los logs de `latexmk` y muestra solo 1 línea en éxito o las 20 líneas de fallo en error (log completo en `/tmp/cansat_*.log`).
 
 ## Macros obligatorias de pines y referencias
-- Pastillas de color (definidas en `guia/preamble/user/macros.tex`, `guia_radio.tex`, `informe_resiliencia.tex` y `montaje.tex`):
+- Pastillas de color (definidas en `guia/preamble/user/macros.tex`, `guia_radio.tex` y `montaje.tex`):
   `\pAlim{}`, `\pMasa{}`, `\pSpi{}`, `\pRadio{}`, `\pIic{}`, `\pUart{}`, `\pSat{}`, `\pAnt{}`, `\pExp{}`, `\pAviso{}`, `\pLibre{}`.
 - Secciones de placa: `\secbox{S3 · SH1}`, `\secbox{C1 · U1}`.
 - Rutas del repo: `\repo{...}` / `\archivo{...}` (usan `\DeclareUrlCommand`: **NO escapar `_`**, escribir `tx_resiliencia.ino` literal).
@@ -34,8 +34,10 @@ description: >-
 6. **PDFs con unicode en plantillas simples (`montaje.tex`):** declarar `\DeclareUnicodeCharacter` para `−`, `□`, `→`, `×`, `Ø`.
 
 ## Verificación visual barata
-Rasterizar **solo las páginas editadas** (nunca las 44 páginas completas):
+Rasterizar **solo las páginas editadas** (nunca el documento entero):
 ```bash
 make preview PDF=guia/guia_3D.pdf FROM=19 TO=22
 ```
 Luego inspeccionar únicamente los PNG resultantes en `/tmp/pdf_preview/`.
+
+</div>

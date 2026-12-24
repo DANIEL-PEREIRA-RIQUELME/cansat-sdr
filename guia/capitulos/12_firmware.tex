@@ -40,7 +40,7 @@ radio (≤ 61 B) & \archivo{CS,S,<seq>,<ms>,<P_Pa>,<T_cC>,<alt_dm>,<ax_mg>,<ay_m
 \caption{Telemetría de \texttt{cansat\_mision}. El bit 4 lee \texttt{SWITCH\_PIN = D7} (\texttt{INPUT\_PULLUP}, libre en la placa redonda → permanece a 1 salvo que se lleve \pExp{D7} a \pMasa{GND}; el corte general físico lo hace \secbox{S9 · SW1}).}\label{tab:datos-mision}
 \end{table}
 
-La frecuencia asignada (R10) se ajusta con \texttt{\#define DEFAULT\_FREQ\_HZ}. Los registros se grafican con \repo{pruebas_resiliencia/analisis/plot_mision.py} (\texttt{python pruebas_resiliencia/analisis/plot\_mision.py LOG03.CSV --out vuelo.png}):
+La frecuencia asignada (R10) se ajusta con \texttt{\#define DEFAULT\_FREQ\_HZ}. Los registros se grafican con \repo{pruebas_resiliencia/analisis/plot_mision.py} (\texttt{python pruebas\_resiliencia/analisis/plot\_mision.py LOG03.CSV --out vuelo.png}):
 
 \figura[\textwidth]{plot_mision}{Ejemplo de \texttt{plot\_mision.py} con datos sintéticos de vuelo y aterrizaje.}{fig:plot-mision}
 

@@ -5,7 +5,7 @@ Outputs: peak list, 99 % occupied bandwidth, FSK centre/deviation estimate, clip
 a PNG (spectrum + waterfall) and a JSON summary next to the capture (or in --outdir).
 
 Example:
-  python3 psd_analysis.py ../capturas/T05_1k2_433920.cu8 --nominal 433920000 --span 400e3
+  python3 psd_analysis.py ../capturas_iq/T05_1k2_433920.cu8 --nominal 433920000 --span 400e3
 """
 
 import argparse

@@ -1,3 +1,5 @@
+<div align="justify">
+
 # Datasheets
 
 | Archivo | Que es | Tipo | Origen |
@@ -12,3 +14,5 @@
 | Archivo | Qué es | URL de origen | Fecha (2026-11-16) | Tipo (pieza exacta / equivalente de referencia) |
 |---|---|---|---|---|
 | UNO_R3_CH340_clon_schematic.pdf | Esquema de clon Arduino UNO R3 con CH340G (SMD, cristal 12 MHz + 16 MHz) | https://mischianti.org/wp-content/uploads/2023/11/Arduino-UNO-Rev-3-CH340-SMD-clone-schema.pdf | 2026-11-16 | equivalente de referencia |
+
+</div>

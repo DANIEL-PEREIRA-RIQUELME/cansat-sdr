@@ -1,9 +1,12 @@
+<div align="justify">
+
 # Resistencias de película de carbono
 
 Resistencias de 1/4 W con el valor codificado en bandas de color: dos cifras, multiplicador y tolerancia (oro, ±5 %). La banda de tolerancia marca el extremo final de la lectura.
 
-| 100 Ω | 220 Ω | 4,7 kΩ |:-:|:-:|:-:|:-:|
-|
+| Referencia comercial |
+|:---:|
+| ![Referencia comercial](imagen_datasheet.png) |
 
 ## Datos
 
@@ -25,3 +28,5 @@ Pertenecen al banco de prácticas del Arduino UNO ([shield](../shield_uno/)); el
 |---|---|
 | [Resistencia_pelicula_carbono_ref.pdf](Resistencia_pelicula_carbono_ref.pdf) | resistencia de película de carbono (Yageo CFR, equivalente de referencia) |
 | [FUENTES_datasheets.md](FUENTES_datasheets.md) | origen del documento |
+
+</div>
